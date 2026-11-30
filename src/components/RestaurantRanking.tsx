@@ -17,7 +17,7 @@ export default function RestaurantRanking() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/data/restaurant-ranking.json")
+    fetch("/data/restaurant-ranking.json", { cache: "no-store" })
       .then((res) => res.json())
       .then((json) => {
         setData(json);

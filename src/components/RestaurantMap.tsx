@@ -142,7 +142,7 @@ export default function RestaurantMap() {
       leaflet.default.Marker.prototype.options.icon = DefaultIcon;
     });
 
-    fetch("/data/restaurant-ranking.json")
+    fetch("/data/restaurant-ranking.json", { cache: "no-store" })
       .then(res => res.json())
       .then(data => setRestaurants(data.ranking))
       .catch(err => console.error("Failed to load restaurant data:", err));
