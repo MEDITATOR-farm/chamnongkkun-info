@@ -5,6 +5,9 @@ on:
     - cron: '0 0 * * 1'  # 매주 월요일 오전 9시 (KST)
   workflow_dispatch:      # 수동 실행 가능
 
+permissions:
+  contents: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -15,7 +18,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Fetch realestate data
         env:
@@ -25,33 +28,28 @@ jobs:
           const https = require('https');
           const fs = require('fs');
 
-          // 거제시 법정동코드: 48310 (경남 거제시)
-          const serviceKey = process.env.REALESTATE_API_KEY;
-          const year = new Date().getFullYear();
-          const month = String(new Date().getMonth() + 1).padStart(2, '0');
-          const dealYmd = `${year}${month}`;
+          // 국토교통부 실거래가 API는 5자리 시군구 코드를 사용합니다 (48310 = 경남 거제시)
+          const serviceKey = process.env.REALESTATE_API_KEY || '';
+          const GEOJE_CODE = '48310';
 
-          // 거제시 주요 지역 법정동코드
-          const areas = [
-            { code: '4831010100', name: '고현동' },
-            { code: '4831010200', name: '수양동' },
-            { code: '4831010300', name: '중곡동' },
-            { code: '4831010400', name: '삼거동' },
-            { code: '4831010500', name: '장평동' },
-            { code: '4831010600', name: '상문동' },
-            { code: '4831010700', name: '두모동' },
-            { code: '4831010800', name: '아주동' },
-          ];
+          function getDealYmd(monthsAgo = 0) {
+            const d = new Date();
+            d.setMonth(d.getMonth() - monthsAgo);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            return `${y}${m}`;
+          }
 
-          async function fetchArea(lawdCd, areaName) {
+          async function fetchGeojeDeals(dealYmd) {
             return new Promise((resolve) => {
-              const url = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=${serviceKey}&pageNo=1&numOfRows=10&LAWD_CD=${lawdCd}&DEAL_YMD=${dealYmd}`;
+              if (!serviceKey) return resolve([]);
+              const encodedKey = serviceKey.includes('%') ? serviceKey : encodeURIComponent(serviceKey);
+              const url = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=${encodedKey}&pageNo=1&numOfRows=100&LAWD_CD=${GEOJE_CODE}&DEAL_YMD=${dealYmd}`;
               https.get(url, (res) => {
                 let data = '';
                 res.on('data', chunk => data += chunk);
                 res.on('end', () => {
                   try {
-                    // XML 파싱
                     const items = [];
                     const matches = data.matchAll(/<item>([\s\S]*?)<\/item>/g);
                     for (const match of matches) {
@@ -61,6 +59,7 @@ jobs:
                         return m ? m[1].trim() : '';
                       };
                       items.push({
+                        umdNm: get('umdNm') || '거제시',
                         aptNm: get('aptNm'),
                         dealAmount: get('dealAmount'),
                         excluUseAr: get('excluUseAr'),
@@ -70,53 +69,69 @@ jobs:
                         dealDay: get('dealDay'),
                       });
                     }
-                    resolve({ areaName, items });
-                  } catch(e) {
-                    resolve({ areaName, items: [] });
+                    resolve(items);
+                  } catch (e) {
+                    resolve([]);
                   }
                 });
-              }).on('error', () => resolve({ areaName, items: [] }));
+              }).on('error', () => resolve([]));
             });
           }
 
           async function main() {
-            const results = [];
-            for (const area of areas) {
-              const result = await fetchArea(area.code, area.name);
-              if (result.items.length > 0) {
-                // 평균 거래가 계산
-                const prices = result.items
-                  .map(i => parseInt(i.dealAmount.replace(/,/g, '')))
+            // 이번 달 실거래 조회 후 데이터가 없으면 지난 달 조회
+            let usedYmd = getDealYmd(0);
+            let items = await fetchGeojeDeals(usedYmd);
+            if (items.length === 0) {
+              usedYmd = getDealYmd(1);
+              items = await fetchGeojeDeals(usedYmd);
+            }
+
+            // 법정동(umdNm)별 그룹화
+            const grouped = {};
+            for (const it of items) {
+              const dong = it.umdNm;
+              if (!grouped[dong]) grouped[dong] = [];
+              grouped[dong].push(it);
+            }
+
+            const results = Object.entries(grouped)
+              .sort((a, b) => b[1].length - a[1].length)
+              .slice(0, 8)
+              .map(([dongName, deals]) => {
+                const prices = deals
+                  .map(i => parseInt(i.dealAmount.replace(/,/g, ''), 10))
                   .filter(p => !isNaN(p));
                 const avgPrice = prices.length > 0
-                  ? Math.round(prices.reduce((a,b) => a+b, 0) / prices.length)
+                  ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length)
                   : 0;
+                const avgArea = deals[0]?.excluUseAr ? Math.round(parseFloat(deals[0].excluUseAr)) : 84;
 
-                results.push({
-                  name: result.areaName,
-                  highlight: `${result.items.length}건 실거래 / 평균 ${Math.round(result.items[0].excluUseAr)}㎡ 기준`,
-                  avgPrice: avgPrice > 0 ? `${(avgPrice/10000).toFixed(1)}억원` : '거래 없음',
+                return {
+                  name: dongName,
+                  highlight: `${usedYmd.slice(0,4)}.${usedYmd.slice(4)} 실거래 ${deals.length}건 / 약 ${avgArea}㎡ 기준`,
+                  avgPrice: avgPrice > 0 ? `${(avgPrice / 10000).toFixed(2)}억원` : '거래 없음',
                   trend: '보합',
                   trendIcon: '➡️',
-                  recentDeals: result.items.slice(0, 3).map(i => ({
+                  recentDeals: deals.slice(0, 3).map(i => ({
                     apt: i.aptNm,
                     price: i.dealAmount + '만원',
                     area: i.excluUseAr + '㎡',
                     date: `${i.dealYear}.${i.dealMonth}.${i.dealDay}`,
                   }))
-                });
-              }
-            }
+                };
+              });
 
             const now = new Date();
+            if (results.length === 0) {
+              console.log('실거래 API 응답이 없어 기존 realestate.json을 유지합니다.');
+              return;
+            }
+
             const output = {
-              updatedAt: `${now.getFullYear()}년 ${now.getMonth()+1}월 자동 업데이트`,
+              updatedAt: `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (국토부 실거래가 기준)`,
               summary: "거제시 주요 지역 아파트 실거래가 데이터입니다. 국토교통부 실거래가 API 기준으로 매주 자동 업데이트됩니다.",
-              areas: results.length > 0 ? results : [
-                { name: "고현동·중곡동", highlight: "도심 중심 / 84㎡ 기준", avgPrice: "2억~3억5천만원", trend: "보합", trendIcon: "➡️" },
-                { name: "장평동·상문동", highlight: "주거 밀집 / 84㎡ 기준", avgPrice: "1억8천~2억8천만원", trend: "하락", trendIcon: "📉" },
-                { name: "아주동·양정동", highlight: "조선소 인근 / 84㎡ 기준", avgPrice: "1억5천~2억5천만원", trend: "하락", trendIcon: "📉" },
-              ],
+              areas: results,
               tips: [
                 "아파트 전세는 매매가 대비 55~65% 수준으로 형성되어 있습니다.",
                 "조선소 경기에 따라 아주동·양정동 시세 변동이 크므로 주의가 필요합니다.",
@@ -126,7 +141,7 @@ jobs:
             };
 
             fs.writeFileSync('public/data/realestate.json', JSON.stringify(output, null, 2), 'utf-8');
-            console.log('realestate.json 업데이트 완료:', results.length, '개 지역');
+            console.log('realestate.json 업데이트 완료:', results.length, '개 지역 (총', items.length, '건)');
           }
 
           main().catch(console.error);
@@ -137,5 +152,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/realestate.json
-          git diff --staged --quiet || git commit -m "auto: update realestate data $(date +'%Y-%m-%d')"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "auto: update realestate data $(date +'%Y-%m-%d')"
+            git pull --rebase origin main || true
+            git push
+          fi

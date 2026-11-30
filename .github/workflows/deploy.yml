@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# 연속 업로드 시 동시 배포 충돌을 막기 위해 push 이벤트는 최신 것만 실행합니다.
+concurrency:
+  group: deploy-pages-${{ github.event_name == 'push' && 'push' || 'auto' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -23,14 +28,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
       # =======================================================
-      # [추가된 부분] 스크립트 실행 전 .env.local 파일을 물리적으로 생성
+      # 스크립트 실행 전 .env.local 파일을 물리적으로 생성
       # =======================================================
       - name: Create .env.local file
         run: |
@@ -48,45 +53,48 @@ jobs:
         env:
           PUBLIC_DATA_API_KEY: ${{ secrets.PUBLIC_DATA_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REALESTATE_API_KEY: ${{ secrets.REALESTATE_API_KEY }}
         run: |
           node scripts/run-if-enabled.js update_idioms scripts/generate-daily-idiom.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_wisdom scripts/generate-daily-wisdom.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_news scripts/generate-daily-ai-news.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_economy scripts/generate-daily-economy.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_stocks scripts/generate-daily-stocks.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_books scripts/generate-daily-books.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_public_data scripts/fetch-public-data.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_geoje_events scripts/fetch-geoje-events.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_rss_events scripts/fetch-rss-events.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_restaurants scripts/update-restaurant-ranking.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_blog_posts scripts/generate-blog-post.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_realestate scripts/generate-realestate.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_youth_support scripts/generate-youth-support.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_farm_support scripts/generate-farm-support.js || true
-          sleep 10
+          sleep 5
           node scripts/run-if-enabled.js update_welfare scripts/generate-welfare.js || true
+          node scripts/build-search-index.js || true
 
       - name: Commit and push changes
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add .
+          git add public/data src/content/posts
           if [ -n "$(git status --porcelain)" ]; then
             git commit -m "자동 업데이트: 공공데이터 수집 및 블로그 글 생성"
+            git pull --rebase origin main || true
             git push
           else
             echo "No changes to commit"

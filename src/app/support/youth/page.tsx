@@ -53,12 +53,12 @@ export default function YouthSupportPage() {
                 <span style={{
                   background: "#fff3e0", color: "#e37400",
                   padding: "4px 12px", borderRadius: "8px", fontSize: "0.75rem", fontWeight: "800"
-                }}>{item.category}</span>
+                }}>{item.category || item.tag || "청년지원"}</span>
                 <span style={{ color: "#e37400", fontWeight: "800", fontSize: "1.1rem" }}>{item.amount}</span>
               </div>
               <h3 style={{ fontSize: "1.3rem", fontWeight: "800", margin: "0 0 8px 0", color: "#1a1a1a" }}>{item.title}</h3>
               <p style={{ fontSize: "0.9rem", color: "#d32f2f", fontWeight: "700", marginBottom: "8px" }}>대상: {item.target}</p>
-              <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>{item.desc}</p>
+              <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>{item.desc || item.how}</p>
               {item.link && (
                 <a href={item.link} target="_blank" rel="noopener noreferrer" style={{
                   display: "inline-block", marginTop: "16px",

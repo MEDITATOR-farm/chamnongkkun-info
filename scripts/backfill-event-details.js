@@ -25,7 +25,7 @@ async function backfillEventDetails() {
 
       console.log(`[${item.name}] 상세 글 생성 중...`);
 
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
       
       const prompt = `당신은 '참농꾼 소식통' 블로그의 수석 작가입니다. 
 아래 공공 정보를 바탕으로 주민들에게 정감이 가고 상세한 '블로그 스타일'의 상세 설명을 작성해 주세요.

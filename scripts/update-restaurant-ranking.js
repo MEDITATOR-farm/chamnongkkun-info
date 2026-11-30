@@ -23,7 +23,7 @@ async function updateRestaurantRanking() {
 
     console.log('실시간 맛집 랭킹 생성 중 (AI 기반)...');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     // 거제도 9미(9가지 맛)와 현지인 추천 맛집 정보를 기반으로 랭킹 생성 유도
     const prompt = `거제도 현지인들과 관광객들에게 가장 인기 있는 맛집 TOP 5를 선정해줘. 

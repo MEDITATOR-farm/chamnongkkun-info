@@ -18,6 +18,7 @@ async function generateDailyPoemNoImage() {
     console.log('🎨 사진이 없으므로 AI를 통해 새로운 시를 추천받습니다...');
 
     try {
+        const today = new Date().toISOString().split('T')[0];
         const prompt = `
             사람들에게 따뜻한 위로나 새로운 시작에 대한 희망을 줄 수 있는 짧고 아름다운 시 한 구절을 추천해줘.
             반드시 박노해 시인의 문체와 비슷한 느낌이면 좋겠어.
@@ -34,11 +35,11 @@ async function generateDailyPoemNoImage() {
               "content": "추출된 시 본문\\n줄바꿈 포함",
               "author": "박노해",
               "source": "박노해의 걷는 독서",
-              "date": "2026-04-06"
+              "date": "${today}"
             }
         `;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

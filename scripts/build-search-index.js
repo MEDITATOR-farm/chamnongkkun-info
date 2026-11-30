@@ -8,7 +8,8 @@ const OUTPUT_PATH = path.join(DATA_DIR, 'search-index.json');
 
 // 마크다운 기호 제거 함수
 function stripMarkdown(content) {
-  return content
+  if (!content) return '';
+  return String(content)
     .replace(/[#*`~_]/g, '') // 기본 기호 제거
     .replace(/\[(.*?)\]\(.*?\)/g, '$1') // 링크 텍스트만 추출
     .replace(/!\[(.*?)\]\(.*?\)/g, '') // 이미지는 제거
@@ -16,60 +17,113 @@ function stripMarkdown(content) {
     .trim();
 }
 
+function readJsonSafe(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
 async function buildIndex() {
   const index = [];
 
-  // 1. JSON 데이터 읽기 (사용자가 요청한 local-info.json 대신 존재하는 chamnongkkun-info.json 사용)
-  const localInfoPath = path.join(DATA_DIR, 'chamnongkkun-info.json');
-  if (fs.existsSync(localInfoPath)) {
-    const data = JSON.parse(fs.readFileSync(localInfoPath, 'utf-8'));
-    
-    // events, benefits 등 배열 형태의 데이터를 모두 인덱싱
-    Object.keys(data).forEach(key => {
-      if (Array.isArray(data[key])) {
-        data[key].forEach(item => {
+  // 1. 지역 행사·혜택 데이터 (chamnongkkun-info.json)
+  const localInfo = readJsonSafe(path.join(DATA_DIR, 'chamnongkkun-info.json'));
+  if (localInfo) {
+    Object.keys(localInfo).forEach(key => {
+      if (Array.isArray(localInfo[key])) {
+        localInfo[key].forEach(item => {
           index.push({
             type: 'data',
             category: key,
             title: item.name || item.title || '',
             summary: item.summary || '',
             content: stripMarkdown(item.detailContent || ''),
-            link: item.link || '#'
+            link: key === 'events' && item.id ? `/events/${item.id}` : (item.link || '#')
           });
         });
       }
     });
   }
 
-  // 2. 마크다운 포스트 읽기
+  // 2. 마크다운 블로그 포스트 (/blog/[slug])
   if (fs.existsSync(POSTS_DIR)) {
     const files = fs.readdirSync(POSTS_DIR).filter(file => file.endsWith('.md'));
-    
+
     files.forEach(file => {
       const filePath = path.join(POSTS_DIR, file);
       const fileContent = fs.readFileSync(filePath, 'utf-8');
       const { data, content } = matter(fileContent);
-      
+
       const plainText = stripMarkdown(content).substring(0, 500);
-      
+      const slug = file.replace('.md', '');
+
       index.push({
         type: 'post',
         title: data.title || '',
         summary: data.summary || '',
         content: plainText,
         date: data.date || '',
-        slug: file.replace('.md', ''),
-        link: `/posts/${file.replace('.md', '')}`
+        slug,
+        link: `/blog/${slug}`
       });
     });
   }
 
-  // 3. 결과 저장
+  // 3. 농부일기 (diaries.json)
+  const diaries = readJsonSafe(path.join(DATA_DIR, 'diaries.json'));
+  if (Array.isArray(diaries)) {
+    diaries.forEach(item => {
+      index.push({
+        type: 'diary',
+        category: '농부일기',
+        title: item.title || '',
+        summary: stripMarkdown(item.content || '').substring(0, 150),
+        content: stripMarkdown(item.content || '').substring(0, 500),
+        date: item.date || '',
+        link: `/diaries/${item.id}`
+      });
+    });
+  }
+
+  // 4. 거제 맛집 (restaurant-ranking.json)
+  const restaurants = readJsonSafe(path.join(DATA_DIR, 'restaurant-ranking.json'));
+  if (restaurants && Array.isArray(restaurants.ranking)) {
+    restaurants.ranking.forEach(item => {
+      index.push({
+        type: 'restaurant',
+        category: '맛집',
+        title: item.name || '',
+        summary: `${item.menu || ''} - ${item.summary || ''}`.trim(),
+        content: (item.tags || []).join(' '),
+        link: item.link || '/#map'
+      });
+    });
+  }
+
+  // 5. 숨은 명소 (hidden-spots.json)
+  const spots = readJsonSafe(path.join(DATA_DIR, 'hidden-spots.json'));
+  if (spots && Array.isArray(spots.spots)) {
+    spots.spots.forEach(item => {
+      index.push({
+        type: 'spot',
+        category: '숨은명소',
+        title: item.name || '',
+        summary: item.summary || '',
+        content: item.category || '',
+        link: item.link || '/#map'
+      });
+    });
+  }
+
+  // 결과 저장
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(index, null, 2));
+
+  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(index, null, 2), 'utf-8');
   console.log(`Search index built: ${index.length} entries`);
 }
 

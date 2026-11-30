@@ -28,7 +28,7 @@ async function fetchRssEvents() {
     // 최근 10개 항목만 AI에게 전달하여 분석 (효율성)
     const recentItems = items.slice(0, 10).join('\n');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     const prompt = `아래는 거제시청의 최신 공고 RSS 데이터야. 
 이 중에서 '축제', '문화 행사', '시민 혜택', '지원금' 등 일반 시민들에게 매우 유익하고 흥미로운 소식만 **최대 1건** 찾아줘. 

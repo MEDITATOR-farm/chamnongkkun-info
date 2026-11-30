@@ -1,9 +1,11 @@
 name: Update Daily Idiom
 
 on:
-  schedule:
-    - cron: '0 */2 * * *'
+  # deploy.yml에서 이미 2시간마다 자동 실행하므로 중복 충돌을 막기 위해 수동 실행 전용으로 유지합니다.
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   update:
@@ -15,10 +17,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Run idiom update
         run: |
@@ -30,5 +32,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/idiom.json
-          git diff --staged --quiet || git commit -m "auto: update daily idiom"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "auto: update daily idiom"
+            git pull --rebase origin main || true
+            git push
+          fi

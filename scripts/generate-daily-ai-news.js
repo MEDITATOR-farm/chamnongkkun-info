@@ -15,9 +15,10 @@ async function generateDailyAINews() {
 
   while (retryCount < maxRetries) {
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
-      
-      const prompt = `당신은 최신 IT 트렌드 전문 기자입니다. 최신 "인공지능(AI)" 관련 기술 동향, 출시 소식, 혹은 핫이슈 뉴스 중 단 1개를 선택해서 사람들에게 유익하게 요약해 주세요. 
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+      const today = new Date().toISOString().split('T')[0];
+
+      const prompt = `당신은 최신 IT 트렌드 전문 기자입니다. 오늘(${today}) 기준 최신 "인공지능(AI)" 관련 기술 동향, 출시 소식, 혹은 핫이슈 뉴스 중 단 1개를 선택해서 사람들에게 유익하게 요약해 주세요. 
 형식은 반드시 다음의 JSON 배열 형태로 맞춰주세요:
 [
   { 

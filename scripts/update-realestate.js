@@ -5,7 +5,7 @@ const path = require("path");
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 async function main() {
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const prompt = `
 오늘 날짜 기준으로 거제시 주요 아파트 단지별 부동산 시세 정보를 JSON으로 생성해줘.

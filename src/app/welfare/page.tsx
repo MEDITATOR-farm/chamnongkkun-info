@@ -1,33 +1,57 @@
 import Link from "next/link";
+import fs from "fs";
+import path from "path";
+
+const DEFAULT_WELFARE_ITEMS = [
+  {
+    target: "영유아/아동",
+    title: "거제시 출산장려금 지원",
+    desc: "첫째아부터 출산장려금을 지원하며, 산후조리비 지원 등 아이 키우기 좋은 환경을 제공합니다.",
+    amount: "",
+    how: ""
+  },
+  {
+    target: "어르신/노인",
+    title: "기초연금 및 경로당 지원",
+    desc: "어르신들의 안정적인 노후 생활을 위해 기초연금을 지급하고, 지역 내 경로당 운영 및 급식을 지원합니다.",
+    amount: "",
+    how: ""
+  },
+  {
+    target: "장애인",
+    title: "장애인 활동지원 서비스",
+    desc: "일상생활이 어려운 장애인분들에게 활동지원사를 파견하여 자립 생활을 돕고 가족의 부담을 줄여드립니다.",
+    amount: "",
+    how: ""
+  },
+  {
+    target: "일반시민",
+    title: "거제사랑상품권 발행",
+    desc: "지역 경제 활성화를 위해 상시 할인된 가격으로 상품권을 판매하여 가계 경제에 도움을 드립니다.",
+    amount: "",
+    how: ""
+  },
+  {
+    target: "교육/취약계층",
+    title: "통합문화이용권(문화누리카드)",
+    desc: "문화생활 향유를 위해 도서, 공연, 여행 등에 사용할 수 있는 카드 결제 대금을 지원합니다.",
+    amount: "",
+    how: ""
+  }
+];
 
 export default function WelfarePage() {
-  const welfareItems = [
-    { 
-      target: "영유아/아동", 
-      title: "거제시 출산장려금 지원", 
-      desc: "첫째아부터 출산장려금을 지원하며, 산후조리비 지원 등 아이 키우기 좋은 환경을 제공합니다." 
-    },
-    { 
-      target: "어르신/노인", 
-      title: "기초연금 및 경로당 지원", 
-      desc: "어르신들의 안정적인 노후 생활을 위해 기초연금을 지급하고, 지역 내 경로당 운영 및 급식을 지원합니다." 
-    },
-    { 
-      target: "장애인", 
-      title: "장애인 활동지원 서비스", 
-      desc: "일상생활이 어려운 장애인분들에게 활동지원사를 파견하여 자립 생활을 돕고 가족의 부담을 줄여드립니다." 
-    },
-    { 
-      target: "일반시민", 
-      title: "거제사랑상품권 발행", 
-      desc: "지역 경제 활성화를 위해 상시 할인된 가격으로 상품권을 판매하여 가계 경제에 도움을 드립니다." 
-    },
-    { 
-      target: "교육/취약계층", 
-      title: "통합문화이용권(문화누리카드)", 
-      desc: "문화생활 향유를 위해 도서, 공연, 여행 등에 사용할 수 있는 카드 결제 대금을 지원합니다." 
+  let fileData: any = null;
+  try {
+    const filePath = path.join(process.cwd(), "public/data/welfare.json");
+    if (fs.existsSync(filePath)) {
+      fileData = JSON.parse(fs.readFileSync(filePath, "utf-8"));
     }
-  ];
+  } catch {}
+
+  const welfareItems = Array.isArray(fileData?.welfare) && fileData.welfare.length > 0
+    ? fileData.welfare
+    : DEFAULT_WELFARE_ITEMS;
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fdf9", padding: "2rem 1rem" }}>
@@ -40,7 +64,10 @@ export default function WelfarePage() {
           <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
             📋 거제시 맞춤형 복지 서비스
           </h1>
-          <p style={{ color: "#666" }}>거제시민의 행복한 삶을 위해 제공되는 연령별, 대상별 복지 혜택입니다.</p>
+          <p style={{ color: "#666" }}>{fileData?.summary || "거제시민의 행복한 삶을 위해 제공되는 연령별, 대상별 복지 혜택입니다."}</p>
+          {fileData?.updatedAt && (
+            <p style={{ fontSize: "0.8rem", color: "#94a3b8", marginTop: "4px" }}>업데이트: {fileData.updatedAt}</p>
+          )}
         </div>
 
         {/* 안내 배너 */}
@@ -63,7 +90,7 @@ export default function WelfarePage() {
 
         {/* 복지 아이템 리스트 */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "16px", marginBottom: "3rem" }}>
-          {welfareItems.map((item, index) => (
+          {welfareItems.map((item: any, index: number) => (
             <div key={index} style={{ 
               background: "#fff", 
               borderRadius: "20px", 
@@ -72,20 +99,29 @@ export default function WelfarePage() {
               border: "1px solid #eef2f6",
               transition: "transform 0.2s ease"
             }}>
-              <span style={{ 
-                display: "inline-block", 
-                padding: "4px 10px", 
-                borderRadius: "6px", 
-                background: "#e8f5e9", 
-                color: "#2e7d32", 
-                fontSize: "0.75rem", 
-                fontWeight: "800",
-                marginBottom: "12px"
-              }}>
-                {item.target}
-              </span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
+                <span style={{ 
+                  display: "inline-block", 
+                  padding: "4px 10px", 
+                  borderRadius: "6px", 
+                  background: "#e8f5e9", 
+                  color: "#2e7d32", 
+                  fontSize: "0.75rem", 
+                  fontWeight: "800"
+                }}>
+                  {item.target || item.tag || "거제시민"}
+                </span>
+                {item.amount && (
+                  <span style={{ fontSize: "0.9rem", fontWeight: "800", color: "#2e7d32" }}>
+                    {item.amount}
+                  </span>
+                )}
+              </div>
               <h3 style={{ fontSize: "1.2rem", fontWeight: "800", marginBottom: "8px", color: "#1a1a1a" }}>{item.title}</h3>
               <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>{item.desc}</p>
+              {item.how && (
+                <p style={{ fontSize: "0.85rem", color: "#64748b", margin: "10px 0 0 0" }}>📋 신청: {item.how}</p>
+              )}
             </div>
           ))}
         </div>

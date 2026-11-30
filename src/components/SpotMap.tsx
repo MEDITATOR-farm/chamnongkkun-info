@@ -143,7 +143,7 @@ export default function SpotMap() {
       leaflet.default.Marker.prototype.options.icon = DefaultIcon;
     });
 
-    fetch("/data/hidden-spots.json")
+    fetch("/data/hidden-spots.json", { cache: "no-store" })
       .then(res => res.json())
       .then(data => setSpots(data.spots || []))
       .catch(err => console.error("Failed to load spots data:", err));

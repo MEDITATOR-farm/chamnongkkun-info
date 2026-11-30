@@ -15,7 +15,7 @@ async function generateDailyBooks() {
 
   while (retryCount < maxRetries) {
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
       
       const prompt = `당신은 대형 서점의 도서 판매 동향을 꿰뚫고 있는 전문가입니다. 현재를 기준으로, 한국에서 가장 대중적으로 인기 있거나 판매량이 높은 "시집(Poetry)" 3권과, 귀농/농업 기술/텃밭 가꾸기와 연관된 인기 있는 "농사 관련 도서(Farming)" 3권의 랭킹을 작성해 주세요. 
 형식은 반드시 다음의 정확한 JSON 형태로 맞춰야 합니다. (다른 말은 절대 추가하지 마세요.)

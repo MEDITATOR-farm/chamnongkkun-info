@@ -15,9 +15,10 @@ async function generateDailyEconomy() {
 
   while (retryCount < maxRetries) {
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
-      
-      const prompt = `당신은 친절한 경제 전문가입니다. 당일 기준 가장 중요한 "경제 핫이슈" 1개를 골라서 핵심만 쉽게 설명해 주세요. 
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+      const today = new Date().toISOString().split('T')[0];
+
+      const prompt = `당신은 친절한 경제 전문가입니다. 오늘(${today}) 기준 가장 중요한 "경제 핫이슈" 1개를 골라서 핵심만 쉽게 설명해 주세요. 
 형식은 반드시 다음의 JSON 배열 형태로 맞춰주세요:
 [
   { 

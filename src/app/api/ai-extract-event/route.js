@@ -19,7 +19,7 @@ export async function POST(req) {
     }
 
     // Gemini API 호출
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     const prompt = `아래 텍스트는 거제시청 홈페이지에서 가져온 공고/행사 내용이야. 
 이 내용에서 핵심 행사 정보를 찾아 아래 JSON 형식으로 응답해줘.
