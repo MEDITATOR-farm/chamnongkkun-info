@@ -19,17 +19,17 @@ export default function MobileNav() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-[100] sm:hidden bg-background/90 backdrop-blur-xl border-t border-primary/5 pb-[env(safe-area-inset-bottom,12px)] pt-3 px-2 flex justify-around">
+    <nav className="fixed bottom-0 inset-x-0 z-[100] md:hidden bg-background/95 backdrop-blur-xl border-t border-primary/10 pb-[env(safe-area-inset-bottom,10px)] pt-2 px-1 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
       {NAV_ITEMS.map(({ href, icon, label }) => {
         const isActive = pathname === href;
         return (
           <Link
             key={href}
             href={href}
-            className="flex flex-col items-center gap-1.5 flex-1 py-1 transition-all active:scale-90"
+            className="flex flex-col items-center justify-center gap-1 flex-1 min-w-0 py-1 px-0.5 transition-all active:scale-90"
           >
-            <span className={`text-xl transition-all ${isActive ? 'scale-110 drop-shadow-md' : 'opacity-40 grayscale'}`}>{icon}</span>
-            <span className={`text-[10px] font-black tracking-tighter transition-colors ${isActive ? 'text-primary' : 'text-foreground/30'}`}>
+            <span className={`text-lg leading-none transition-all ${isActive ? 'scale-110 drop-shadow-md' : 'opacity-45 grayscale'}`}>{icon}</span>
+            <span className={`text-[9.5px] leading-tight font-black tracking-tight whitespace-nowrap truncate max-w-full transition-colors ${isActive ? 'text-primary' : 'text-foreground/40'}`}>
               {label}
             </span>
           </Link>

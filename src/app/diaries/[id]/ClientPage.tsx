@@ -54,14 +54,15 @@ export default function ClientPage() {
   }
 
   return (
-    <main style={containerStyle}>
-      <header style={headerStyle}>
+    <main className="max-w-3xl mx-auto px-3.5 sm:px-6 py-6 sm:py-14 pb-28">
+      <header className="mb-4 sm:mb-7 flex items-center justify-between gap-2">
         <Link href="/diaries" style={backLinkStyle}>← 목록으로 돌아가기</Link>
+        <Link href="/" style={backLinkStyle}>🏡 홈</Link>
       </header>
 
-      <div style={diaryCard}>
-        <div style={dateStyle}>{diary.date}</div>
-        <h1 style={diaryTitle}>{diary.title}</h1>
+      <div className="bg-white p-5 sm:p-10 rounded-[22px] sm:rounded-[28px] shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-[#f0eee0] font-serif">
+        <div className="text-xs sm:text-[13px] text-[#8b4513]/60 mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
+        <h1 className="text-xl sm:text-3xl font-black text-[#2d241e] mb-5 sm:mb-7 leading-snug">{diary.title}</h1>
 
         {/* 이미지가 있을 경우 (슬라이드 구현) */}
         {((diary.images && diary.images.length > 0) || diary.image) && (
@@ -112,15 +113,16 @@ export default function ClientPage() {
           </div>
         )}
 
-        <p style={diaryContent}>{diary.content}</p>
+        <p className="text-[15px] sm:text-[17px] leading-[1.9] sm:leading-[2] text-[#4d4238] whitespace-pre-wrap">{diary.content}</p>
 
-        <div style={{ marginTop: "28px", paddingTop: "20px", borderTop: "1px solid #f0eee0", display: "flex", justifyContent: "flex-end" }}>
+        <div className="mt-7 pt-5 border-t border-[#f0eee0] flex justify-end">
           <KakaoShareButton
             title={`[참농꾼 일기] ${diary.title}`}
             text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
             url={`/diaries/${diary.id}`}
             imageUrl={(diary.images && diary.images[0]) || diary.image}
-            label="이 일기 카톡 공유"
+            label="이 일기 카톡으로 공유하기"
+            className="w-full sm:w-auto py-2.5 sm:py-1.5"
           />
         </div>
       </div>

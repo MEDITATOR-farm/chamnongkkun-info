@@ -76,43 +76,45 @@ export default function DailyPoemClient({ poems }: { poems: any[] }) {
         </div>
       </div>
 
-      {/* ── 이전 / 다음 네비게이션 + 공유 ── */}
-      <div className="flex items-center gap-2 sm:gap-3 mt-4 px-1 pb-2">
-        <button
-          onClick={() => currentIndex > 0 && setCurrentIndex(currentIndex - 1)}
-          disabled={currentIndex === 0}
-          className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
-            currentIndex === 0
-              ? "bg-foreground/5 text-foreground/15 cursor-not-allowed"
-              : "bg-primary/8 text-primary hover:bg-primary/15 active:scale-95"
-          }`}
-        >
-          ◀ 이전 시
-        </button>
+      {/* ── 이전 / 다음 네비게이션 + 카톡 공유 (모바일 기본 최적화) ── */}
+      <div className="flex flex-col gap-2.5 mt-4 px-2 pb-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => currentIndex > 0 && setCurrentIndex(currentIndex - 1)}
+            disabled={currentIndex === 0}
+            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
+              currentIndex === 0
+                ? "bg-foreground/5 text-foreground/15 cursor-not-allowed"
+                : "bg-primary/8 text-primary hover:bg-primary/15 active:scale-95"
+            }`}
+          >
+            ◀ 이전 시
+          </button>
 
-        <span className="text-[11px] font-bold text-foreground/20 whitespace-nowrap">
-          {currentIndex + 1} / {poems.length}
-        </span>
+          <span className="text-[11px] font-bold text-foreground/30 whitespace-nowrap px-1">
+            {currentIndex + 1} / {poems.length}
+          </span>
 
-        <button
-          onClick={() => currentIndex < poems.length - 1 && setCurrentIndex(currentIndex + 1)}
-          disabled={currentIndex === poems.length - 1}
-          className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
-            currentIndex === poems.length - 1
-              ? "bg-foreground/5 text-foreground/15 cursor-not-allowed"
-              : "bg-primary/8 text-primary hover:bg-primary/15 active:scale-95"
-          }`}
-        >
-          다음 시 ▶
-        </button>
+          <button
+            onClick={() => currentIndex < poems.length - 1 && setCurrentIndex(currentIndex + 1)}
+            disabled={currentIndex === poems.length - 1}
+            className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
+              currentIndex === poems.length - 1
+                ? "bg-foreground/5 text-foreground/15 cursor-not-allowed"
+                : "bg-primary/8 text-primary hover:bg-primary/15 active:scale-95"
+            }`}
+          >
+            다음 시 ▶
+          </button>
+        </div>
 
         <KakaoShareButton
           title={`[오늘의 시] ${poem.author || "참농꾼"}`}
           text={poem.content ? poem.content.slice(0, 120) : "참농꾼 오늘의 시를 함께 감상해 보세요."}
           url="/#wisdom"
           imageUrl={hasBg ? poem.imageUrl : undefined}
-          label="카톡 공유"
-          compact
+          label="이 시 카톡으로 공유하기"
+          className="w-full py-2.5"
         />
       </div>
 

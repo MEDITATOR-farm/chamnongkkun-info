@@ -122,32 +122,32 @@ export default function AppsPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
-      {/* ── 상단 네비게이션 ── */}
-      <nav className="fixed top-0 inset-x-0 z-50 h-20 px-6 md:px-12 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-primary/5">
-        <Link href="/" className="flex items-center gap-3 group">
+      {/* ── 상단 네비게이션 (모바일 기본 최적화) ── */}
+      <nav className="fixed top-0 inset-x-0 z-50 h-16 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/90 backdrop-blur-xl border-b border-primary/5">
+        <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
           <img
             src="/logo.png"
             alt="참농꾼 로고"
-            className="h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300"
+            className="h-8 sm:h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300"
           />
-          <span className="text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">
+          <span className="text-lg sm:text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">
             참농꾼
           </span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs sm:text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
           >
-            ← 홈으로 돌아가기
+            ← 홈으로
           </Link>
         </div>
       </nav>
 
-      {/* ── 본문 영역 ── */}
-      <main className="max-w-4xl mx-auto px-6 pt-32 pb-40">
+      {/* ── 본문 영역 (모바일 기본 여백) ── */}
+      <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-28 sm:pb-40">
         {/* 페이지 헤더 */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-8 sm:mb-12">
           <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-4 uppercase">
             PLAYGROUND & REPOSITORY
           </span>
@@ -233,7 +233,7 @@ export default function AppsPage() {
                 placeholder="비밀번호를 입력하세요 (1234 또는 관리자 암호)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-background/50 focus:outline-none focus:border-primary text-sm transition-all"
+                className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-background/50 focus:outline-none focus:border-primary text-base sm:text-sm transition-all"
                 autoComplete="off"
               />
             </div>

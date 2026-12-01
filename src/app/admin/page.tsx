@@ -1592,12 +1592,12 @@ const AdminPage: React.FC = () => {
         )}
 
         {activeTab === "signboard" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-            {/* 입력 폼 영역 */}
-            <div className="bg-white p-6 md:p-10 rounded-[32px] shadow-xl border border-gray-100 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
+            {/* 입력 폼 영역 (모바일 기본 최적화) */}
+            <div className="bg-white p-4 sm:p-6 md:p-10 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100 space-y-5 sm:space-y-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-2xl font-black text-gray-800 tracking-tighter">🖌️ 현판과 글씨 등록</h2>
+                  <h2 className="text-xl sm:text-2xl font-black text-gray-800 tracking-tighter">🖌️ 현판과 글씨 등록</h2>
                   <p className="text-gray-400 text-xs font-bold mt-1">
                     사진과 제목, 설명 3가지만 꼭 적고 나머지는 알 때만 적어주세요
                   </p>
@@ -1615,10 +1615,10 @@ const AdminPage: React.FC = () => {
                 </a>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-4 sm:space-y-5">
                 {/* 1. 사진 선택 (필수) */}
                 <div>
-                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                  <label className="text-xs font-black text-gray-600 mb-2 block">
                     1. 현판 사진 선택 <span className="text-red-500">(필수 · 여러 장 가능)</span>
                   </label>
                   <input
@@ -1626,7 +1626,7 @@ const AdminPage: React.FC = () => {
                     accept="image/*"
                     multiple
                     ref={signboardImageInputRef}
-                    className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-amber-50 file:text-amber-800 hover:file:bg-amber-100 cursor-pointer"
+                    className="w-full text-sm text-gray-500 file:mr-3 file:py-3 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-amber-50 file:text-amber-800 hover:file:bg-amber-100 cursor-pointer"
                     onChange={async (e) => {
                       const files = e.target.files;
                       if (!files || files.length === 0) return;
@@ -1658,6 +1658,19 @@ const AdminPage: React.FC = () => {
                       }
                     }}
                   />
+                  {/* 모바일에서 선택한 사진 바로 확인 */}
+                  {signboardPreviews.length > 0 && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-hide lg:hidden">
+                      {signboardPreviews.map((url, idx) => (
+                        <img
+                          key={idx}
+                          src={url}
+                          alt={`선택된 사진 ${idx + 1}`}
+                          className="h-20 w-auto max-w-[140px] object-contain rounded-xl bg-[#1d1a16] p-1 border border-gray-200 flex-shrink-0"
+                        />
+                      ))}
+                    </div>
+                  )}
                   <p className="text-[11px] text-gray-400 mt-1.5">
                     ※ 첫 번째 사진이 대표 사진이 됩니다. (가로로 긴 현판도 글씨가 잘리지 않게 보여집니다)
                   </p>
@@ -1665,7 +1678,7 @@ const AdminPage: React.FC = () => {
 
                 {/* 2. 현판 글씨 / 제목 (필수) */}
                 <div>
-                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                  <label className="text-xs font-black text-gray-600 mb-1.5 block">
                     2. 현판 글씨 / 제목 <span className="text-red-500">(필수)</span>
                   </label>
                   <input
@@ -1673,13 +1686,13 @@ const AdminPage: React.FC = () => {
                     value={signboardForm.title}
                     onChange={e => setSignboardForm({ ...signboardForm, title: e.target.value })}
                     placeholder="예: 洗心亭 (세심정) 또는 세심정"
-                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all font-bold"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 text-base outline-none focus:border-amber-600 transition-all font-bold"
                   />
                 </div>
 
                 {/* 3. 한 줄 뜻풀이 (선택) */}
                 <div>
-                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                  <label className="text-xs font-black text-gray-600 mb-1.5 block">
                     3. 한 줄 뜻풀이 <span className="text-gray-400 font-semibold">(선택)</span>
                   </label>
                   <input
@@ -1687,28 +1700,28 @@ const AdminPage: React.FC = () => {
                     value={signboardForm.meaning}
                     onChange={e => setSignboardForm({ ...signboardForm, meaning: e.target.value })}
                     placeholder="예: 마음을 깨끗이 씻는 정자"
-                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 text-base outline-none focus:border-amber-600 transition-all"
                   />
                 </div>
 
                 {/* 4. 상세 설명 및 감상 (필수) */}
                 <div>
-                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                  <label className="text-xs font-black text-gray-600 mb-1.5 block">
                     4. 상세 설명 및 감상 <span className="text-red-500">(필수)</span>
                   </label>
                   <textarea
                     value={signboardForm.content}
                     onChange={e => setSignboardForm({ ...signboardForm, content: e.target.value })}
-                    rows={6}
+                    rows={5}
                     placeholder="글씨의 유래, 담긴 뜻, 직접 보고 느낀 감상 등을 편하게 적어주세요. (줄바꿈이 그대로 반영됩니다)"
-                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all leading-relaxed"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 text-base outline-none focus:border-amber-600 transition-all leading-relaxed"
                   />
                 </div>
 
                 {/* 5 & 6. 장소 / 출처 + 글쓴이 / 서체 (선택) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    <label className="text-xs font-black text-gray-600 mb-1.5 block">
                       5. 장소 / 출처 <span className="text-gray-400 font-semibold">(선택)</span>
                     </label>
                     <input
@@ -1716,11 +1729,11 @@ const AdminPage: React.FC = () => {
                       value={signboardForm.location}
                       onChange={e => setSignboardForm({ ...signboardForm, location: e.target.value })}
                       placeholder="예: 거제 ○○서원, 영주 부석사"
-                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 outline-none focus:border-amber-600 transition-all text-sm"
+                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 text-base sm:text-sm outline-none focus:border-amber-600 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    <label className="text-xs font-black text-gray-600 mb-1.5 block">
                       6. 글쓴이 / 서체 <span className="text-gray-400 font-semibold">(선택)</span>
                     </label>
                     <input
@@ -1728,23 +1741,23 @@ const AdminPage: React.FC = () => {
                       value={signboardForm.author}
                       onChange={e => setSignboardForm({ ...signboardForm, author: e.target.value })}
                       placeholder="예: 추사 김정희 · 해서체"
-                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 outline-none focus:border-amber-600 transition-all text-sm"
+                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 text-base sm:text-sm outline-none focus:border-amber-600 transition-all"
                     />
                   </div>
                 </div>
 
                 {/* 7. 분류 선택 */}
                 <div>
-                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                  <label className="text-xs font-black text-gray-600 mb-2 block">
                     7. 분류 선택 <span className="text-gray-400 font-semibold">(선택)</span>
                   </label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                     {SIGNBOARD_CATEGORIES.map(cat => (
                       <button
                         key={cat}
                         type="button"
                         onClick={() => setSignboardForm({ ...signboardForm, category: cat })}
-                        className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all border ${
+                        className={`px-4 py-3 sm:py-2.5 rounded-xl text-xs font-black transition-all border ${
                           signboardForm.category === cat
                             ? 'bg-amber-700 text-white border-amber-700 shadow-md'
                             : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
@@ -1755,6 +1768,16 @@ const AdminPage: React.FC = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* 모바일 전용 바로 등록 버튼 (스크롤 없이 즉시 등록) */}
+                <button
+                  type="button"
+                  onClick={handleSignboardSubmit}
+                  disabled={isSignboardUploading || !signboardImageFiles || !signboardForm.title.trim() || !signboardForm.content.trim()}
+                  className="lg:hidden w-full bg-amber-700 text-white font-black py-4 rounded-2xl hover:bg-amber-800 shadow-lg shadow-amber-100 transition-all text-base disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
+                >
+                  {isSignboardUploading ? '업로드 중... ⏳' : '✅ 현판 이야기 바로 등록하기'}
+                </button>
               </div>
             </div>
 

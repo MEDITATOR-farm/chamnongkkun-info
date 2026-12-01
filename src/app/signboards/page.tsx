@@ -37,53 +37,53 @@ export default function SignboardsPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
-      {/* ── 상단 네비게이션 ── */}
-      <nav className="fixed top-0 inset-x-0 z-50 h-20 px-6 md:px-12 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-primary/5">
-        <Link href="/" className="flex items-center gap-3 group">
+      {/* ── 상단 네비게이션 (모바일 기본 최적화) ── */}
+      <nav className="fixed top-0 inset-x-0 z-50 h-16 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/90 backdrop-blur-xl border-b border-primary/5">
+        <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
           <img
             src="/logo.png"
             alt="참농꾼 로고"
-            className="h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300"
+            className="h-8 sm:h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300"
           />
-          <span className="text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">
+          <span className="text-lg sm:text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">
             참농꾼
           </span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-4">
           <NavLinks />
           <WeatherWidgetCompact />
           <Link
             href="/admin#signboard"
-            className="w-10 h-10 rounded-full bg-primary/5 border border-primary/10 flex items-center justify-center hover:bg-primary/10 transition-all group"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary/5 border border-primary/10 flex items-center justify-center hover:bg-primary/10 transition-all group"
             title="현판 등록 및 관리"
           >
-            <span className="text-lg group-hover:rotate-45 transition-transform duration-300">⚙️</span>
+            <span className="text-base sm:text-lg group-hover:rotate-45 transition-transform duration-300">⚙️</span>
           </Link>
         </div>
       </nav>
 
-      {/* ── 본문 영역 ── */}
-      <main className="max-w-4xl mx-auto px-5 sm:px-6 pt-32 pb-36">
+      {/* ── 본문 영역 (모바일 기본 여백) ── */}
+      <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-28 sm:pb-36">
         {/* 페이지 헤더 */}
-        <header className="text-center mb-12 reveal-up">
-          <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-5 uppercase">
+        <header className="text-center mb-8 sm:mb-12 reveal-up">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-3 sm:mb-5 uppercase">
             SIGNBOARD &amp; CALLIGRAPHY · 먹향의 기록
           </span>
           <h1
-            className="text-4xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-5"
+            className="text-3xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3 sm:mb-5"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             현판과 글씨 이야기
           </h1>
           <p
-            className="text-base sm:text-lg text-foreground/55 max-w-xl mx-auto leading-relaxed"
+            className="text-sm sm:text-lg text-foreground/55 max-w-xl mx-auto leading-relaxed px-2"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             사찰과 서원, 오래된 집 처마 아래 걸린 현판과 글씨들을
             <br className="hidden sm:block" /> 사진과 함께 차곡차곡 기록해 둡니다.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             <Link
               href="/admin#signboard"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary text-xs font-bold hover:bg-primary/15 transition-all"
@@ -111,7 +111,7 @@ export default function SignboardsPage() {
       </main>
 
       {/* ── 푸터 ── */}
-      <footer className="bg-primary/5 border-t border-primary/5 py-12 text-center">
+      <footer className="bg-primary/5 border-t border-primary/5 py-10 pb-24 md:pb-12 text-center">
         <p className="text-foreground/30 text-xs font-bold tracking-widest uppercase">
           © 2026 Chamnongkkun · 현판과 글씨 이야기
         </p>

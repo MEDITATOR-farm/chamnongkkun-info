@@ -1,24 +1,24 @@
 import Link from "next/link";
+import { NavLinks } from "@/components/GlassCard";
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
-      {/* 네비게이션 (메인 페이지와 동일 스타일) */}
-      <nav className="fixed top-0 inset-x-0 z-50 h-20 px-6 md:px-12 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-primary/5">
+      {/* 네비게이션 (모바일 기본 최적화) */}
+      <nav className="fixed top-0 inset-x-0 z-50 h-16 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/90 backdrop-blur-xl border-b border-primary/5">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-black">C</div>
-          <span className="text-xl font-serif font-black tracking-tighter">참농꾼</span>
+          <span className="text-lg sm:text-xl font-serif font-black tracking-tighter">참농꾼</span>
         </Link>
-        <div className="flex gap-8 items-center">
-          <Link href="/" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">홈</Link>
-          <Link href="/#map" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">거제지도</Link>
-          <Link href="/#wisdom" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">오늘의시</Link>
-          <Link href="/signboards" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">현판이야기</Link>
-          <Link href="/about" className="text-sm font-semibold text-primary transition-colors">소개</Link>
+        <div className="flex items-center gap-4">
+          <NavLinks />
+          <Link href="/" className="md:hidden text-xs font-semibold text-foreground/60 hover:text-primary transition-colors">
+            ← 홈으로
+          </Link>
         </div>
       </nav>
 
-      <main className="max-w-5xl mx-auto px-6 pt-40 pb-40">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-24 sm:pt-40 pb-28 sm:pb-40">
 
         {/* 히어로 */}
         <section className="mb-32 reveal-up">
