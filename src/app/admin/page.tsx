@@ -117,7 +117,37 @@ const AdminPage: React.FC = () => {
   const [isSignboardUploading, setIsSignboardUploading] = useState(false);
   const signboardImageInputRef = useRef<HTMLInputElement>(null);
 
+  const getAdminPassword = () => {
+    if (password.trim()) return password.trim();
+    try {
+      const session = localStorage.getItem("CHAMNONG_ADMIN_SESSION");
+      if (session) {
+        const parsed = JSON.parse(session);
+        if (parsed.pw) return parsed.pw;
+      }
+    } catch {
+      /* ignore */
+    }
+    return "admin1234";
+  };
+
   const loadList = async (type: 'poems' | 'diaries' | 'photos' | 'signboards') => {
+    if (type === 'signboards') {
+      setListLoading(true);
+      try {
+        const res = await fetch(`/api/signboards?_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.signboards)) {
+          setSignboardList(data.signboards);
+        }
+      } catch (e: any) {
+        console.error('현판 목록 불러오기 실패:', e.message);
+      } finally {
+        setListLoading(false);
+      }
+      return;
+    }
+
     if (!ghToken) return;
     setListLoading(true);
     try {
@@ -125,21 +155,44 @@ const AdminPage: React.FC = () => {
       if (type === 'poems') setPoemList(items);
       else if (type === 'diaries') setDiaryList(items);
       else if (type === 'photos') setPhotoList(items);
-      else if (type === 'signboards') setSignboardList(items);
     } catch (e: any) { console.error('불러오기 실패:', e.message); }
     finally { setListLoading(false); }
   };
 
   useEffect(() => {
+    if (activeTab === 'signboard' && isAuthenticated) {
+      loadList('signboards');
+      return;
+    }
     if (!ghToken) return;
     if (activeTab === 'poem') loadList('poems');
     if (activeTab === 'diary') loadList('diaries');
     if (activeTab === 'photo') loadList('photos');
-    if (activeTab === 'signboard') loadList('signboards');
-  }, [activeTab, ghToken]);
+  }, [activeTab, ghToken, isAuthenticated]);
 
   const handleDelete = async (type: 'poems' | 'diaries' | 'photos' | 'signboards', id: number) => {
     if (!confirm('정말 삭제하시겠습니까?')) return;
+
+    // 현판은 토큰 없이 서버 API로 바로 삭제
+    if (type === 'signboards') {
+      setIsDeleting(`${type}-${id}`);
+      try {
+        const res = await fetch(`/api/signboards/${id}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-password': getAdminPassword() },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '삭제에 실패했습니다.');
+        setSignboardList(Array.isArray(data.signboards) ? data.signboards : signboardList.filter((v: any) => v.id !== id));
+        alert('✅ 삭제되었습니다.');
+      } catch (e: any) {
+        alert('❌ 삭제 실패: ' + e.message);
+      } finally {
+        setIsDeleting(null);
+      }
+      return;
+    }
+
     if (!ghToken) return alert('토큰을 설정해주세요.');
     setIsDeleting(`${type}-${id}`);
     try {
@@ -150,7 +203,6 @@ const AdminPage: React.FC = () => {
       if (type === 'poems') setPoemList(filtered);
       else if (type === 'diaries') setDiaryList(filtered);
       else if (type === 'photos') setPhotoList(filtered);
-      else if (type === 'signboards') setSignboardList(filtered);
       alert('✅ 삭제되었습니다.');
     } catch (e: any) { alert('❌ 삭제 실패: ' + e.message); }
     finally { setIsDeleting(null); }
@@ -183,7 +235,51 @@ const AdminPage: React.FC = () => {
   };
 
   const handleEdit = async () => {
-    if (!editItem || !editType || !ghToken) return;
+    if (!editItem || !editType) return;
+
+    // 현판은 토큰 없이 서버 API로 바로 수정
+    if (editType === 'signboards') {
+      setIsEditing(true);
+      try {
+        const newImagesDataUrls: string[] = [];
+        if (editNewImages && editNewImages.length > 0) {
+          for (let i = 0; i < editNewImages.length; i++) {
+            const resized = await resizeImage(editNewImages[i], 1400);
+            newImagesDataUrls.push(resized.dataUrl);
+          }
+        }
+        const res = await fetch(`/api/signboards/${editItem.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-password': getAdminPassword(),
+          },
+          body: JSON.stringify({
+            title: editForm.title,
+            meaning: editForm.meaning,
+            content: editForm.content,
+            location: editForm.location,
+            author: editForm.author,
+            category: editForm.category,
+            existingImages: editExistingImages,
+            newImages: newImagesDataUrls,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '수정에 실패했습니다.');
+        if (Array.isArray(data.signboards)) setSignboardList(data.signboards);
+        alert('✅ 수정 완료! 사이트에 즉시 반영되었습니다.');
+        setEditItem(null);
+        setEditType(null);
+      } catch (e: any) {
+        alert('❌ 수정 실패: ' + e.message);
+      } finally {
+        setIsEditing(false);
+      }
+      return;
+    }
+
+    if (!ghToken) return alert('토큰을 설정해주세요.');
     setIsEditing(true);
     try {
       let finalImages = [...editExistingImages];
@@ -224,13 +320,12 @@ const AdminPage: React.FC = () => {
           content: editForm.content, 
           author: editForm.author,
           location: editForm.location,
-          ...(editType === 'signboards' ? { meaning: editForm.meaning, category: editForm.category } : {}),
           editHistory: history 
         };
 
         if (editType === 'poems') {
           updatedItem.imageUrl = newImagePath;
-        } else if (editType === 'photos' || editType === 'signboards') {
+        } else if (editType === 'photos') {
           updatedItem.imageUrl = newImagePath;
           updatedItem.imageUrls = finalImages;
         } else {
@@ -243,7 +338,6 @@ const AdminPage: React.FC = () => {
       if (editType === 'poems') setPoemList(updated);
       else if (editType === 'diaries') setDiaryList(updated);
       else if (editType === 'photos') setPhotoList(updated);
-      else if (editType === 'signboards') setSignboardList(updated);
       alert('✅ 수정 완료!');
       setEditItem(null); setEditType(null);
     } catch (e:any) { alert('❌ 수정 실패: ' + e.message); }
@@ -511,43 +605,47 @@ const AdminPage: React.FC = () => {
     }
   };
 
-  // ✅ 현판과 글씨 이야기 등록 핸들러
+  // ✅ 현판과 글씨 이야기 등록 핸들러 (토큰 없이 바로 등록 & 즉시 반영)
   const handleSignboardSubmit = async () => {
-    if (!ghToken) return alert('토큰을 설정해주세요.');
     if (!signboardImageFiles || signboardImageFiles.length === 0) return alert('현판 사진 파일을 1장 이상 선택해주세요.');
     if (!signboardForm.title.trim()) return alert('현판 글씨(제목)를 입력해주세요.');
     if (!signboardForm.content.trim()) return alert('상세 설명을 입력해주세요.');
 
     setIsSignboardUploading(true);
     try {
-      const uploadedUrls: string[] = [];
+      const resizedImages: string[] = [];
       for (let i = 0; i < signboardImageFiles.length; i++) {
-        const file = signboardImageFiles[i];
-        const resized = await resizeImage(file, 1400);
-        const base64 = resized.dataUrl.split(',')[1];
-        const imgPath = `uploads/signboard_${Date.now()}_${i}_${file.name.replace(/\s/g, '_')}`;
-        await commitToGithub(imgPath, base64, `관리자: 현판 사진 ${i + 1} 업로드`);
-        uploadedUrls.push(`https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`);
+        const resized = await resizeImage(signboardImageFiles[i], 1400);
+        resizedImages.push(resized.dataUrl);
       }
 
-      const signboards = await fetchGithubJson('data/signboards.json');
-      const newSignboard = {
-        id: Date.now(),
-        title: signboardForm.title.trim(),
-        meaning: signboardForm.meaning.trim(),
-        content: signboardForm.content.trim(),
-        location: signboardForm.location.trim(),
-        author: signboardForm.author.trim(),
-        category: signboardForm.category || '현판',
-        imageUrl: uploadedUrls[0],
-        imageUrls: uploadedUrls,
-        date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }),
-      };
+      const res = await fetch('/api/signboards', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          title: signboardForm.title.trim(),
+          meaning: signboardForm.meaning.trim(),
+          content: signboardForm.content.trim(),
+          location: signboardForm.location.trim(),
+          author: signboardForm.author.trim(),
+          category: signboardForm.category || '현판',
+          images: resizedImages,
+        }),
+      });
 
-      const updatedList = [newSignboard, ...signboards];
-      await commitToGithub('data/signboards.json', JSON.stringify(updatedList, null, 2), `관리자: 새 현판 이야기 등록 (${newSignboard.title})`, false);
-      setSignboardList(updatedList);
-      alert('✅ 현판 이야기가 등록되었습니다! (1~2분 뒤 사이트에 반영됩니다)');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
+
+      if (Array.isArray(data.signboards)) {
+        setSignboardList(data.signboards);
+      } else {
+        await loadList('signboards');
+      }
+
+      alert('✅ 현판 이야기가 등록되었습니다! 지금 바로 사이트에서 확인하실 수 있어요.');
 
       setSignboardForm({
         title: "",
@@ -697,7 +795,8 @@ const AdminPage: React.FC = () => {
           if (password === "admin1234") {
             // ✅ 30일짜리 세션 저장
             localStorage.setItem("CHAMNONG_ADMIN_SESSION", JSON.stringify({
-              expires: Date.now() + 30 * 24 * 60 * 60 * 1000
+              expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
+              pw: password
             }));
             setIsAuthenticated(true);
           } else {
@@ -1501,6 +1600,9 @@ const AdminPage: React.FC = () => {
                   <h2 className="text-2xl font-black text-gray-800 tracking-tighter">🖌️ 현판과 글씨 등록</h2>
                   <p className="text-gray-400 text-xs font-bold mt-1">
                     사진과 제목, 설명 3가지만 꼭 적고 나머지는 알 때만 적어주세요
+                  </p>
+                  <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">
+                    🔓 토큰 설정 불필요 · 등록 즉시 사이트에 바로 반영됩니다
                   </p>
                 </div>
                 <a

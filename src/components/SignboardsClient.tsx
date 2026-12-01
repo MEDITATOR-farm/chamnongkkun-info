@@ -18,7 +18,9 @@ export interface SignboardItem {
 
 const CATEGORIES = ["전체", "현판", "주련", "서예·액자", "비석/기타"];
 
-export default function SignboardsClient({ signboards }: { signboards: SignboardItem[] }) {
+export default function SignboardsClient({ signboards: initialSignboards }: { signboards: SignboardItem[] }) {
+  const [signboards, setSignboards] = useState<SignboardItem[]>(initialSignboards || []);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("전체");
   const [searchQuery, setSearchQuery] = useState("");
   const [activePhotoIndexMap, setActivePhotoIndexMap] = useState<Record<number, number>>({});
@@ -28,6 +30,29 @@ export default function SignboardsClient({ signboards }: { signboards: Signboard
     title: string;
     meaning?: string;
   } | null>(null);
+
+  // 실시간 서버(Cloudflare KV)에서 최신 현판 목록 불러오기 (등록 즉시 반영!)
+  useEffect(() => {
+    let active = true;
+    const loadLiveSignboards = async () => {
+      try {
+        const res = await fetch(`/api/signboards?_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data.signboards)) {
+          setSignboards(data.signboards);
+        }
+      } catch {
+        // 로컬 개발 환경 등에서는 초기 데이터 유지
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    loadLiveSignboards();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ESC 및 화살표 키로 확대 보기 조작
   useEffect(() => {
@@ -84,6 +109,18 @@ export default function SignboardsClient({ signboards }: { signboards: Signboard
       );
     });
   }, [signboards, selectedCategory, searchQuery]);
+
+  // 불러오는 중 화면 (초기 목록이 비어 있을 때만 표시)
+  if (isLoading && (!signboards || signboards.length === 0)) {
+    return (
+      <div className="glass-nature rounded-[32px] p-12 md:p-16 text-center border border-primary/10">
+        <div className="text-4xl mb-4 animate-pulse">🖌️</div>
+        <p className="text-sm md:text-base text-foreground/50 font-medium">
+          현판 이야기를 불러오고 있습니다...
+        </p>
+      </div>
+    );
+  }
 
   // 아직 등록된 글이 없을 때 안내 화면
   if (!signboards || signboards.length === 0) {
