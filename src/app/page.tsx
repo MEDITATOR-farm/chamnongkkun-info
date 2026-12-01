@@ -194,6 +194,7 @@ export default function Home() {
                 <li><a href="/" className="hover:text-secondary transition-colors">홈</a></li>
                 <li><a href="/#map" className="hover:text-secondary transition-colors">거제지도</a></li>
                 <li><a href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</a></li>
+                <li><a href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">

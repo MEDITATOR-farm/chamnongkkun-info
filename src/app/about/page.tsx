@@ -13,6 +13,7 @@ export default function AboutPage() {
           <Link href="/" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">홈</Link>
           <Link href="/#map" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">거제지도</Link>
           <Link href="/#wisdom" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">오늘의시</Link>
+          <Link href="/signboards" className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors">현판이야기</Link>
           <Link href="/about" className="text-sm font-semibold text-primary transition-colors">소개</Link>
         </div>
       </nav>

@@ -18,7 +18,7 @@ const AdminPage: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [activeTab, setActiveTab] = useState<"poem" | "diary" | "file" | "photo">("poem");
+  const [activeTab, setActiveTab] = useState<"poem" | "diary" | "photo" | "signboard" | "file">("poem");
 
   useEffect(() => {
     // ✅ 세션 자동 로그인 체크 (30일 유효)
@@ -34,7 +34,7 @@ const AdminPage: React.FC = () => {
 
     const handleHash = () => {
       const hash = window.location.hash.replace("#", "");
-      if (hash && ["poem", "diary", "file", "photo"].includes(hash)) {
+      if (hash && ["poem", "diary", "photo", "signboard", "file"].includes(hash)) {
         setActiveTab(hash as any);
       }
     };
@@ -72,10 +72,11 @@ const AdminPage: React.FC = () => {
   const [poemList, setPoemList] = useState<any[]>([]);
   const [diaryList, setDiaryList] = useState<any[]>([]);
   const [photoList, setPhotoList] = useState<any[]>([]);
+  const [signboardList, setSignboardList] = useState<any[]>([]);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [editItem, setEditItem] = useState<any>(null);
-  const [editType, setEditType] = useState<'poems'|'diaries'|'photos'|null>(null);
-  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:''});
+  const [editType, setEditType] = useState<'poems'|'diaries'|'photos'|'signboards'|null>(null);
+  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판'});
   const [editImage, setEditImage] = useState<File|null>(null);
   const [editExistingImages, setEditExistingImages] = useState<string[]>([]);
   const [editNewImages, setEditNewImages] = useState<FileList | null>(null);
@@ -101,7 +102,22 @@ const AdminPage: React.FC = () => {
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const photoImageInputRef = useRef<HTMLInputElement>(null);
 
-  const loadList = async (type: 'poems' | 'diaries' | 'photos') => {
+  // --- 현판과 글씨 이야기 관련 상태 ---
+  const SIGNBOARD_CATEGORIES = ["현판", "주련", "서예·액자", "비석/기타"];
+  const [signboardForm, setSignboardForm] = useState({
+    title: "",
+    meaning: "",
+    content: "",
+    location: "",
+    author: "",
+    category: "현판",
+  });
+  const [signboardImageFiles, setSignboardImageFiles] = useState<FileList | null>(null);
+  const [signboardPreviews, setSignboardPreviews] = useState<string[]>([]);
+  const [isSignboardUploading, setIsSignboardUploading] = useState(false);
+  const signboardImageInputRef = useRef<HTMLInputElement>(null);
+
+  const loadList = async (type: 'poems' | 'diaries' | 'photos' | 'signboards') => {
     if (!ghToken) return;
     setListLoading(true);
     try {
@@ -109,6 +125,7 @@ const AdminPage: React.FC = () => {
       if (type === 'poems') setPoemList(items);
       else if (type === 'diaries') setDiaryList(items);
       else if (type === 'photos') setPhotoList(items);
+      else if (type === 'signboards') setSignboardList(items);
     } catch (e: any) { console.error('불러오기 실패:', e.message); }
     finally { setListLoading(false); }
   };
@@ -118,9 +135,10 @@ const AdminPage: React.FC = () => {
     if (activeTab === 'poem') loadList('poems');
     if (activeTab === 'diary') loadList('diaries');
     if (activeTab === 'photo') loadList('photos');
+    if (activeTab === 'signboard') loadList('signboards');
   }, [activeTab, ghToken]);
 
-  const handleDelete = async (type: 'poems' | 'diaries' | 'photos', id: number) => {
+  const handleDelete = async (type: 'poems' | 'diaries' | 'photos' | 'signboards', id: number) => {
     if (!confirm('정말 삭제하시겠습니까?')) return;
     if (!ghToken) return alert('토큰을 설정해주세요.');
     setIsDeleting(`${type}-${id}`);
@@ -132,25 +150,28 @@ const AdminPage: React.FC = () => {
       if (type === 'poems') setPoemList(filtered);
       else if (type === 'diaries') setDiaryList(filtered);
       else if (type === 'photos') setPhotoList(filtered);
+      else if (type === 'signboards') setSignboardList(filtered);
       alert('✅ 삭제되었습니다.');
     } catch (e: any) { alert('❌ 삭제 실패: ' + e.message); }
     finally { setIsDeleting(null); }
   };
 
-  const openEdit = (type: 'poems'|'diaries'|'photos', item: any) => {
+  const openEdit = (type: 'poems'|'diaries'|'photos'|'signboards', item: any) => {
     setEditType(type);
     setEditItem(item);
     setEditForm({ 
       title: item.title || '', 
       content: item.content || '', 
       author: item.author || '',
-      location: item.location || ''
-    } as any);
+      location: item.location || '',
+      meaning: item.meaning || '',
+      category: item.category || '현판'
+    });
     
     let existing: string[] = [];
     if (type === 'diaries') {
       existing = item.images && item.images.length > 0 ? item.images : (item.image ? [item.image] : []);
-    } else if (type === 'photos') {
+    } else if (type === 'photos' || type === 'signboards') {
       existing = item.imageUrls && item.imageUrls.length > 0 ? item.imageUrls : (item.imageUrl ? [item.imageUrl] : []);
     } else {
       existing = item.imageUrl ? [item.imageUrl] : [];
@@ -199,16 +220,17 @@ const AdminPage: React.FC = () => {
         
         const updatedItem = { 
           ...v, 
-          title: (editForm as any).title, 
+          title: editForm.title, 
           content: editForm.content, 
           author: editForm.author,
           location: editForm.location,
+          ...(editType === 'signboards' ? { meaning: editForm.meaning, category: editForm.category } : {}),
           editHistory: history 
         };
 
         if (editType === 'poems') {
           updatedItem.imageUrl = newImagePath;
-        } else if (editType === 'photos') {
+        } else if (editType === 'photos' || editType === 'signboards') {
           updatedItem.imageUrl = newImagePath;
           updatedItem.imageUrls = finalImages;
         } else {
@@ -221,6 +243,7 @@ const AdminPage: React.FC = () => {
       if (editType === 'poems') setPoemList(updated);
       else if (editType === 'diaries') setDiaryList(updated);
       else if (editType === 'photos') setPhotoList(updated);
+      else if (editType === 'signboards') setSignboardList(updated);
       alert('✅ 수정 완료!');
       setEditItem(null); setEditType(null);
     } catch (e:any) { alert('❌ 수정 실패: ' + e.message); }
@@ -488,6 +511,63 @@ const AdminPage: React.FC = () => {
     }
   };
 
+  // ✅ 현판과 글씨 이야기 등록 핸들러
+  const handleSignboardSubmit = async () => {
+    if (!ghToken) return alert('토큰을 설정해주세요.');
+    if (!signboardImageFiles || signboardImageFiles.length === 0) return alert('현판 사진 파일을 1장 이상 선택해주세요.');
+    if (!signboardForm.title.trim()) return alert('현판 글씨(제목)를 입력해주세요.');
+    if (!signboardForm.content.trim()) return alert('상세 설명을 입력해주세요.');
+
+    setIsSignboardUploading(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (let i = 0; i < signboardImageFiles.length; i++) {
+        const file = signboardImageFiles[i];
+        const resized = await resizeImage(file, 1400);
+        const base64 = resized.dataUrl.split(',')[1];
+        const imgPath = `uploads/signboard_${Date.now()}_${i}_${file.name.replace(/\s/g, '_')}`;
+        await commitToGithub(imgPath, base64, `관리자: 현판 사진 ${i + 1} 업로드`);
+        uploadedUrls.push(`https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`);
+      }
+
+      const signboards = await fetchGithubJson('data/signboards.json');
+      const newSignboard = {
+        id: Date.now(),
+        title: signboardForm.title.trim(),
+        meaning: signboardForm.meaning.trim(),
+        content: signboardForm.content.trim(),
+        location: signboardForm.location.trim(),
+        author: signboardForm.author.trim(),
+        category: signboardForm.category || '현판',
+        imageUrl: uploadedUrls[0],
+        imageUrls: uploadedUrls,
+        date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }),
+      };
+
+      const updatedList = [newSignboard, ...signboards];
+      await commitToGithub('data/signboards.json', JSON.stringify(updatedList, null, 2), `관리자: 새 현판 이야기 등록 (${newSignboard.title})`, false);
+      setSignboardList(updatedList);
+      alert('✅ 현판 이야기가 등록되었습니다! (1~2분 뒤 사이트에 반영됩니다)');
+
+      setSignboardForm({
+        title: "",
+        meaning: "",
+        content: "",
+        location: "",
+        author: "",
+        category: "현판",
+      });
+      setSignboardImageFiles(null);
+      signboardPreviews.forEach(url => URL.revokeObjectURL(url));
+      setSignboardPreviews([]);
+      if (signboardImageInputRef.current) signboardImageInputRef.current.value = "";
+    } catch (e: any) {
+      alert('❌ 오류: ' + e.message);
+    } finally {
+      setIsSignboardUploading(false);
+    }
+  };
+
   const handleDiaryImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       setDiaryImages(e.target.files);
@@ -697,9 +777,9 @@ const AdminPage: React.FC = () => {
       )}
 
       <div className="bg-white/60 backdrop-blur-xl border-b border-gray-100 px-2 md:px-8 py-0 flex overflow-x-auto">
-        {(["poem", "diary", "photo", "file"] as const).map(tab => (
+        {(["poem", "diary", "photo", "signboard", "file"] as const).map(tab => (
           <button key={tab} onClick={() => { setActiveTab(tab); window.location.hash = tab; }} className={`py-3 px-3 md:px-0 md:mr-8 text-[10px] md:text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab ? "text-orange-600" : "text-gray-400 hover:text-gray-600"}`}>
-            {tab === "poem" ? "📝 시 등록" : tab === "diary" ? "📔 일기" : tab === "photo" ? "📸 나의 일상" : "📂 파일"}
+            {tab === "poem" ? "📝 시 등록" : tab === "diary" ? "📔 일기" : tab === "photo" ? "📸 나의 일상" : tab === "signboard" ? "🖌️ 현판·글씨" : "📂 파일"}
             {activeTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-orange-600 rounded-full" />}
           </button>
         ))}
@@ -1412,6 +1492,329 @@ const AdminPage: React.FC = () => {
           </div>
         )}
 
+        {activeTab === "signboard" && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+            {/* 입력 폼 영역 */}
+            <div className="bg-white p-6 md:p-10 rounded-[32px] shadow-xl border border-gray-100 space-y-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl font-black text-gray-800 tracking-tighter">🖌️ 현판과 글씨 등록</h2>
+                  <p className="text-gray-400 text-xs font-bold mt-1">
+                    사진과 제목, 설명 3가지만 꼭 적고 나머지는 알 때만 적어주세요
+                  </p>
+                </div>
+                <a
+                  href="/signboards"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-black text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-2 rounded-xl border border-amber-200 whitespace-nowrap transition-all"
+                >
+                  페이지 보기 ↗
+                </a>
+              </div>
+
+              <div className="space-y-5">
+                {/* 1. 사진 선택 (필수) */}
+                <div>
+                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    1. 현판 사진 선택 <span className="text-red-500">(필수 · 여러 장 가능)</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    ref={signboardImageInputRef}
+                    className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-amber-50 file:text-amber-800 hover:file:bg-amber-100 cursor-pointer"
+                    onChange={async (e) => {
+                      const files = e.target.files;
+                      if (!files || files.length === 0) return;
+                      signboardPreviews.forEach(url => URL.revokeObjectURL(url));
+                      setSignboardImageFiles(files);
+                      const urls = Array.from(files).map(file => URL.createObjectURL(file));
+                      setSignboardPreviews(urls);
+
+                      // 사진에 위치 정보(GPS)가 있고 장소 칸이 비어있으면 자동으로 채워줌
+                      if (!signboardForm.location.trim()) {
+                        try {
+                          const gps = await exifr.gps(files[0]);
+                          if (gps && gps.latitude && gps.longitude) {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${gps.latitude}&lon=${gps.longitude}&zoom=14&addressdetails=1`);
+                            const data = await res.json();
+                            if (data && data.address) {
+                              const province = data.address.province || data.address.state || '';
+                              const city = data.address.city || data.address.town || data.address.county || '';
+                              const suburb = data.address.suburb || data.address.village || data.address.neighbourhood || '';
+                              const locationStr = `${province} ${city} ${suburb}`.trim().replace(/\s+/g, ' ');
+                              if (locationStr) {
+                                setSignboardForm(prev => prev.location.trim() ? prev : ({ ...prev, location: locationStr }));
+                              }
+                            }
+                          }
+                        } catch (err) {
+                          console.error('EXIF 추출 실패:', err);
+                        }
+                      }
+                    }}
+                  />
+                  <p className="text-[11px] text-gray-400 mt-1.5">
+                    ※ 첫 번째 사진이 대표 사진이 됩니다. (가로로 긴 현판도 글씨가 잘리지 않게 보여집니다)
+                  </p>
+                </div>
+
+                {/* 2. 현판 글씨 / 제목 (필수) */}
+                <div>
+                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    2. 현판 글씨 / 제목 <span className="text-red-500">(필수)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={signboardForm.title}
+                    onChange={e => setSignboardForm({ ...signboardForm, title: e.target.value })}
+                    placeholder="예: 洗心亭 (세심정) 또는 세심정"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all font-bold"
+                  />
+                </div>
+
+                {/* 3. 한 줄 뜻풀이 (선택) */}
+                <div>
+                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    3. 한 줄 뜻풀이 <span className="text-gray-400 font-semibold">(선택)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={signboardForm.meaning}
+                    onChange={e => setSignboardForm({ ...signboardForm, meaning: e.target.value })}
+                    placeholder="예: 마음을 깨끗이 씻는 정자"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all"
+                  />
+                </div>
+
+                {/* 4. 상세 설명 및 감상 (필수) */}
+                <div>
+                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    4. 상세 설명 및 감상 <span className="text-red-500">(필수)</span>
+                  </label>
+                  <textarea
+                    value={signboardForm.content}
+                    onChange={e => setSignboardForm({ ...signboardForm, content: e.target.value })}
+                    rows={6}
+                    placeholder="글씨의 유래, 담긴 뜻, 직접 보고 느낀 감상 등을 편하게 적어주세요. (줄바꿈이 그대로 반영됩니다)"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 outline-none focus:border-amber-600 transition-all leading-relaxed"
+                  />
+                </div>
+
+                {/* 5 & 6. 장소 / 출처 + 글쓴이 / 서체 (선택) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                      5. 장소 / 출처 <span className="text-gray-400 font-semibold">(선택)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={signboardForm.location}
+                      onChange={e => setSignboardForm({ ...signboardForm, location: e.target.value })}
+                      placeholder="예: 거제 ○○서원, 영주 부석사"
+                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 outline-none focus:border-amber-600 transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                      6. 글쓴이 / 서체 <span className="text-gray-400 font-semibold">(선택)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={signboardForm.author}
+                      onChange={e => setSignboardForm({ ...signboardForm, author: e.target.value })}
+                      placeholder="예: 추사 김정희 · 해서체"
+                      className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3.5 outline-none focus:border-amber-600 transition-all text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* 7. 분류 선택 */}
+                <div>
+                  <label className="text-[11px] font-black text-gray-500 mb-2 block">
+                    7. 분류 선택 <span className="text-gray-400 font-semibold">(선택)</span>
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {SIGNBOARD_CATEGORIES.map(cat => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSignboardForm({ ...signboardForm, category: cat })}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all border ${
+                          signboardForm.category === cat
+                            ? 'bg-amber-700 text-white border-amber-700 shadow-md'
+                            : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 오른쪽: 실시간 미리보기 + 등록 버튼 */}
+            <div className="lg:sticky lg:top-8 space-y-5">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse"></span>
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
+              </div>
+
+              <div className="bg-white rounded-[32px] shadow-2xl border border-gray-100 overflow-hidden">
+                {/* 현판 사진 미리보기 (글씨 안 잘리게 object-contain) */}
+                <div className="bg-[#1d1a16] min-h-[220px] max-h-[340px] flex items-center justify-center p-4 relative">
+                  {signboardPreviews.length > 0 ? (
+                    <>
+                      <img
+                        src={signboardPreviews[0]}
+                        alt="현판 미리보기"
+                        className="max-h-[300px] w-auto max-w-full object-contain rounded-xl shadow-lg"
+                      />
+                      {signboardPreviews.length > 1 && (
+                        <div className="absolute top-3 right-3 bg-black/60 text-white text-[10px] font-black px-3 py-1 rounded-full">
+                          총 {signboardPreviews.length}장 선택됨
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="text-center text-white/35 py-10">
+                      <span className="text-4xl block mb-2">🖌️</span>
+                      <p className="text-xs font-bold">사진을 선택하면 잘림 없이 여기에 표시됩니다</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* 텍스트 미리보기 */}
+                <div className="p-6 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-black">
+                      🖌️ {signboardForm.category}
+                    </span>
+                    <span className="text-[11px] text-gray-400 font-bold">
+                      {new Date().toLocaleDateString('ko-KR')}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3
+                      className="text-2xl font-serif font-black text-gray-800"
+                      style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
+                    >
+                      {signboardForm.title || "현판 글씨 / 제목이 표시됩니다"}
+                    </h3>
+                    {signboardForm.meaning && (
+                      <p
+                        className="mt-2 pl-3 border-l-4 border-amber-500/60 text-sm text-amber-900 font-bold"
+                        style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
+                      >
+                        “{signboardForm.meaning}”
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap pt-2 border-t border-gray-100">
+                    {signboardForm.content || "여기에 작성하신 상세 설명과 감상이 표시됩니다."}
+                  </p>
+
+                  {(signboardForm.location || signboardForm.author) && (
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-100 text-xs text-gray-500 font-bold">
+                      {signboardForm.location && (
+                        <span className="bg-gray-50 px-3 py-1 rounded-full">📍 {signboardForm.location}</span>
+                      )}
+                      {signboardForm.author && (
+                        <span className="bg-gray-50 px-3 py-1 rounded-full">✍️ {signboardForm.author}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSignboardSubmit}
+                disabled={isSignboardUploading || !signboardImageFiles || !signboardForm.title.trim() || !signboardForm.content.trim()}
+                className="w-full bg-amber-700 text-white font-black py-5 rounded-[24px] hover:bg-amber-800 shadow-xl shadow-amber-100 transition-all text-lg disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.99]"
+              >
+                {isSignboardUploading ? '업로드 중... ⏳' : '✅ 현판 이야기 등록하기'}
+              </button>
+            </div>
+
+            {/* 등록된 현판 목록 + 수정/삭제 */}
+            <div className="mt-6 pt-8 border-t border-gray-200/70 col-span-1 lg:col-span-2">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-black text-gray-800">🖌️ 등록된 현판·글씨 ({signboardList.length}건)</h3>
+                <button
+                  type="button"
+                  onClick={() => loadList('signboards')}
+                  className="px-4 py-2 bg-amber-50 text-amber-800 rounded-xl text-xs font-black hover:bg-amber-100 transition-all"
+                >
+                  🔄 새로고침
+                </button>
+              </div>
+
+              {listLoading ? (
+                <p className="text-amber-700 text-sm text-center py-6 animate-pulse">불러오는 중...</p>
+              ) : signboardList.length === 0 ? (
+                <p className="text-gray-400 text-sm text-center py-8 bg-white rounded-3xl border border-gray-100">
+                  등록된 현판이 아직 없습니다. 위 폼에서 첫 현판을 올려보세요!
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {signboardList.map((s: any) => (
+                    <div key={s.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm flex flex-col">
+                      <div className="aspect-[16/10] bg-[#1d1a16] relative flex items-center justify-center p-2">
+                        {s.imageUrl ? (
+                          <img src={s.imageUrl} alt={s.title} className="max-h-full max-w-full object-contain" />
+                        ) : (
+                          <div className="text-white/30 text-3xl">🖌️</div>
+                        )}
+                        <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                          {s.category || '현판'}
+                        </div>
+                        <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                          {s.date}
+                        </div>
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                        <div>
+                          <p className="font-black text-base text-gray-800 line-clamp-1">{s.title}</p>
+                          {s.meaning && <p className="text-xs text-amber-800 font-bold mt-1 line-clamp-1">“{s.meaning}”</p>}
+                          <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{s.content}</p>
+                          {(s.location || s.author) && (
+                            <p className="text-[11px] text-gray-400 mt-2 truncate">
+                              {s.location ? `📍 ${s.location}` : ''} {s.author ? `✍️ ${s.author}` : ''}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex gap-2 pt-3 border-t border-gray-100">
+                          <button
+                            type="button"
+                            onClick={() => openEdit('signboards', s)}
+                            className="flex-1 py-2.5 text-xs font-black bg-gray-50 text-gray-700 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                          >
+                            ✏️ 수정
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete('signboards', s.id)}
+                            disabled={isDeleting === `signboards-${s.id}`}
+                            className="flex-1 py-2.5 text-xs font-black bg-gray-50 text-red-400 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors"
+                          >
+                            {isDeleting === `signboards-${s.id}` ? '삭제중...' : '🗑 삭제'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === "file" && (
           <div className="bg-white p-10 rounded-[40px] shadow-xl border border-gray-100 max-w-2xl mx-auto">
             <h2 className="text-2xl font-black text-gray-800 mb-8 uppercase tracking-widest">File Management</h2>
@@ -1436,30 +1839,57 @@ const AdminPage: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => {setEditItem(null);setEditType(null);}}>
           <div className="bg-white rounded-[32px] p-8 w-full max-w-lg space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
             <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-gray-800">✏️ {editType === 'poems' ? '시' : editType === 'diaries' ? '일기' : '일상'} 수정</h3>
+              <h3 className="text-xl font-black text-gray-800">✏️ {editType === 'poems' ? '시' : editType === 'diaries' ? '일기' : editType === 'signboards' ? '현판·글씨' : '일상'} 수정</h3>
               <button onClick={() => {setEditItem(null);setEditType(null);}} className="text-gray-300 hover:text-gray-600 text-2xl">✕</button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">제목</label>
-                <input type="text" value={(editForm as any).title} onChange={e=>setEditForm({...editForm,title:e.target.value} as any)} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="제목을 입력하세요 (선택사항)" />
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '현판 글씨 / 제목' : '제목'}</label>
+                <input type="text" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="제목을 입력하세요 (선택사항)" />
               </div>
-              {editType === 'photos' && (
+              {editType === 'signboards' && (
+                <>
+                  <div>
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">한 줄 뜻풀이</label>
+                    <input type="text" value={editForm.meaning} onChange={e=>setEditForm({...editForm,meaning:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="한 줄 뜻풀이 (선택)" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">분류</label>
+                    <div className="flex flex-wrap gap-2">
+                      {SIGNBOARD_CATEGORIES.map(cat => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setEditForm({ ...editForm, category: cat })}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-black border ${
+                            editForm.category === cat
+                              ? 'bg-amber-700 text-white border-amber-700'
+                              : 'bg-gray-50 text-gray-500 border-gray-200'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+              {(editType === 'photos' || editType === 'signboards') && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">위치</label>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '장소 / 출처' : '위치'}</label>
                   <input type="text" value={editForm.location} onChange={e=>setEditForm({...editForm,location:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="위치를 입력하세요" />
                 </div>
               )}
-              {/* 내용 필드: 일기거나, 시 중에서 내용이 있는 경우(디자인 모드)만 표시 */}
+              {/* 내용 필드: 일기, 현판, 또는 시 중에서 내용이 있는 경우(디자인 모드)만 표시 */}
               {!(editType === 'poems' && !editItem.content) && editType !== 'photos' && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">내용</label>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '상세 설명 및 감상' : '내용'}</label>
                   <textarea value={editForm.content} onChange={e=>setEditForm({...editForm,content:e.target.value})} rows={5} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500 leading-relaxed" />
                 </div>
               )}
-              {editType === 'poems' && (
+              {(editType === 'poems' || editType === 'signboards') && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">작가</label>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '글쓴이 / 서체' : '작가'}</label>
                   <input type="text" value={editForm.author} onChange={e=>setEditForm({...editForm,author:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" />
                 </div>
               )}
@@ -1482,12 +1912,12 @@ const AdminPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* 사진 추가 폼 (시의 경우 단일, 일상/일기의 경우 다중) */}
+                {/* 사진 추가 폼 (시의 경우 단일, 일상/일기/현판의 경우 다중) */}
                 <input 
                   type="file" 
                   ref={editImageRef} 
                   accept="image/*" 
-                  multiple={editType === 'diaries' || editType === 'photos'}
+                  multiple={editType === 'diaries' || editType === 'photos' || editType === 'signboards'}
                   onChange={e => {
                     const files = e.target.files;
                     if (!files) return;
