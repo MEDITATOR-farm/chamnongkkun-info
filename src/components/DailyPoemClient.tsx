@@ -1,10 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
-export default function DailyPoemClient({ poems }: { poems: any[] }) {
+export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] }) {
+  const [poems, setPoems] = useState<any[]>(initialPoems || []);
   const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/content/poems?_t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+          setPoems(data.items);
+          setCurrentIndex(0);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (!poems || poems.length === 0) {
     return (

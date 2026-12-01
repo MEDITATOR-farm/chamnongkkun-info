@@ -9,22 +9,35 @@ export default function PoemsPage() {
   const [isLocal, setIsLocal] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
-  // 시 목록 가져오기 (클라이언트 측에서)
+  // 시 목록 가져오기 (클라이언트 측에서 실시간 KV 우선, 로컬은 정적 JSON 보조)
   useEffect(() => {
     setIsLocal(window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 
-    fetch("/data/poems.json?t=" + Date.now())
-      .then(res => res.json())
-      .then(data => {
-        // ID 기준 최신순 정렬
-        const sorted = data.sort((a: any, b: any) => b.id - a.id);
-        setPoems(sorted);
-        setLoading(false);
-      })
-      .catch(err => {
+    const loadPoems = async () => {
+      try {
+        const res = await fetch("/api/content/poems?_t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.items)) {
+            setPoems([...data.items].sort((a: any, b: any) => b.id - a.id));
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        /* fallback */
+      }
+      try {
+        const res = await fetch("/data/poems.json?t=" + Date.now());
+        const data = await res.json();
+        setPoems([...data].sort((a: any, b: any) => b.id - a.id));
+      } catch (err) {
         console.error("데이터 로드 실패:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    loadPoems();
   }, []);
 
   // 현재 선택된 시 객체

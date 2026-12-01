@@ -1,9 +1,26 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
-export default function DailyPhotoClient({ photos }: { photos: any[] }) {
+export default function DailyPhotoClient({ photos: initialPhotos }: { photos: any[] }) {
+  const [photos, setPhotos] = useState<any[]>(initialPhotos || []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/content/photos?_t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+          setPhotos(data.items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (!photos || photos.length === 0) return null;
   
   // 첫 번째(가장 최근) 사진의 날짜를 기준으로 같은 날짜의 사진들만 필터링

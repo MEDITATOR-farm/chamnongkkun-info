@@ -13,19 +13,36 @@ export default function ClientPage() {
 
   useEffect(() => {
     if (!id) return;
-    
-    // 전체 일기 데이터를 불러온 뒤, 클릭한 글의 id와 일치하는 것만 찾습니다.
-    fetch("/data/diaries.json?t=" + Date.now())
-      .then(res => res.json())
-      .then(data => {
+
+    const loadDiary = async () => {
+      try {
+        const res = await fetch("/api/content/diaries?_t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.items)) {
+            const found = data.items.find((d: any) => d.id.toString() === id.toString());
+            if (found) {
+              setDiary(found);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+      } catch {
+        /* fallback */
+      }
+      try {
+        const res = await fetch("/data/diaries.json?t=" + Date.now());
+        const data = await res.json();
         const found = data.find((d: any) => d.id.toString() === id.toString());
         setDiary(found);
-        setLoading(false);
-      })
-      .catch(err => {
+      } catch (err) {
         console.error("해당 글 로드 실패:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    loadDiary();
   }, [id]);
 
   if (loading) {

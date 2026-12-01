@@ -8,16 +8,31 @@ export default function DiariesPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/data/diaries.json?t=" + Date.now())
-      .then(res => res.json())
-      .then(data => {
-        setDiaries(data);
-        setLoading(false);
-      })
-      .catch(err => {
+    const loadDiaries = async () => {
+      try {
+        const res = await fetch("/api/content/diaries?_t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.items)) {
+            setDiaries(data.items);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        /* fallback */
+      }
+      try {
+        const res = await fetch("/data/diaries.json?t=" + Date.now());
+        const data = await res.json();
+        setDiaries(Array.isArray(data) ? data : []);
+      } catch (err) {
         console.error("일기 로드 실패:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    loadDiaries();
   }, []);
 
   const handleDelete = async (id: number, title: string) => {

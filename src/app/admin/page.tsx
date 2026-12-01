@@ -73,6 +73,7 @@ const AdminPage: React.FC = () => {
   const [diaryList, setDiaryList] = useState<any[]>([]);
   const [photoList, setPhotoList] = useState<any[]>([]);
   const [signboardList, setSignboardList] = useState<any[]>([]);
+  const [fileList, setFileList] = useState<any[]>([]);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [editItem, setEditItem] = useState<any>(null);
   const [editType, setEditType] = useState<'poems'|'diaries'|'photos'|'signboards'|null>(null);
@@ -131,52 +132,90 @@ const AdminPage: React.FC = () => {
     return "admin1234";
   };
 
-  const loadList = async (type: 'poems' | 'diaries' | 'photos' | 'signboards') => {
-    if (type === 'signboards') {
-      setListLoading(true);
-      try {
-        const res = await fetch(`/api/signboards?_t=${Date.now()}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (res.ok && Array.isArray(data.signboards)) {
-          setSignboardList(data.signboards);
-        }
-      } catch (e: any) {
-        console.error('현판 목록 불러오기 실패:', e.message);
-      } finally {
-        setListLoading(false);
-      }
-      return;
-    }
+  // ✅ 공용 미디어 업로드 (토큰 불필요, Cloudflare KV 직접 저장)
+  const uploadMediaDataUrl = async (dataUrl: string, prefix: string, filename: string): Promise<string> => {
+    const res = await fetch('/api/media/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-password': getAdminPassword(),
+      },
+      body: JSON.stringify({ dataUrl, prefix, filename }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '이미지 업로드에 실패했습니다.');
+    return data.url;
+  };
 
-    if (!ghToken) return;
+  const uploadMediaFile = async (file: File, prefix: string, customName?: string): Promise<{ url: string; key: string; name: string }> => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('prefix', prefix);
+    if (customName) form.append('name', customName);
+
+    const res = await fetch('/api/media/upload', {
+      method: 'POST',
+      headers: { 'x-admin-password': getAdminPassword() },
+      body: form,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '파일 업로드에 실패했습니다.');
+    return { url: data.url, key: data.key, name: data.name };
+  };
+
+  const loadList = async (type: 'poems' | 'diaries' | 'photos' | 'signboards' | 'files') => {
     setListLoading(true);
     try {
-      const items = await fetchGithubJson(`data/${type}.json`);
+      if (type === 'signboards') {
+        const res = await fetch(`/api/signboards?_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.signboards)) setSignboardList(data.signboards);
+        return;
+      }
+      if (type === 'files') {
+        const res = await fetch(`/api/media/upload?_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.files)) setFileList(data.files);
+        return;
+      }
+
+      // poems, diaries, photos: 토큰 없이 서버 API에서 바로 불러오기 (로컬에서는 정적 JSON 보조)
+      let items: any[] = [];
+      try {
+        const res = await fetch(`/api/content/${type}?_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.items)) {
+          items = data.items;
+        }
+      } catch {
+        const fallback = await fetch(`/data/${type}.json?_t=${Date.now()}`);
+        if (fallback.ok) items = await fallback.json();
+      }
+
       if (type === 'poems') setPoemList(items);
       else if (type === 'diaries') setDiaryList(items);
       else if (type === 'photos') setPhotoList(items);
-    } catch (e: any) { console.error('불러오기 실패:', e.message); }
-    finally { setListLoading(false); }
+    } catch (e: any) {
+      console.error('불러오기 실패:', e.message);
+    } finally {
+      setListLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (activeTab === 'signboard' && isAuthenticated) {
-      loadList('signboards');
-      return;
-    }
-    if (!ghToken) return;
+    if (!isAuthenticated) return;
     if (activeTab === 'poem') loadList('poems');
     if (activeTab === 'diary') loadList('diaries');
     if (activeTab === 'photo') loadList('photos');
-  }, [activeTab, ghToken, isAuthenticated]);
+    if (activeTab === 'signboard') loadList('signboards');
+    if (activeTab === 'file') loadList('files');
+  }, [activeTab, isAuthenticated]);
 
   const handleDelete = async (type: 'poems' | 'diaries' | 'photos' | 'signboards', id: number) => {
     if (!confirm('정말 삭제하시겠습니까?')) return;
-
-    // 현판은 토큰 없이 서버 API로 바로 삭제
-    if (type === 'signboards') {
-      setIsDeleting(`${type}-${id}`);
-      try {
+    setIsDeleting(`${type}-${id}`);
+    try {
+      if (type === 'signboards') {
         const res = await fetch(`/api/signboards/${id}`, {
           method: 'DELETE',
           headers: { 'x-admin-password': getAdminPassword() },
@@ -184,28 +223,43 @@ const AdminPage: React.FC = () => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '삭제에 실패했습니다.');
         setSignboardList(Array.isArray(data.signboards) ? data.signboards : signboardList.filter((v: any) => v.id !== id));
-        alert('✅ 삭제되었습니다.');
-      } catch (e: any) {
-        alert('❌ 삭제 실패: ' + e.message);
-      } finally {
-        setIsDeleting(null);
+      } else {
+        const res = await fetch(`/api/content/${type}?id=${encodeURIComponent(String(id))}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-password': getAdminPassword() },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '삭제에 실패했습니다.');
+        const updated = Array.isArray(data.items) ? data.items : [];
+        if (type === 'poems') setPoemList(updated);
+        else if (type === 'diaries') setDiaryList(updated);
+        else if (type === 'photos') setPhotoList(updated);
       }
-      return;
+      alert('✅ 삭제되었습니다! 사이트에 즉시 반영됩니다.');
+    } catch (e: any) {
+      alert('❌ 삭제 실패: ' + e.message);
+    } finally {
+      setIsDeleting(null);
     }
+  };
 
-    if (!ghToken) return alert('토큰을 설정해주세요.');
-    setIsDeleting(`${type}-${id}`);
+  const handleDeleteFile = async (key: string, name: string) => {
+    if (!confirm(`"${name}" 파일을 정말 삭제하시겠습니까?`)) return;
+    setIsDeleting(`file-${key}`);
     try {
-      const items = await fetchGithubJson(`data/${type}.json`);
-      if (!items.length) throw new Error('파일을 불러올 수 없습니다.');
-      const filtered = items.filter((v: any) => v.id !== id);
-      await commitToGithub(`data/${type}.json`, JSON.stringify(filtered, null, 2), `관리자: ${type} 항목 삭제 (ID:${id})`, false);
-      if (type === 'poems') setPoemList(filtered);
-      else if (type === 'diaries') setDiaryList(filtered);
-      else if (type === 'photos') setPhotoList(filtered);
-      alert('✅ 삭제되었습니다.');
-    } catch (e: any) { alert('❌ 삭제 실패: ' + e.message); }
-    finally { setIsDeleting(null); }
+      const res = await fetch(`/api/media/${encodeURIComponent(key)}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-password': getAdminPassword() },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '파일 삭제에 실패했습니다.');
+      setFileList(prev => prev.filter(f => f.key !== key));
+      alert('✅ 파일이 삭제되었습니다.');
+    } catch (e: any) {
+      alert('❌ 삭제 실패: ' + e.message);
+    } finally {
+      setIsDeleting(null);
+    }
   };
 
   const openEdit = (type: 'poems'|'diaries'|'photos'|'signboards', item: any) => {
@@ -279,69 +333,56 @@ const AdminPage: React.FC = () => {
       return;
     }
 
-    if (!ghToken) return alert('토큰을 설정해주세요.');
+    // poems, diaries, photos도 토큰 없이 서버 API로 바로 수정
     setIsEditing(true);
     try {
       let finalImages = [...editExistingImages];
-      
+
       // 새로 추가된 사진 업로드
       if (editNewImages && editNewImages.length > 0) {
         for (let i = 0; i < editNewImages.length; i++) {
           const file = editNewImages[i];
-          const resized = await resizeImage(file, 1200);
-          const base64 = resized.dataUrl.split(',')[1];
-          const imgPath = `uploads/${editType}_edit_${Date.now()}_${i}_${file.name.replace(/\s/g, '_')}`;
-          await commitToGithub(imgPath, base64, `관리자: 수정 추가 이미지 업로드`);
-          finalImages.push(`https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`);
+          const resized = await resizeImage(file, 1400);
+          const url = await uploadMediaDataUrl(resized.dataUrl, `${editType}_edit`, file.name);
+          finalImages.push(url);
         }
       } else if (editImage) {
-        // 단일 이미지 (poems 용) 업로드 호환
-        const resized = await resizeImage(editImage, 1200);
-        const base64 = resized.dataUrl.split(',')[1];
-        const imgPath = `uploads/${editType}_edit_${Date.now()}_${editImage.name}`;
-        await commitToGithub(imgPath, base64, `관리자: 수정 이미지 업로드`);
-        const newUrl = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`;
-        finalImages = [newUrl];
+        const resized = await resizeImage(editImage, 1400);
+        const url = await uploadMediaDataUrl(resized.dataUrl, `${editType}_edit`, editImage.name);
+        finalImages = [url];
       }
-      
-      const newImagePath = finalImages[0] || '';
 
-      const items = await fetchGithubJson(`data/${editType}.json`);
-      if (!items.length) throw new Error('파일을 불러올 수 없습니다.');
-      const now = new Date().toLocaleString('ko-KR');
-      const updated = items.map((v:any) => {
-        if (v.id !== editItem.id) return v;
-        const history = v.editHistory || [];
-        history.push({ date: now, note: '관리자 수정' });
-        
-        const updatedItem = { 
-          ...v, 
-          title: editForm.title, 
-          content: editForm.content, 
+      const res = await fetch(`/api/content/${editType}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          id: editItem.id,
+          title: editForm.title,
+          content: editForm.content,
           author: editForm.author,
           location: editForm.location,
-          editHistory: history 
-        };
-
-        if (editType === 'poems') {
-          updatedItem.imageUrl = newImagePath;
-        } else if (editType === 'photos') {
-          updatedItem.imageUrl = newImagePath;
-          updatedItem.imageUrls = finalImages;
-        } else {
-          updatedItem.image = newImagePath;
-          updatedItem.images = finalImages;
-        }
-        return updatedItem;
+          finalImages,
+        }),
       });
-      await commitToGithub(`data/${editType}.json`, JSON.stringify(updated, null, 2), `관리자: ${editType} 항목 수정 (ID:${editItem.id})`, false);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '수정에 실패했습니다.');
+
+      const updated = Array.isArray(data.items) ? data.items : [];
       if (editType === 'poems') setPoemList(updated);
       else if (editType === 'diaries') setDiaryList(updated);
       else if (editType === 'photos') setPhotoList(updated);
-      alert('✅ 수정 완료!');
-      setEditItem(null); setEditType(null);
-    } catch (e:any) { alert('❌ 수정 실패: ' + e.message); }
-    finally { setIsEditing(false); }
+
+      alert('✅ 수정 완료! 사이트에 즉시 반영되었습니다.');
+      setEditItem(null);
+      setEditType(null);
+    } catch (e: any) {
+      alert('❌ 수정 실패: ' + e.message);
+    } finally {
+      setIsEditing(false);
+    }
   };
 
   const handleDownloadImage = () => {
@@ -501,29 +542,30 @@ const AdminPage: React.FC = () => {
 
   const handlePoemSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ghToken) return alert("토큰을 설정해주세요.");
     setIsPoemSubmitting(true);
     try {
       let finalImageUrl = poemForm.imageUrl;
-      
-      // 로컬 PC에서 업로드한 이미지(Base64)인 경우 GitHub에 실제 이미지로 업로드
+
+      // 로컬/모바일에서 선택한 배경 이미지(Base64)인 경우 토큰 없이 바로 서버 업로드
       if (finalImageUrl && finalImageUrl.startsWith("data:image")) {
-        const base64Data = finalImageUrl.split(',')[1];
-        const imgPath = `uploads/poem_bg_${Date.now()}.jpg`;
-        await commitToGithub(imgPath, base64Data, `관리자: 시 배경 이미지 업로드`);
-        finalImageUrl = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`;
+        finalImageUrl = await uploadMediaDataUrl(finalImageUrl, 'poem_bg', 'poem_bg.jpg');
       }
 
-      const poems = await fetchGithubJson('data/poems.json');
-      const newPoem = {
-        id: Date.now(),
-        ...poemForm,
-        imageUrl: finalImageUrl,
-        date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
-      };
-      const updatedPoems = [newPoem, ...poems];
-      await commitToGithub('data/poems.json', JSON.stringify(updatedPoems, null, 2), "관리자: 새 시 등록 (디자인)", false);
-      alert("✅ 시가 성공적으로 등록되었습니다!");
+      const res = await fetch('/api/content/poems', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          ...poemForm,
+          imageUrl: finalImageUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '시 등록에 실패했습니다.');
+      if (Array.isArray(data.items)) setPoemList(data.items);
+      alert("✅ 시가 성공적으로 등록되었습니다! 사이트에 바로 반영됩니다.");
       setPoemForm({ ...poemForm });
     } catch (e: any) {
       alert("❌ 오류: " + e.message);
@@ -532,34 +574,35 @@ const AdminPage: React.FC = () => {
     }
   };
 
-  // ✅ 완성 이미지 파일 시 등록 핸들러
+  // ✅ 완성 이미지 파일 시 등록 핸들러 (토큰 없이 바로 등록)
   const handleImagePoemSubmit = async () => {
-    if (!ghToken) return alert('토큰을 설정해주세요.');
     if (!imageUploadFile) return alert('이미지 파일을 선택해주세요.');
     setIsImageUploading(true);
     try {
-      // 1) 이미지 리사이즈 후 GitHub에 업로드
-      const resized = await resizeImage(imageUploadFile, 1200);
-      const base64 = resized.dataUrl.split(',')[1];
-      const imgPath = `uploads/poem_img_${Date.now()}_${imageUploadFile.name.replace(/\s/g, '_')}`;
-      await commitToGithub(imgPath, base64, `관리자: 완성 시 이미지 업로드`);
-      // 2) poems.json에 항목 추가
-      const poems = await fetchGithubJson('data/poems.json');
-      const newPoem = {
-        id: Date.now(),
-        author: imageUploadForm.author,
-        imageUrl: `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`,
-        opacity: 0,
-        date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }),
-        type: 'image',
-      };
-      await commitToGithub('data/poems.json', JSON.stringify([newPoem, ...poems], null, 2), '관리자: 완성 이미지 시 등록', false);
-      alert('✅ 완성 이미지 시가 등록되었습니다!');
+      const resized = await resizeImage(imageUploadFile, 1400);
+      const uploadedUrl = await uploadMediaDataUrl(resized.dataUrl, 'poem_img', imageUploadFile.name);
+
+      const res = await fetch('/api/content/poems', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          author: imageUploadForm.author,
+          imageUrl: uploadedUrl,
+          opacity: 0,
+          type: 'image',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
+      if (Array.isArray(data.items)) setPoemList(data.items);
+      alert('✅ 완성 이미지 시가 등록되었습니다! 사이트에 바로 반영됩니다.');
       setImageUploadForm({ author: '박노해 시인' });
       setImageUploadFile(null);
       setImagePreview('');
       if (imageUploadInputRef.current) imageUploadInputRef.current.value = '';
-      await loadList('poems');
     } catch (e: any) {
       alert('❌ 오류: ' + e.message);
     } finally {
@@ -568,31 +611,34 @@ const AdminPage: React.FC = () => {
   };
 
   const handlePhotoSubmit = async () => {
-    if (!ghToken) return alert('토큰을 설정해주세요.');
     if (!photoImageFiles || photoImageFiles.length === 0) return alert('사진 파일을 선택해주세요.');
     setIsPhotoUploading(true);
     try {
       const uploadedUrls: string[] = [];
       for (let i = 0; i < photoImageFiles.length; i++) {
         const file = photoImageFiles[i];
-        const resized = await resizeImage(file, 1200);
-        const base64 = resized.dataUrl.split(',')[1];
-        const imgPath = `uploads/photo_${Date.now()}_${i}_${file.name.replace(/\s/g, '_')}`;
-        await commitToGithub(imgPath, base64, `관리자: 일상 사진 ${i+1} 업로드`);
-        uploadedUrls.push(`https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${imgPath}`);
+        const resized = await resizeImage(file, 1400);
+        const url = await uploadMediaDataUrl(resized.dataUrl, 'photo', file.name);
+        uploadedUrls.push(url);
       }
 
-      const photos = await fetchGithubJson('data/photos.json');
-      const newPhoto = {
-        id: Date.now(),
-        title: photoForm.title,
-        imageUrl: uploadedUrls[0],
-        imageUrls: uploadedUrls,
-        date: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }),
-        location: photoForm.location || ""
-      };
-      await commitToGithub('data/photos.json', JSON.stringify([newPhoto, ...photos], null, 2), '관리자: 일상 사진 등록', false);
-      alert('✅ 일상 사진이 등록되었습니다!');
+      const res = await fetch('/api/content/photos', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          title: photoForm.title,
+          imageUrl: uploadedUrls[0],
+          imageUrls: uploadedUrls,
+          location: photoForm.location || ""
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
+      if (Array.isArray(data.items)) setPhotoList(data.items);
+      alert('✅ 일상 사진이 등록되었습니다! 사이트에 바로 반영됩니다.');
       setPhotoForm({ title: "", location: "" });
       setPhotoImageFiles(null);
       photoPreviews.forEach(url => URL.revokeObjectURL(url));
@@ -684,7 +730,7 @@ const AdminPage: React.FC = () => {
 
   const handleDiarySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ghToken) return alert("토큰을 설정해주세요.");
+    if (!diaryForm.title.trim()) return alert("일기 제목을 입력해주세요.");
     setIsDiarySubmitting(true);
     try {
       let imagePath = "";
@@ -692,30 +738,36 @@ const AdminPage: React.FC = () => {
       if (diaryImages && diaryImages.length > 0) {
         for (let i = 0; i < diaryImages.length; i++) {
           const file = diaryImages[i];
-          const path = `uploads/diary_${Date.now()}_${i}_${file.name.replace(/\s/g, '_')}`;
-          await commitToGithub(path, await fileToBase64(file), `관리자: 일기 이미지 ${i+1} 업로드`);
-          const fullPath = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${path}`;
+          const resized = await resizeImage(file, 1400);
+          const fullPath = await uploadMediaDataUrl(resized.dataUrl, 'diary', file.name);
           uploadedImagePaths.push(fullPath);
           if (i === 0) imagePath = fullPath;
         }
       }
-      let videoPath = "";
+      let videoUrl = "";
       if (diaryVideo) {
-        videoPath = `uploads/diary_vid_${Date.now()}_${diaryVideo.name}`;
-        await commitToGithub(videoPath, await fileToBase64(diaryVideo), `관리자: 일기 비디오 업로드`);
+        const uploaded = await uploadMediaFile(diaryVideo, 'diary_vid');
+        videoUrl = uploaded.url;
       }
-      const diaries = await fetchGithubJson('data/diaries.json');
-      const newEntry = {
-        id: Date.now(),
-        date: new Date().toISOString().split('T')[0],
-        title: diaryForm.title,
-        content: diaryForm.content,
-        image: imagePath,
-        images: uploadedImagePaths,
-        video: videoPath ? `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/public/${videoPath}` : ""
-      };
-      await commitToGithub('data/diaries.json', JSON.stringify([newEntry, ...diaries], null, 2), "관리자: 새 농부일기 등록", false);
-      alert("✅ 농부일기가 등록되었습니다!");
+
+      const res = await fetch('/api/content/diaries', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          title: diaryForm.title.trim(),
+          content: diaryForm.content,
+          image: imagePath,
+          images: uploadedImagePaths,
+          video: videoUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '일기 등록에 실패했습니다.');
+      if (Array.isArray(data.items)) setDiaryList(data.items);
+      alert("✅ 농부일기가 등록되었습니다! 사이트에 바로 반영됩니다.");
       setDiaryForm({ title: "", content: "" });
       setDiaryImages(null);
       setDiaryVideo(null);
@@ -725,7 +777,6 @@ const AdminPage: React.FC = () => {
       alert("❌ 오류: " + e.message);
     } finally {
       setIsDiarySubmitting(false);
-      // 프리뷰 URL 정리
       diaryPreviewImages.forEach(url => URL.revokeObjectURL(url));
       if (diaryPreviewVideo) URL.revokeObjectURL(diaryPreviewVideo);
       setDiaryPreviewImages([]);
@@ -739,12 +790,13 @@ const AdminPage: React.FC = () => {
     setIsUploading(true);
     setUploadMessage("전송 중...");
     try {
-      const base64 = await fileToBase64(uploadFile);
-      const path = uploadPath.trim() || uploadFile.name;
-      await commitToGithub(path, base64, `관리자: 파일 직접 업로드 (${path})`);
-      setUploadMessage(`✅ 성공: ${path} 업로드 완료`);
+      const customName = uploadPath.trim() ? uploadPath.trim().split('/').pop() : undefined;
+      const uploaded = await uploadMediaFile(uploadFile, 'file', customName);
+      setUploadMessage(`✅ 업로드 완료! 주소: ${window.location.origin}${uploaded.url}`);
       setUploadFile(null);
+      setUploadPath("");
       if (fileInputRef.current) fileInputRef.current.value = "";
+      await loadList('files');
     } catch (error: any) {
       setUploadMessage(`❌ 실패: ${error.message}`);
     } finally {
@@ -1233,7 +1285,7 @@ const AdminPage: React.FC = () => {
               <h3 className="text-base font-serif font-black text-gray-800 tracking-tighter italic">📜 등록된 시 (총 {poemList.length}편)</h3>
               <button onClick={() => loadList('poems')} className="px-6 py-2.5 bg-orange-50 text-orange-600 rounded-2xl text-[11px] font-black hover:bg-orange-100 transition-all shadow-sm">🔄 목록 새로고침</button>
             </div>
-            {listLoading ? <p className="text-orange-500 text-sm text-center py-8 animate-pulse">불러오는 중...</p> : poemList.length === 0 ? <p className="text-gray-300 text-sm text-center py-8">토큰 설정 후 새로고침 해주세요</p> : (
+            {listLoading ? <p className="text-orange-500 text-sm text-center py-8 animate-pulse">불러오는 중...</p> : poemList.length === 0 ? <p className="text-gray-300 text-sm text-center py-8">토큰 없이 바로 관리 · 아직 등록된 항목이 없습니다</p> : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {poemList.map((p: any) => (
                   <div key={p.id} className="group bg-white rounded-[32px] border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
@@ -1375,7 +1427,7 @@ const AdminPage: React.FC = () => {
                 <h3 className="text-xl font-black text-gray-800">📔 등록된 일기 ({diaryList.length}건)</h3>
                 <button onClick={() => loadList('diaries')} className="px-4 py-2 bg-green-50 text-green-600 rounded-xl text-xs font-black hover:bg-green-100 transition-all">🔄 새로고침</button>
               </div>
-              {listLoading ? <p className="text-green-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p> : diaryList.length === 0 ? <p className="text-gray-300 text-sm text-center py-6">토큰 설정 후 새로고침 해주세요</p> : (
+              {listLoading ? <p className="text-green-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p> : diaryList.length === 0 ? <p className="text-gray-300 text-sm text-center py-6">토큰 없이 바로 관리 · 아직 등록된 항목이 없습니다</p> : (
                 <div className="space-y-3">
                   {diaryList.map((d: any) => (
                     <div key={d.id} className="bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">
@@ -1557,7 +1609,7 @@ const AdminPage: React.FC = () => {
                 <h3 className="text-xl font-black text-gray-800">📸 등록된 일상 ({photoList.length}건)</h3>
                 <button onClick={() => loadList('photos')} className="px-4 py-2 bg-green-50 text-green-600 rounded-xl text-xs font-black hover:bg-green-100 transition-all">🔄 새로고침</button>
               </div>
-              {listLoading ? <p className="text-green-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p> : photoList.length === 0 ? <p className="text-gray-300 text-sm text-center py-6">토큰 설정 후 새로고침 해주세요</p> : (
+              {listLoading ? <p className="text-green-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p> : photoList.length === 0 ? <p className="text-gray-300 text-sm text-center py-6">토큰 없이 바로 관리 · 아직 등록된 항목이 없습니다</p> : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {photoList.map((p: any) => (
                     <div key={p.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm flex flex-col">
@@ -1941,19 +1993,110 @@ const AdminPage: React.FC = () => {
         )}
 
         {activeTab === "file" && (
-          <div className="bg-white p-10 rounded-[40px] shadow-xl border border-gray-100 max-w-2xl mx-auto">
-            <h2 className="text-2xl font-black text-gray-800 mb-8 uppercase tracking-widest">File Management</h2>
-            <form onSubmit={handleFileUpload} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">경로 설정</label>
-                <input type="text" value={uploadPath} onChange={e => setUploadPath(e.target.value)} placeholder="data/images/photo.jpg" className="w-full border-2 border-gray-50 rounded-xl px-4 py-3 bg-gray-50 outline-none" />
+          <div className="space-y-6 max-w-2xl mx-auto">
+            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100">
+              <div className="mb-6">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-800">📂 파일 바로 올리기</h2>
+                <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">
+                  🔓 토큰 설정 불필요 · 최대 24MB 즉시 업로드
+                </p>
               </div>
-              <input type="file" ref={fileInputRef} onChange={e => setUploadFile(e.target.files ? e.target.files[0] : null)} className="w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200" />
-              <button type="submit" disabled={isUploading} className="w-full bg-blue-600 text-white font-black py-4 rounded-xl hover:bg-blue-700 transition-all">
-                {isUploading ? "업로드 중..." : "📂 업로드 실행"}
-              </button>
-              {uploadMessage && <p className="text-xs text-center font-bold text-blue-600">{uploadMessage}</p>}
-            </form>
+              <form onSubmit={handleFileUpload} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-gray-500">저장할 파일 이름 (선택 · 비우면 원래 이름 사용)</label>
+                  <input
+                    type="text"
+                    value={uploadPath}
+                    onChange={e => setUploadPath(e.target.value)}
+                    placeholder="예: 안내문.pdf 또는 사진.jpg"
+                    className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-base bg-gray-50 outline-none focus:border-blue-500 focus:bg-white transition-all"
+                  />
+                </div>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={e => setUploadFile(e.target.files ? e.target.files[0] : null)}
+                  className="w-full text-sm text-gray-500 file:mr-3 file:py-3 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                />
+                <button
+                  type="submit"
+                  disabled={isUploading}
+                  className="w-full bg-blue-600 text-white font-black py-4 rounded-2xl hover:bg-blue-700 transition-all text-base disabled:opacity-50"
+                >
+                  {isUploading ? "업로드 중... ⏳" : "📂 바로 업로드하기"}
+                </button>
+                {uploadMessage && (
+                  <p className="text-xs text-center font-bold text-blue-600 break-all bg-blue-50 p-3 rounded-xl">
+                    {uploadMessage}
+                  </p>
+                )}
+              </form>
+            </div>
+
+            {/* 업로드된 파일 목록 */}
+            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-base sm:text-lg font-black text-gray-800">📎 올린 파일 ({fileList.length}개)</h3>
+                <button
+                  type="button"
+                  onClick={() => loadList('files')}
+                  className="px-3.5 py-2 bg-blue-50 text-blue-600 rounded-xl text-xs font-black hover:bg-blue-100 transition-all"
+                >
+                  🔄 새로고침
+                </button>
+              </div>
+              {listLoading ? (
+                <p className="text-blue-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p>
+              ) : fileList.length === 0 ? (
+                <p className="text-gray-400 text-sm text-center py-6">아직 올린 파일이 없습니다.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {fileList.map((f: any) => (
+                    <div key={f.key} className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-sm text-gray-800 break-all">{f.name}</p>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {(f.size / 1024).toFixed(1)} KB
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={f.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 sm:flex-none text-center px-3 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-xs font-black hover:bg-gray-100"
+                        >
+                          열기 ↗
+                        </a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const full = `${window.location.origin}${f.url}`;
+                            try {
+                              await navigator.clipboard.writeText(full);
+                              alert('✅ 파일 링크가 복사되었습니다! 카톡에 붙여넣어 공유하세요.');
+                            } catch {
+                              window.prompt('링크를 복사하세요:', full);
+                            }
+                          }}
+                          className="flex-1 sm:flex-none px-3 py-2 bg-[#FEE500] text-[#191919] rounded-xl text-xs font-black"
+                        >
+                          💬 링크복사
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteFile(f.key, f.name)}
+                          disabled={isDeleting === `file-${f.key}`}
+                          className="px-3 py-2 bg-red-50 text-red-500 rounded-xl text-xs font-black hover:bg-red-100"
+                        >
+                          {isDeleting === `file-${f.key}` ? '...' : '삭제'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

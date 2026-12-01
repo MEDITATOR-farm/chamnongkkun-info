@@ -1,9 +1,30 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
-export default function FarmGallery({ diaries }: { diaries: any[] }) {
+export default function FarmGallery({ diaries: initialDiaries }: { diaries: any[] }) {
+  const [diaries, setDiaries] = useState<any[]>(initialDiaries || []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/content/diaries?_t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+          const sorted = [...data.items].sort(
+            (a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          );
+          setDiaries(sorted);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (!diaries || diaries.length === 0) return null;
 
   // 날짜별로 그룹화 (연-월 기준)
