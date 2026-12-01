@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function FarmGallery({ diaries }: { diaries: any[] }) {
   if (!diaries || diaries.length === 0) return null;
@@ -126,6 +127,25 @@ export default function FarmGallery({ diaries }: { diaries: any[] }) {
                           {diary.content}
                         </p>
                       )}
+
+                      <div className="mt-4 flex items-center gap-2">
+                        <KakaoShareButton
+                          title={`[참농꾼 일기] ${diary.title}`}
+                          text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
+                          url={diary.id ? `/diaries/${diary.id}` : "/#diary"}
+                          imageUrl={images[0]}
+                          label="카톡 공유"
+                          compact
+                        />
+                        {diary.id && (
+                          <Link
+                            href={`/diaries/${diary.id}`}
+                            className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-primary/5 text-primary/70 hover:bg-primary/10 transition-all"
+                          >
+                            자세히 보기 →
+                          </Link>
+                        )}
+                      </div>
                     </div>
 
                     <div className="hidden md:block w-[calc(50%-40px)]" />

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export interface SignboardItem {
   id: number;
@@ -21,6 +22,7 @@ const CATEGORIES = ["전체", "현판", "주련", "서예·액자", "비석/기�
 export default function SignboardsClient({ signboards: initialSignboards }: { signboards: SignboardItem[] }) {
   const [signboards, setSignboards] = useState<SignboardItem[]>(initialSignboards || []);
   const [isLoading, setIsLoading] = useState(true);
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("전체");
   const [searchQuery, setSearchQuery] = useState("");
   const [activePhotoIndexMap, setActivePhotoIndexMap] = useState<Record<number, number>>({});
@@ -53,6 +55,26 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
       active = false;
     };
   }, []);
+
+  // 공유 링크(#sb-아이디)로 접속했을 때 해당 현판 위치로 자동 이동 & 강조
+  useEffect(() => {
+    if (isLoading || !signboards.length) return;
+    const hash = window.location.hash;
+    if (!hash.startsWith("#sb-")) return;
+    const targetId = Number(hash.replace("#sb-", ""));
+    if (!targetId) return;
+
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`sb-${targetId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setHighlightedId(targetId);
+        window.setTimeout(() => setHighlightedId(null), 3500);
+      }
+    }, 150);
+
+    return () => window.clearTimeout(timer);
+  }, [isLoading, signboards]);
 
   // ESC 및 화살표 키로 확대 보기 조작
   useEffect(() => {
@@ -228,7 +250,12 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
             return (
               <article
                 key={item.id}
-                className="glass-nature rounded-[32px] overflow-hidden border border-primary/10 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500"
+                id={`sb-${item.id}`}
+                className={`glass-nature rounded-[32px] overflow-hidden border shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 scroll-mt-28 ${
+                  highlightedId === item.id
+                    ? "border-amber-500 ring-4 ring-amber-400/30"
+                    : "border-primary/10"
+                }`}
               >
                 {/* 1. 현판 사진 영역 (가로로 긴 글씨가 잘리지 않도록 원본 비율 유지) */}
                 {currentImg && (
@@ -365,9 +392,9 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                     {item.content}
                   </div>
 
-                  {/* 하단 부가 정보 (장소, 글쓴이) */}
-                  {(item.location || item.author) && (
-                    <div className="flex flex-wrap gap-3 pt-4 border-t border-primary/5 text-xs sm:text-sm text-foreground/55 font-medium">
+                  {/* 하단 부가 정보 (장소, 글쓴이) & 카카오톡 공유 버튼 */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-primary/5">
+                    <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-foreground/55 font-medium">
                       {item.location && (
                         <span className="inline-flex items-center gap-1.5 bg-primary/5 px-3.5 py-1.5 rounded-full">
                           <span>📍</span>
@@ -381,7 +408,19 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                         </span>
                       )}
                     </div>
-                  )}
+
+                    <KakaoShareButton
+                      title={`[현판과 글씨 이야기] ${item.title}`}
+                      text={
+                        item.meaning
+                          ? `“${item.meaning}”${item.location ? ` (${item.location})` : ""}`
+                          : item.content.slice(0, 80)
+                      }
+                      url={`/api/signboards/share/${item.id}`}
+                      imageUrl={currentImg}
+                      label="카톡 공유"
+                    />
+                  </div>
                 </div>
               </article>
             );

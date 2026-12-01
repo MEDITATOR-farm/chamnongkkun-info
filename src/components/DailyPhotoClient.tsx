@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function DailyPhotoClient({ photos }: { photos: any[] }) {
   if (!photos || photos.length === 0) return null;
@@ -68,20 +69,32 @@ export default function DailyPhotoClient({ photos }: { photos: any[] }) {
           </div>
           
           {/* 텍스트 정보 오버레이 (사진 하단) */}
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 sm:p-8 flex flex-col justify-end text-white pointer-events-none">
-            {photo.title && (
-              <h3 className="font-serif font-black text-xl sm:text-2xl mb-2 drop-shadow-md">
-                {photo.title}
-              </h3>
-            )}
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold opacity-90 uppercase tracking-widest drop-shadow-md">
-              {photo.location ? (
-                <>
-                  <span className="flex items-center gap-1">📍 {photo.location}</span>
-                  <span className="opacity-50">·</span>
-                </>
-              ) : null}
-              <span>{photo.date}</span>
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 sm:p-8 flex items-end justify-between gap-3 text-white pointer-events-none">
+            <div className="flex flex-col justify-end min-w-0">
+              {photo.title && (
+                <h3 className="font-serif font-black text-xl sm:text-2xl mb-2 drop-shadow-md">
+                  {photo.title}
+                </h3>
+              )}
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold opacity-90 uppercase tracking-widest drop-shadow-md">
+                {photo.location ? (
+                  <>
+                    <span className="flex items-center gap-1">📍 {photo.location}</span>
+                    <span className="opacity-50">·</span>
+                  </>
+                ) : null}
+                <span>{photo.date}</span>
+              </div>
+            </div>
+            <div className="pointer-events-auto flex-shrink-0">
+              <KakaoShareButton
+                title={`[참농꾼 나의 일상] ${photo.title || "거제도의 하루"}`}
+                text={photo.location ? `📍 ${photo.location} (${photo.date})` : photo.date}
+                url="/#daily-photo"
+                imageUrl={photo.imageUrl}
+                label="공유"
+                compact
+              />
             </div>
           </div>
         </div>

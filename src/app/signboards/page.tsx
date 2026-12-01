@@ -6,10 +6,19 @@ import { NavLinks } from "@/components/GlassCard";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
 import ScrollToTop from "@/components/ScrollToTop";
 import SignboardsClient, { SignboardItem } from "@/components/SignboardsClient";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export const metadata: Metadata = {
   title: "현판과 글씨 이야기 | 참농꾼",
   description: "길 위에서 만난 옛 현판, 주련, 서예 글씨를 사진과 쉬운 설명으로 기록한 공간입니다.",
+  openGraph: {
+    title: "현판과 글씨 이야기 | 참농꾼",
+    description: "길 위에서 만난 옛 현판, 주련, 서예 글씨를 사진과 쉬운 설명으로 기록한 공간입니다.",
+    url: "https://www.chamnongkkun.com/signboards",
+    siteName: "참농꾼",
+    locale: "ko_KR",
+    type: "website",
+  },
 };
 
 function readSignboards(): SignboardItem[] {
@@ -74,7 +83,7 @@ export default function SignboardsPage() {
             <br className="hidden sm:block" /> 사진과 함께 차곡차곡 기록해 둡니다.
           </p>
 
-          <div className="mt-6 flex items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/admin#signboard"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary text-xs font-bold hover:bg-primary/15 transition-all"
@@ -82,6 +91,12 @@ export default function SignboardsPage() {
               <span>🖌️</span>
               <span>현판 올리기</span>
             </Link>
+            <KakaoShareButton
+              title="현판과 글씨 이야기 | 참농꾼"
+              text="사찰과 서원, 오래된 집 처마 아래 걸린 현판과 글씨 이야기를 함께 보실래요?"
+              url="/signboards"
+              label="페이지 카톡 공유"
+            />
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground/5 text-foreground/60 text-xs font-bold hover:bg-foreground/10 transition-all"

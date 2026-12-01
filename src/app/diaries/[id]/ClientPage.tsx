@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function ClientPage() {
   const { id } = useParams();
@@ -112,6 +113,16 @@ export default function ClientPage() {
         )}
 
         <p style={diaryContent}>{diary.content}</p>
+
+        <div style={{ marginTop: "28px", paddingTop: "20px", borderTop: "1px solid #f0eee0", display: "flex", justifyContent: "flex-end" }}>
+          <KakaoShareButton
+            title={`[참농꾼 일기] ${diary.title}`}
+            text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
+            url={`/diaries/${diary.id}`}
+            imageUrl={(diary.images && diary.images[0]) || diary.image}
+            label="이 일기 카톡 공유"
+          />
+        </div>
       </div>
     </main>
   );

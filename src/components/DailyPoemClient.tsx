@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function DailyPoemClient({ poems }: { poems: any[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -75,8 +76,8 @@ export default function DailyPoemClient({ poems }: { poems: any[] }) {
         </div>
       </div>
 
-      {/* ── 이전 / 다음 네비게이션 ── */}
-      <div className="flex items-center gap-3 mt-4 px-1">
+      {/* ── 이전 / 다음 네비게이션 + 공유 ── */}
+      <div className="flex items-center gap-2 sm:gap-3 mt-4 px-1 pb-2">
         <button
           onClick={() => currentIndex > 0 && setCurrentIndex(currentIndex - 1)}
           disabled={currentIndex === 0}
@@ -104,6 +105,15 @@ export default function DailyPoemClient({ poems }: { poems: any[] }) {
         >
           다음 시 ▶
         </button>
+
+        <KakaoShareButton
+          title={`[오늘의 시] ${poem.author || "참농꾼"}`}
+          text={poem.content ? poem.content.slice(0, 120) : "참농꾼 오늘의 시를 함께 감상해 보세요."}
+          url="/#wisdom"
+          imageUrl={hasBg ? poem.imageUrl : undefined}
+          label="카톡 공유"
+          compact
+        />
       </div>
 
     </div>

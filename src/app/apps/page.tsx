@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import KakaoShareButton from '@/components/KakaoShareButton';
 
 type AppItem = {
   name: string;
@@ -191,15 +192,24 @@ export default function AppsPage() {
               </div>
             </div>
 
-            <a
-              href="https://meditator-farm.github.io/sojeon/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
-            >
-              <span>▶ 바로 실행하기</span>
-              <span className="text-[10px]">↗</span>
-            </a>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <a
+                href="https://meditator-farm.github.io/sojeon/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+              >
+                <span>▶ 바로 실행하기</span>
+                <span className="text-[10px]">↗</span>
+              </a>
+              <KakaoShareButton
+                title="[참농꾼 추천 웹앱] 해서 → 소전 변환기 (楷書 to 小篆)"
+                text="해서체 한자를 소전(小篆) 글자로 바로 변환해주는 서예·한자 도구입니다."
+                url="https://meditator-farm.github.io/sojeon/"
+                label="카톡 공유"
+                compact
+              />
+            </div>
           </div>
         </section>
 
@@ -340,6 +350,13 @@ export default function AppsPage() {
                       >
                         ⬇ 다운로드
                       </a>
+                      <KakaoShareButton
+                        title={`[참농꾼 앱 놀이터] ${app.name.replace(/\.html?$/i, '')}`}
+                        text="브라우저에서 바로 실행해 보세요!"
+                        url={appUrl}
+                        label="카톡 공유"
+                        compact
+                      />
                       <button
                         onClick={() => remove(app.name)}
                         disabled={busy}

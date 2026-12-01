@@ -1,0 +1,147 @@
+"use client";
+
+import React, { useState } from "react";
+
+interface KakaoShareButtonProps {
+  title: string;
+  text?: string;
+  url: string;
+  imageUrl?: string;
+  label?: string;
+  compact?: boolean;
+  className?: string;
+}
+
+const SITE_ORIGIN = "https://www.chamnongkkun.com";
+
+export default function KakaoShareButton({
+  title,
+  text = "",
+  url,
+  imageUrl,
+  label = "카톡 공유",
+  compact = false,
+  className = "",
+}: KakaoShareButtonProps) {
+  const [statusMessage, setStatusMessage] = useState<string>("");
+
+  const buildFullUrl = (rawUrl: string) => {
+    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl;
+    const origin = typeof window !== "undefined" ? window.location.origin : SITE_ORIGIN;
+    return `${origin}${rawUrl.startsWith("/") ? "" : "/"}${rawUrl}`;
+  };
+
+  const copyFallback = async (content: string) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(content);
+        return true;
+      }
+    } catch {
+      /* 아래 보조 복사 방식 시도 */
+    }
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = content;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const showTempMessage = (msg: string) => {
+    setStatusMessage(msg);
+    window.setTimeout(() => setStatusMessage(""), 2600);
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    const fullUrl = buildFullUrl(url);
+    const cleanText = text.trim();
+
+    // 1) 카카오 SDK가 설정된 경우 카카오톡 리치 카드로 바로 공유
+    const win = window as any;
+    if (win.Kakao && win.Kakao.isInitialized && win.Kakao.isInitialized() && win.Kakao.Share) {
+      try {
+        const fullImageUrl = imageUrl
+          ? buildFullUrl(imageUrl)
+          : `${SITE_ORIGIN}/images/daebyeongdaedo_lined.png`;
+        win.Kakao.Share.sendDefault({
+          objectType: "feed",
+          content: {
+            title,
+            description: cleanText || "참농꾼에서 공유한 이야기입니다.",
+            imageUrl: fullImageUrl,
+            link: {
+              mobileWebUrl: fullUrl,
+              webUrl: fullUrl,
+            },
+          },
+          buttons: [
+            {
+              title: "자세히 보기",
+              link: {
+                mobileWebUrl: fullUrl,
+                webUrl: fullUrl,
+              },
+            },
+          ],
+        });
+        return;
+      } catch {
+        // 실패 시 기본 공유로 자연스럽게 이어감
+      }
+    }
+
+    // 2) 스마트폰/지원 브라우저: 기본 공유 시트 열기 (카카오톡 바로 선택 가능!)
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title,
+          text: cleanText ? `${title}\n${cleanText}` : title,
+          url: fullUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err && err.name === "AbortError") return; // 사용자가 취소한 경우
+      }
+    }
+
+    // 3) PC 브라우저: 제목 + 설명 + 주소를 예쁘게 복사해서 카톡에 바로 붙여넣기(Ctrl+V)
+    const shareBundle = cleanText
+      ? `${title}\n${cleanText}\n${fullUrl}`
+      : `${title}\n${fullUrl}`;
+
+    const copied = await copyFallback(shareBundle);
+    if (copied) {
+      showTempMessage(compact ? "복사됨!" : "복사됨! 카톡에 붙여넣기");
+    } else {
+      window.prompt("아래 내용을 복사해서 카카오톡에 붙여넣어 주세요:", shareBundle);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleShare}
+      title="카카오톡이나 메시지로 공유하기"
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-all active:scale-95 cursor-pointer select-none ${
+        statusMessage
+          ? "bg-emerald-600 text-white shadow-sm"
+          : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] shadow-sm border border-[#E5CE00]/60"
+      } ${
+        compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1.5 text-xs sm:text-sm"
+      } ${className}`}
+    >
+      <span aria-hidden="true">{statusMessage ? "✅" : "💬"}</span>
+      <span>{statusMessage || label}</span>
+    </button>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function DailyWisdomClient({ wisdoms }: { wisdoms: any[] }) {
   const [todaysWisdom, setTodaysWisdom] = useState<any>(null);
@@ -21,7 +22,16 @@ export default function DailyWisdomClient({ wisdoms }: { wisdoms: any[] }) {
   return (
     <div className="p-6 relative group" translate="no">
       <div className="flex flex-col gap-4">
-        <span className="text-[10px] font-black text-secondary tracking-[0.2em] uppercase">Daily Wisdom</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-black text-secondary tracking-[0.2em] uppercase">Daily Wisdom</span>
+          <KakaoShareButton
+            title={`[오늘의 명심보감] ${todaysWisdom.chars}`}
+            text={todaysWisdom.meaning}
+            url="/#wisdom"
+            label="공유"
+            compact
+          />
+        </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1">
             <h3 className="text-xl md:text-2xl font-serif font-black text-primary leading-snug">{todaysWisdom.chars}</h3>
