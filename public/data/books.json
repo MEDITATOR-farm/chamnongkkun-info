@@ -2,35 +2,35 @@
   "poetry": [
     {
       "rank": 1,
-      "title": "꽃을 보듯 너를 본다",
+      "title": "어쩌다 한국인",
       "author": "나태주"
     },
     {
       "rank": 2,
-      "title": "지금 알고 있는 걸 그때도 알았더라면",
-      "author": "류시화"
+      "title": "너에게 묻는다",
+      "author": "안도현"
     },
     {
       "rank": 3,
-      "title": "필 때도 질 때도 동백꽃처럼",
+      "title": "내가 사랑하는 시간",
       "author": "이해인"
     }
   ],
   "farming": [
     {
       "rank": 1,
-      "title": "텃밭 농사 백과",
-      "author": "정해준"
+      "title": "귀농 귀촌 정착 가이드",
+      "author": "농민신문사"
     },
     {
       "rank": 2,
-      "title": "나는 흙을 살리는 농부입니다",
-      "author": "고병량"
+      "title": "주말농장 텃밭 가꾸기",
+      "author": "김정호"
     },
     {
       "rank": 3,
-      "title": "도시농부의 텃밭 가꾸기",
-      "author": "김원중"
+      "title": "유기농업 기능사",
+      "author": "시대고시기획"
     }
   ]
 }
