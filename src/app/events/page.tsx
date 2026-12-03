@@ -12,12 +12,26 @@ interface EventItem {
   endDate: string;
 }
 
+function todayKst() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+// 종료일이 오늘보다 이전인 행사는 화면에서 제외한다 (상시·미정은 노출)
+function isOngoing(endDate: string, today: string) {
+  const raw = String(endDate || '').trim();
+  if (!raw || raw === '상시') return true;
+  return raw >= today;
+}
+
 function getEvents() {
   const filePath = path.join(process.cwd(), "public/data/chamnongkkun-info.json");
   if (!fs.existsSync(filePath)) return [];
   try {
     const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    return data.events || [];
+    const today = todayKst();
+    return (data.events || [])
+      .filter((event: EventItem) => isOngoing(event.endDate, today))
+      .sort((a: EventItem, b: EventItem) => String(a.startDate || "").localeCompare(String(b.startDate || "")));
   } catch (e) {
     return [];
   }

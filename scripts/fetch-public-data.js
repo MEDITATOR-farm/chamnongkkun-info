@@ -1,6 +1,21 @@
 const fs = require('fs').promises;
 const path = require('path');
 
+// 종료일이 오늘(한국)보다 이전이면 이미 끝난 혜택/행사 — 등록하지 않는다.
+function kstToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+function isExpired(endDate, today) {
+  const raw = String(endDate || '').trim();
+  if (!raw || raw === '상시') return false;
+  let iso = '';
+  if (/^\d{8}$/.test(raw)) iso = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) iso = raw;
+  if (!iso) return false;
+  return iso < today;
+}
+
 async function fetchPublicData() {
   const PUBLIC_DATA_API_KEY = process.env.PUBLIC_DATA_API_KEY;
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -14,7 +29,7 @@ async function fetchPublicData() {
   try {
     // 1단계: 공공데이터포털 API에서 데이터 가져오기
     const publicDataUrl = `https://api.odcloud.kr/api/gov24/v3/serviceList?page=1&perPage=20&returnType=JSON&serviceKey=${encodeURIComponent(PUBLIC_DATA_API_KEY)}`;
-    const publicResponse = await fetch(publicDataUrl);
+    const publicResponse = await fetch(publicDataUrl, { signal: AbortSignal.timeout(20000) });
     
     if (!publicResponse.ok) {
       throw new Error(`공공데이터 API 호출 실패: ${publicResponse.status}`);
@@ -93,6 +108,12 @@ ${JSON.stringify(targetItem, null, 2)}`;
     // 마크다운 코드 블록 제거 및 JSON 파싱
     resultText = resultText.replace(/```json|```/g, '').trim();
     const processedItem = JSON.parse(resultText);
+
+    // 종료일이 지난 항목은 저장하지 않는다.
+    if (isExpired(processedItem.endDate, kstToday())) {
+      console.log(`이미 종료된 항목이라 저장하지 않습니다: ${processedItem.name} (${processedItem.endDate})`);
+      return;
+    }
 
     // 4단계: 기존 데이터에 추가
     const categoryKey = processedItem.category === '행사' ? 'events' : 'benefits';

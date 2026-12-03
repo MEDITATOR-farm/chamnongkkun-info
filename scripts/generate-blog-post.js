@@ -1,6 +1,21 @@
 const fs = require('fs').promises;
 const path = require('path');
 
+// 종료일이 오늘(한국)보다 이전인 항목은 이미 지난 소식이므로 블로그 소재로 쓰지 않는다.
+function kstToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+function isExpired(endDate, today) {
+  const raw = String(endDate || '').trim();
+  if (!raw || raw === '상시') return false;
+  let iso = '';
+  if (/^\d{8}$/.test(raw)) iso = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) iso = raw;
+  if (!iso) return false;
+  return iso < today;
+}
+
 async function generateBlogPost() {
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   const DATA_FILE_PATH = path.join(__dirname, '../public/data/chamnongkkun-info.json');
@@ -17,15 +32,17 @@ async function generateBlogPost() {
     const db = JSON.parse(fileContent);
     
     // events와 benefits 합쳐서 가장 마지막(최신) 데이터 가져오기
-    const allItems = [...db.events, ...db.benefits];
+    const today = kstToday();
+    const allItems = [...db.events, ...db.benefits].filter((it) => !isExpired(it.endDate, today));
     if (allItems.length === 0) {
-      console.log('데이터가 없습니다.');
+      console.log('지금 시점에 유효한 행사/소식이 없어 글을 작성하지 않습니다.');
       return;
     }
     
     // ID 기준으로 가장 큰 데이터가 최신으로 간주
     const latestItem = allItems.sort((a, b) => b.id - a.id)[0];
     const itemName = latestItem.name;
+    console.log(`이번 글 소재: ${itemName} (${latestItem.startDate || '?'}~${latestItem.endDate || '?'})`);
 
     // 2단계: 기존 포스트들과 비교하여 중복 주제 찾기 (최근 30개)
     const existingFiles = await fs.readdir(POSTS_DIR);
@@ -71,8 +88,6 @@ ${postListText}
     // 마크다운 백틱 등이 들어올 수 있으므로 정리
     checkResult = checkResult.replace(/[`"]/g, '').trim();
     console.log(`중복 체크 결과: ${checkResult}`);
-
-    const today = new Date().toISOString().split('T')[0];
 
     // 3단계: 업데이트 처리 또는 새 글 작성
     if (checkResult !== 'NEW' && checkResult.endsWith('.md')) {

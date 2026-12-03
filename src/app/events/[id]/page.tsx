@@ -19,14 +19,27 @@ interface InfoItem {
   detailContent?: string;
 }
 
+function todayKst() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+function isOngoing(endDate: string, today: string) {
+  const raw = String(endDate || '').trim();
+  if (!raw || raw === '상시') return true;
+  return raw >= today;
+}
+
 export async function generateStaticParams() {
   const filePath = path.join(process.cwd(), "public", "data", "chamnongkkun-info.json");
   const jsonData = fs.readFileSync(filePath, "utf-8");
   const data = JSON.parse(jsonData);
+  const today = todayKst();
 
-  return data.events.map((event: InfoItem) => ({
-    id: event.id.toString(),
-  }));
+  return data.events
+    .filter((event: InfoItem) => isOngoing(event.endDate, today))
+    .map((event: InfoItem) => ({
+      id: event.id.toString(),
+    }));
 }
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +52,14 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
   const event = data.events.find((e: InfoItem) => e.id === parseInt(id));
 
   if (!event) return <div className="p-8 text-center min-h-screen flex items-center justify-center text-xl font-bold text-red-500">❌ 해당 정보를 찾을 수 없습니다.</div>;
+
+  if (!isOngoing(event.endDate, todayKst())) {
+    return <div className="p-8 text-center min-h-screen flex flex-col items-center justify-center gap-4 text-slate-600">
+      <p className="text-xl font-bold">이미 종료된 행사입니다.</p>
+      <p className="text-sm text-slate-400">{event.name} · {event.startDate} ~ {event.endDate}</p>
+      <Link href="/events" className="mt-2 text-sm font-bold text-cyan-600 hover:text-cyan-700">← 진행 중인 행사 보기</Link>
+    </div>;
+  }
 
   const getSeasonStyles = (itemName: string) => {
     if (itemName.includes("수선화") || itemName.includes("진달래") || itemName.includes("벚꽃") || itemName.includes("맹종죽")) {

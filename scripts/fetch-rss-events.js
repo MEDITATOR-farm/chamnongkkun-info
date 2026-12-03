@@ -1,6 +1,21 @@
 const fs = require('fs').promises;
 const path = require('path');
 
+// 종료일이 오늘(한국)보다 이전이면 이미 끝난 소식 — 등록하지 않는다.
+function kstToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+function isExpired(endDate, today) {
+  const raw = String(endDate || '').trim();
+  if (!raw || raw === '상시') return false;
+  let iso = '';
+  if (/^\d{8}$/.test(raw)) iso = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) iso = raw;
+  if (!iso) return false;
+  return iso < today;
+}
+
 async function fetchRssEvents() {
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
   const DATA_FILE_PATH = path.join(__dirname, '../public/data/chamnongkkun-info.json');
@@ -13,7 +28,8 @@ async function fetchRssEvents() {
 
   try {
     console.log('거제시청 RSS 피드 가져오는 중...');
-    const response = await fetch(RSS_URL);
+    // 거제시청은 해외 IP에서 응답이 없을 수 있으므로 짧게 끊고 넘어간다.
+    const response = await fetch(RSS_URL, { signal: AbortSignal.timeout(15000) });
     if (!response.ok) {
       throw new Error(`RSS 요청 실패: ${response.status}`);
     }
@@ -77,6 +93,12 @@ ${recentItems}`;
 
     const newEvent = JSON.parse(resultText);
     newEvent.category = newEvent.category || '행사';
+
+    // 이미 끝난 행사/소식은 등록하지 않는다.
+    if (isExpired(newEvent.endDate, kstToday())) {
+      console.log(`이미 종료된 소식이라 등록하지 않습니다: ${newEvent.name} (${newEvent.endDate})`);
+      return;
+    }
 
     // 기존 데이터 로드
     const fileContent = await fs.readFile(DATA_FILE_PATH, 'utf-8');
