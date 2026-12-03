@@ -18,17 +18,68 @@ const AdminPage: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [activeTab, setActiveTab] = useState<"poem" | "diary" | "photo" | "signboard" | "file">("poem");
 
-  useEffect(() => {
-    // ✅ 세션 자동 로그인 체크 (30일 유효)
-    const session = localStorage.getItem("CHAMNONG_ADMIN_SESSION");
-    if (session) {
-      const { expires } = JSON.parse(session);
-      if (Date.now() < expires) {
+  // 서버에 비밀번호를 확인해 로그인 여부를 정한다 (하드코딩 비밀번호 없음)
+  const verifyAdminPassword = async (pw: string) => {
+    const res = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: { 'x-admin-password': pw.trim() },
+    });
+    return res.ok;
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pw = password.trim();
+    if (!pw) {
+      alert("비밀번호를 입력해 주세요.");
+      return;
+    }
+    setIsLoggingIn(true);
+    try {
+      if (await verifyAdminPassword(pw)) {
+        // ✅ 30일짜리 세션 저장
+        localStorage.setItem("CHAMNONG_ADMIN_SESSION", JSON.stringify({
+          expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
+          pw,
+        }));
         setIsAuthenticated(true);
       } else {
-        localStorage.removeItem("CHAMNONG_ADMIN_SESSION"); // 만료 세션 삭제
+        alert("비밀번호가 틀렸습니다.");
+      }
+    } catch {
+      alert("로그인 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  useEffect(() => {
+    // ✅ 세션 자동 로그인 체크 (30일 유효) — 저장된 비번도 서버에서 다시 확인
+    const session = localStorage.getItem("CHAMNONG_ADMIN_SESSION");
+    if (session) {
+      try {
+        const parsed = JSON.parse(session);
+        const savedPw = String(parsed?.pw || '').trim();
+        if (parsed?.expires && Date.now() < parsed.expires && savedPw) {
+          verifyAdminPassword(savedPw)
+            .then((ok) => {
+              if (ok) {
+                setIsAuthenticated(true);
+              } else {
+                localStorage.removeItem("CHAMNONG_ADMIN_SESSION"); // 서버가 거부한 세션 삭제
+              }
+            })
+            .catch(() => {
+              /* 네트워크 오류 시 로그인 화면 유지 */
+            });
+        } else {
+          localStorage.removeItem("CHAMNONG_ADMIN_SESSION"); // 만료·형식 오류 세션 삭제
+        }
+      } catch {
+        localStorage.removeItem("CHAMNONG_ADMIN_SESSION");
       }
     }
 
@@ -129,7 +180,7 @@ const AdminPage: React.FC = () => {
     } catch {
       /* ignore */
     }
-    return "admin1234";
+    return "";
   };
 
   // ✅ 공용 미디어 업로드 (토큰 불필요, Cloudflare KV 직접 저장)
@@ -842,19 +893,7 @@ const AdminPage: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4 font-sans">
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          if (password === "admin1234") {
-            // ✅ 30일짜리 세션 저장
-            localStorage.setItem("CHAMNONG_ADMIN_SESSION", JSON.stringify({
-              expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
-              pw: password
-            }));
-            setIsAuthenticated(true);
-          } else {
-            alert("비밀번호가 틀렸습니다.");
-          }
-        }} className="bg-white p-8 rounded-[32px] shadow-2xl w-full max-w-sm space-y-6">
+        <form onSubmit={handleLogin} className="bg-white p-8 rounded-[32px] shadow-2xl w-full max-w-sm space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-black text-gray-800 tracking-tight">참농꾼 마스터 센터</h1>
             <p className="text-gray-400 text-xs mt-2 font-bold uppercase tracking-widest">Administrator Login</p>
@@ -865,7 +904,7 @@ const AdminPage: React.FC = () => {
               {showPassword ? "🙈" : "👁️"}
             </button>
           </div>
-          <button type="submit" className="w-full bg-orange-500 text-white font-black py-4 rounded-2xl hover:bg-orange-600 shadow-xl shadow-orange-200 transition-all">접속하기</button>
+          <button type="submit" disabled={isLoggingIn} className="w-full bg-orange-500 text-white font-black py-4 rounded-2xl hover:bg-orange-600 shadow-xl shadow-orange-200 transition-all disabled:opacity-60 disabled:cursor-wait">{isLoggingIn ? "확인 중..." : "접속하기"}</button>
         </form>
       </div>
     );

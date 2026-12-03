@@ -34,7 +34,6 @@ function verifyPassword(input, env) {
   if (!trimmed) return false;
   const serverPw = String(env.ADMIN_PASSWORD || env.UPLOAD_PASSWORD || '').trim();
   if (serverPw && safeEqual(trimmed, serverPw)) return true;
-  if (safeEqual(trimmed, '1234') || safeEqual(trimmed, 'admin1234')) return true;
   return false;
 }
 
