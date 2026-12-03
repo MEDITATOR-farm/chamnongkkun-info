@@ -14,6 +14,8 @@ export default function FarmGallery({
   const [diaries, setDiaries] = useState<any[]>(initialDiaries || []);
   // 홈 화면에서는 최신 몇 건만 먼저 보여주고 "일기 더 보기"로 펼칩니다. (초기 로딩·페이지 길이 절감)
   const [expanded, setExpanded] = useState(false);
+  // 사진 캐러셀은 처음 2장만 그리고, 옆으로 넘길 때 나머지를 이어서 불러옵니다.
+  const [loadedMap, setLoadedMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -74,6 +76,9 @@ export default function FarmGallery({
                 const images: string[] = diary.images && diary.images.length > 0
                   ? diary.images
                   : diary.image ? [diary.image] : [];
+                const diaryKey = String(diary.id || index);
+                const loadedCount = Math.min(loadedMap[diaryKey] || 2, images.length);
+                const visibleImages = images.slice(0, Math.max(loadedCount, 1));
 
                 return (
                   <div
@@ -131,8 +136,19 @@ export default function FarmGallery({
                               </button>
                             </>
                           )}
-                          <div className="scroll-container flex overflow-x-auto snap-x snap-mandatory rounded-[20px] shadow-lg border border-primary/5 bg-primary/5 scrollbar-hide">
-                            {images.map((img, idx) => (
+                          <div
+                            className="scroll-container flex overflow-x-auto snap-x snap-mandatory rounded-[20px] shadow-lg border border-primary/5 bg-primary/5 scrollbar-hide"
+                            onScroll={(e) => {
+                              const el = e.currentTarget;
+                              if (!el.clientWidth) return;
+                              const shownIndex = Math.round(el.scrollLeft / el.clientWidth) + 1;
+                              const needed = Math.min(shownIndex + 2, images.length);
+                              if (needed > (loadedMap[diaryKey] || 2)) {
+                                setLoadedMap((prev) => ({ ...prev, [diaryKey]: needed }));
+                              }
+                            }}
+                          >
+                            {visibleImages.map((img, idx) => (
                               <div key={idx} className="w-full flex-shrink-0 snap-center relative">
                                 <img
                                   src={img}
