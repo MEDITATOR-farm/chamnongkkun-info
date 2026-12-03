@@ -3,40 +3,40 @@
     "id": 1,
     "name": "KOSPI",
     "symbol": "^KS11",
-    "value": "5,348.86",
-    "change": "1.22%",
+    "value": "5,518.27",
+    "change": "3.17%",
     "isUp": true
   },
   {
     "id": 2,
     "name": "KOSDAQ",
     "symbol": "^KQ11",
-    "value": "732.2",
-    "change": "0.59%",
-    "isUp": false
+    "value": "756.13",
+    "change": "3.34%",
+    "isUp": true
   },
   {
     "id": 3,
     "name": "S&P 500",
     "symbol": "^GSPC",
-    "value": "7,404.2",
-    "change": "0.81%",
-    "isUp": true
+    "value": "7,401.26",
+    "change": "0.04%",
+    "isUp": false
   },
   {
     "id": 4,
     "name": "NASDAQ",
     "symbol": "^IXIC",
-    "value": "24,800.05",
-    "change": "1.31%",
-    "isUp": true
+    "value": "24,689.01",
+    "change": "0.45%",
+    "isUp": false
   },
   {
     "id": 5,
     "name": "원/달러 환율",
     "symbol": "KRW=X",
-    "value": "1,324.76",
-    "change": "3.62원",
+    "value": "1,321.64",
+    "change": "4.66원",
     "isUp": false
   }
 ]
