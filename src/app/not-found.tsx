@@ -24,7 +24,7 @@ export default function NotFound() {
         </h1>
 
         <p className="text-base text-foreground/60 leading-relaxed mb-10">
-          주소가 바뀌었거나, 지금은 내려간 페이지입니다.
+          주소가 바뀌었거나, 지금은 내려간 페이지입니다.{" "}
           <br />
           괜찮습니다. 흙 묻은 길이라 조금 헤맸을 뿐이니까요.
         </p>
