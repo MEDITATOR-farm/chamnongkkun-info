@@ -1,5 +1,29 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { NavLinks } from "@/components/GlassCard";
+
+export const metadata: Metadata = {
+  title: "참농꾼 소개 | 거제도에서 사는 게으른 농부의 이야기",
+  description:
+    "자급자족을 꿈꾸며 거제도에서 땅을 일구는 참농꾼의 소개입니다. 매일의 농부일기와 직접 발로 뛴 거제 맛집·명소 이야기를 정직하게 기록합니다.",
+  openGraph: {
+    title: "참농꾼 소개 | 거제도에서 사는 게으른 농부의 이야기",
+    description:
+      "자급자족을 꿈꾸며 거제도에서 땅을 일구는 참농꾼의 소개입니다. 농부일기와 거제 맛집·명소 이야기를 기록합니다.",
+    url: "https://www.chamnongkkun.com/about",
+    siteName: "참농꾼",
+    locale: "ko_KR",
+    type: "website",
+    images: [
+      {
+        url: "https://www.chamnongkkun.com/og/og-home.jpg",
+        width: 1200,
+        height: 630,
+        alt: "참농꾼 - 거제도 게으른 농부의 기록",
+      },
+    ],
+  },
+};
 
 export default function AboutPage() {
   return (
@@ -28,11 +52,11 @@ export default function AboutPage() {
                 Our Story · 게으른 농부의 이야기
               </span>
               <h1 className="text-5xl md:text-6xl font-serif font-black mb-10 leading-[1.1] tracking-tight">
-                거제도 한쪽에서<br />
+                거제도 한쪽에서 <br />
                 <span className="text-primary">그냥 살고 있습니다.</span>
               </h1>
               <p className="text-xl text-foreground/50 leading-relaxed max-w-xl font-medium">
-                땅 파고, 씨 뿌리고, 가끔 바다 보고.<br />
+                땅 파고, 씨 뿌리고, 가끔 바다 보고. <br />
                 별거 없는 하루를 기록하는 게으른 농부입니다.
               </p>
             </div>
@@ -62,7 +86,7 @@ export default function AboutPage() {
             {
               icon: "⏳",
               title: "시간이 쌓이는 가치",
-              desc: "기록이 누적될수록 더 깊어지는 신뢰. 이 페이지는 사장님의 살아있는 역사입니다."
+              desc: "기록이 누적될수록 더 깊어지는 신뢰. 이 페이지는 참농꾼의 살아있는 역사입니다."
             }
           ].map(({ icon, title, desc }) => (
             <div key={title} className="glass-nature rounded-[32px] p-10 hover:-translate-y-2 transition-all duration-500">

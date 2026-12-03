@@ -36,7 +36,14 @@ export default function AppsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 관리자 화면(/apps?admin=1)에서만 업로드·삭제 기능을 노출합니다.
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get('admin');
+    setIsAdmin(value !== null && value !== '0' && value !== 'false');
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -213,7 +220,8 @@ export default function AppsPage() {
           </div>
         </section>
 
-        {/* ① 업로드 카드 (관리자용) */}
+        {/* ① 업로드 카드 (관리자용 · /apps?admin=1 에서만 보임) */}
+        {isAdmin && (
         <section className="glass-nature rounded-3xl p-6 md:p-8 mb-10 border border-primary/10 shadow-lg">
           <div className="flex items-center gap-2 mb-4">
             <span className="text-xl">📤</span>
@@ -230,7 +238,7 @@ export default function AppsPage() {
               </label>
               <input
                 type="password"
-                placeholder="비밀번호를 입력하세요 (1234 또는 관리자 암호)"
+                placeholder="관리자 비밀번호를 입력하세요"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-primary/20 bg-background/50 focus:outline-none focus:border-primary text-base sm:text-sm transition-all"
@@ -276,6 +284,7 @@ export default function AppsPage() {
             </div>
           )}
         </section>
+        )}
 
         {/* ② 등록된 어플 목록 카드 */}
         <section className="glass-nature rounded-3xl p-6 md:p-8 border border-primary/10 shadow-lg">
@@ -311,7 +320,8 @@ export default function AppsPage() {
           {!loading && !loadError && apps.length === 0 && (
             <div className="py-16 text-center text-foreground/40 text-sm">
               <p className="text-3xl mb-3">🎮</p>
-              아직 등록된 어플이 없습니다. 위의 업로드 폼을 통해 첫 번째 어플을 등록해 보세요!
+              아직 등록된 어플이 없습니다.
+              {isAdmin ? " 위의 업로드 폼을 통해 첫 번째 어플을 등록해 보세요!" : " 조금만 기다려 주세요."}
             </div>
           )}
 
@@ -357,13 +367,15 @@ export default function AppsPage() {
                         label="카톡 공유"
                         compact
                       />
-                      <button
-                        onClick={() => remove(app.name)}
-                        disabled={busy}
-                        className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
-                      >
-                        🗑 삭제
-                      </button>
+                      {isAdmin && (
+                        <button
+                          onClick={() => remove(app.name)}
+                          disabled={busy}
+                          className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                        >
+                          🗑 삭제
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

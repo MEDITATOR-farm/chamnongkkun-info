@@ -54,7 +54,7 @@ export default function Home() {
         {/* 히어로 배경 이미지 */}
         <div className="absolute inset-0 z-0 scale-105 animate-float opacity-20">
           <img 
-            src="/premium_nature_farm_hero_1778562582864.png" 
+            src="/images/header-bg.png" 
             alt="Nature Background" 
             className="w-full h-full object-cover blur-[2px]" 
           />
@@ -76,7 +76,7 @@ export default function Home() {
             <span className="block text-5xl md:text-7xl font-black text-foreground"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
             >
-              "게으른 농부"의
+              "게으른 농부"의{" "}
             </span>
             <span className="block text-2xl md:text-3xl text-primary font-normal mt-4"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif", fontStyle: "italic" }}
@@ -88,7 +88,7 @@ export default function Home() {
           <p className="text-base md:text-lg text-foreground/50 max-w-xl mx-auto mb-12 leading-[2] font-medium"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
-            거제도 한쪽에서 땅 파고 씨 뿌리고 사는 농부입니다.<br />
+            거제도 한쪽에서 땅 파고 씨 뿌리고 사는 농부입니다. <br />
             별거 없는 하루하루를 그냥 기록합니다.
           </p>
           <a href="#diary" className="inline-flex items-center gap-2 text-sm font-bold text-foreground/30 hover:text-primary transition-colors">
@@ -182,7 +182,7 @@ export default function Home() {
           <div className="max-w-sm mx-auto md:mx-0">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
             <p className="text-white/60 leading-relaxed font-serif italic text-base md:text-lg">
-              "자연과 함께 숨 쉬고,<br />
+              "자연과 함께 숨 쉬고, <br />
               정직한 땀방울로 거제의 삶을 기록합니다."
             </p>
           </div>
@@ -207,7 +207,7 @@ export default function Home() {
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Philosophy</h4>
               <p className="text-xs text-white/40 leading-loose">
-                우리는 매일의 기록을 통해<br />
+                우리는 매일의 기록을 통해 <br />
                 누적된 신뢰의 가치를 믿습니다.
               </p>
             </div>

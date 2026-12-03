@@ -168,12 +168,12 @@ export default function RestaurantMap() {
       
       {/* 1. 카테고리 필터 (상단 고정) */}
       <div className="z-20 bg-white/95 backdrop-blur border-b border-slate-100 flex-shrink-0">
-        <div className="flex overflow-x-auto gap-2 px-4 py-3 no-scrollbar">
+        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2.5 sm:gap-2 sm:px-4 sm:py-3">
           {CATEGORIES.map(cat => (
             <button
               key={cat.key}
               onClick={() => {setActiveCategory(cat.key); setSelectedId(undefined);}}
-              className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all border
+              className={`flex items-center gap-1 sm:gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-bold transition-all border
                 ${activeCategory === cat.key
                   ? "bg-slate-800 text-white border-slate-800 shadow-md"
                   : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}`}
@@ -185,7 +185,7 @@ export default function RestaurantMap() {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row h-full overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0 md:h-full overflow-hidden">
         {/* 2. 지도 영역 (모바일에서는 상단 절반, 데스크탑에서는 전체) */}
         <div className="h-[300px] md:h-full flex-shrink-0 md:flex-1 relative">
           <MapContainer

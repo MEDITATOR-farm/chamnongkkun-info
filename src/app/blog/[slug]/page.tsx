@@ -38,8 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     || DEFAULT_OG_IMAGE;
 
   return {
-    title: `${postData.title} | 우리 동네 소식통`,
+    title: `${postData.title} | 참농꾼 지난 이야기`,
     description: postData.summary,
+    // 지난 블로그 글은 더 이상 운영하는 페이지가 아니어서 검색 노출을 막습니다.
+    robots: { index: false, follow: true },
     openGraph: {
       title: postData.title,
       description: postData.summary,

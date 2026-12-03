@@ -18,6 +18,14 @@ export const metadata: Metadata = {
     siteName: "참농꾼",
     locale: "ko_KR",
     type: "website",
+    images: [
+      {
+        url: "/og/og-home.jpg",
+        width: 1200,
+        height: 630,
+        alt: "현판과 글씨 이야기",
+      },
+    ],
   },
 };
 

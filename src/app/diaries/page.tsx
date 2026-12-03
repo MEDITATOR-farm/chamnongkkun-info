@@ -35,34 +35,6 @@ export default function DiariesPage() {
     loadDiaries();
   }, []);
 
-  const handleDelete = async (id: number, title: string) => {
-    if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-      alert("⚠️ 삭제 기능은 사용자님의 컴퓨터(localhost:3000)에서만 작동합니다.");
-      return;
-    }
-
-    const password = prompt(`'${title}' 일기를 삭제하시겠습니까?\n관리자 비밀번호를 입력해 주세요.`);
-    if (!password) return;
-
-    try {
-      const res = await fetch("/api/delete-diary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, password })
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        alert("일기가 삭제되었습니다.");
-        setDiaries(prev => prev.filter(d => d.id !== id));
-      } else {
-        alert("실패: " + data.error);
-      }
-    } catch (err: any) {
-      alert("오류 발생: " + err.message);
-    }
-  };
-
   return (
     <main style={containerStyle}>
       <header style={headerStyle}>
@@ -78,12 +50,6 @@ export default function DiariesPage() {
         <div style={gridStyle}>
           {diaries.map((diary) => (
             <div key={diary.id} style={diaryCard}>
-              <button 
-                onClick={() => handleDelete(diary.id, diary.title)}
-                style={deleteButtonStyle}
-                title="삭제하기"
-              >✕</button>
-              
               <div style={dateStyle}>{diary.date}</div>
               <h3 style={diaryTitle}>{diary.title}</h3>
 
@@ -141,8 +107,3 @@ const diaryTitle: any = { fontSize: 24, fontWeight: "bold", color: "#3d3228", ma
 const diaryContent: any = { fontSize: 17, lineHeight: 1.9, color: "#5d5248", whiteSpace: "pre-wrap" };
 const mediaContainer: any = { marginBottom: 24, borderRadius: 12, overflow: "hidden", border: "1px solid #f0eee0" };
 const mediaImage: any = { width: "100%", maxHeight: 500, objectFit: "contain", display: "block" };
-
-const deleteButtonStyle: any = {
-  position: "absolute", top: 20, right: 20, background: "none", border: "none",
-  color: "#ccc", fontSize: 20, cursor: "pointer", padding: 10
-};

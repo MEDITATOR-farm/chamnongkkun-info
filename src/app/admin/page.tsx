@@ -880,7 +880,7 @@ const AdminPage: React.FC = () => {
         </div>
         <div className="flex gap-2 md:gap-4 items-center">
           <a
-            href="/apps"
+            href="/apps?admin=1"
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs md:text-sm font-bold text-orange-600 hover:text-orange-700 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 transition-all flex items-center gap-1"

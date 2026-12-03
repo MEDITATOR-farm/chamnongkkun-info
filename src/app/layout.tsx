@@ -20,9 +20,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.chamnongkkun.com"),
   manifest: "/manifest.json",
   title: "참농꾼 | 자급자족을 꿈꾸는 게으른 농부의 삶의 이야기",
   description: "거제도 참농꾼의 정직한 농부일기와 직접 발로 뛴 거제 맛집·명소 가이드를 만나보세요.",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "참농꾼 | 자급자족을 꿈꾸는 게으른 농부의 삶의 이야기",
     description: "거제도 참농꾼의 정직한 농부일기와 직접 발로 뛴 거제 맛집·명소 가이드를 만나보세요.",
@@ -32,12 +36,18 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://www.chamnongkkun.com/images/daebyeongdaedo_lined.png",
+        url: "/og/og-home.jpg",
         width: 1200,
         height: 630,
         alt: "참농꾼 - 거제도 게으른 농부의 기록",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "참농꾼 | 자급자족을 꿈꾸는 게으른 농부의 삶의 이야기",
+    description: "거제도 참농꾼의 정직한 농부일기와 직접 발로 뛴 거제 맛집·명소 가이드",
+    images: ["/og/og-home.jpg"],
   },
   verification: { 
     google: "f106dc695fea681f",

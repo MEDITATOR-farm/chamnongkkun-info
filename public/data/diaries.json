@@ -1,5 +1,65 @@
 [
   {
+    "title": "비닐하우스 261108",
+    "content": "2026년 11월 8일 오후 비닐하우스 풍경.\n수확이 끝나가는 고추는 베어내 정리하고, 그 옆 두둑에서는 배추들이 속을 꽉 채우며 묵직하게 자라고 있다. 잎마다 벌레가 먹은 흔적은 남았지만 노란 끈끈이 트랩만 걸어두고 자연스럽게 키워낸 모습. 맞은편 이랑에는 겨울을 날 어린 채소들도 파릇하게 올라오고 있다.",
+    "image": "/api/media/diary_1796284653730_muhs_32823-adac0539ef7f4af188ba8c6a88c77271.jpg",
+    "images": [
+      "/api/media/diary_1796284653730_muhs_32823-adac0539ef7f4af188ba8c6a88c77271.jpg",
+      "/api/media/diaries_edit_1796284671167_fna6_32819-53f48df844b14233ac4cc78c076a1598.jpg",
+      "/api/media/diaries_edit_1796284687517_34jf_32818-14297c9e5aec4db7971195e3e0520b5a.jpg",
+      "/api/media/diaries_edit_1796284703559_fxeg_32817-bdeab445e0224ee28e082d54d40171e8.jpg",
+      "/api/media/diaries_edit_1796284719642_e3f8_32824-718f37224fe643fa910b49bb6e631c62.jpg",
+      "/api/media/diaries_edit_1796284735564_91k1_32820-e6411af7d1174e8f9c1962f4f6f4f671.jpg",
+      "/api/media/diaries_edit_1796284747994_dyti_32822-470494a58b2f42448e71a9bd780e8584.jpg",
+      "/api/media/diaries_edit_1796284783370_6qyv_32821-985a6468f4c2424593acfbc76ccfb70e.jpg",
+      "/api/media/diaries_edit_1796284796016_bj9d_32825-7c7147397f4f4e309bb7d4c0b77dbf4d.jpg",
+      "/api/media/diaries_edit_1796284809750_iagq_32826-1b105462afdc4b299eb744554dc8ff7f.jpg"
+    ],
+    "video": "",
+    "id": 1796284654855,
+    "date": "2026-12-03",
+    "author": "",
+    "location": "",
+    "editHistory": [
+      {
+        "date": "2026. 12. 03. 오후 04:57",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:58",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:58",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:58",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:58",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:59",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:59",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 04:59",
+        "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 05:00",
+        "note": "관리자 수정"
+      }
+    ]
+  },
+  {
     "id": 1796013189355,
     "date": "2026-11-30",
     "title": "비닐하우스 261129",
@@ -139,7 +199,7 @@
   },
   {
     "id": 1778561713776,
-    "title": "자연스럼",
+    "title": "비닐하우스 돌미나리",
     "content": "비닐 하우스 안에 돌미나리를 키우다.",
     "date": "2026-05-12",
     "image": "/uploads/diaries/images/1778561703547-KakaoTalk_20260512_130921849_09.jpg",
@@ -147,11 +207,19 @@
       "/uploads/diaries/images/1778561703547-KakaoTalk_20260512_130921849_09.jpg",
       "/uploads/diaries/images/1778561708445-KakaoTalk_20260512_130921849_10.jpg"
     ],
-    "video": null
+    "video": null,
+    "author": "",
+    "location": "",
+    "editHistory": [
+      {
+        "date": "2026. 12. 03. 오후 09:58",
+        "note": "관리자 수정"
+      }
+    ]
   },
   {
     "id": 1778561527322,
-    "title": "자연스럼",
+    "title": "자연스러운 환경 만들기",
     "content": "하나의 환경을 조성하다.",
     "date": "2026-05-12",
     "image": "/uploads/diaries/images/1778561516041-KakaoTalk_20260512_130921849_05.jpg",
@@ -159,11 +227,19 @@
       "/uploads/diaries/images/1778561516041-KakaoTalk_20260512_130921849_05.jpg",
       "/uploads/diaries/images/1778561521616-KakaoTalk_20260512_130921849_06.jpg"
     ],
-    "video": null
+    "video": null,
+    "author": "",
+    "location": "",
+    "editHistory": [
+      {
+        "date": "2026. 12. 03. 오후 09:58",
+        "note": "관리자 수정"
+      }
+    ]
   },
   {
     "id": 1778560860889,
-    "title": "자연스럼",
+    "title": "과실수 물가두기",
     "content": "각종 과실수에 비가 오면 스스로 비를 가둘 수 있도록 둘레에 흙을 파주다.",
     "date": "2026-05-12",
     "image": "/uploads/diaries/images/1778560841479-KakaoTalk_20260512_130921849.jpg",
@@ -178,8 +254,14 @@
       {
         "date": "2026. 5. 14. 오전 10:59:23",
         "note": "관리자 수정"
+      },
+      {
+        "date": "2026. 12. 03. 오후 09:58",
+        "note": "관리자 수정"
       }
-    ]
+    ],
+    "author": "",
+    "location": ""
   },
   {
     "id": 1775017401978,
@@ -231,11 +313,22 @@
   },
   {
     "id": 1774785463236,
-    "title": "점적호수 만들다 실패",
+    "title": "점적호스 만들다 실패",
     "content": "점적호스를 한 고랑에 2개의 점적호스를 만들려 하는 데 아이디어랑 실피팅과의 연결이 안되네 하지만 배우고 실패하다보면 성공할 날이 오겠지",
     "date": "2026-03-29",
     "image": "/uploads/diaries/images/1774785463219-KakaoTalk_20260329_204837056_06.jpg",
-    "video": ""
+    "video": "",
+    "author": "",
+    "location": "",
+    "editHistory": [
+      {
+        "date": "2026. 12. 03. 오후 09:58",
+        "note": "관리자 수정"
+      }
+    ],
+    "images": [
+      "/uploads/diaries/images/1774785463219-KakaoTalk_20260329_204837056_06.jpg"
+    ]
   },
   {
     "id": 1774785011511,
