@@ -65,6 +65,8 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                       src={url} 
                       alt={photo.title || "나의 일상"} 
                       className="w-full h-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                     {photo.imageUrls.length > 1 && (
                       <div className="absolute top-4 right-4 bg-black/60 text-white text-[10px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
@@ -79,6 +81,8 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                     src={photo.imageUrl} 
                     alt={photo.title || "나의 일상"} 
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               )}

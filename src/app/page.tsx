@@ -101,7 +101,7 @@ export default function Home() {
       {/* ── 메인 콘텐츠 ── */}
       <main className="max-w-6xl mx-auto px-6 pb-40">
         
-        {/* ① 농부일기 & 현장소식 (Timeline) */}
+        {/* ① 농부일기 & 현장소식 (Timeline · 최신 4건만 먼저 노출) */}
         <section id="diary" className="mb-40 pt-20">
           <SectionHeader 
             title="게으른 농부의 게으른 시간들.." 
@@ -109,7 +109,7 @@ export default function Home() {
             icon="🌿" 
           />
           <div className="reveal-up reveal-delay-1">
-            <FarmGallery diaries={diaries} />
+            <FarmGallery diaries={diaries} initialLimit={4} />
           </div>
         </section>
 
@@ -195,6 +195,7 @@ export default function Home() {
                 <li><a href="/#map" className="hover:text-secondary transition-colors">거제지도</a></li>
                 <li><a href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</a></li>
                 <li><a href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
+                <li><a href="/blog" className="hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">

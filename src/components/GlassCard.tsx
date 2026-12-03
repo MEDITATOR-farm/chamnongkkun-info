@@ -18,12 +18,13 @@ export function NavLinks() {
     { name: "거제지도", href: "/#map" },
     { name: "오늘의시", href: "/#wisdom" },
     { name: "현판이야기", href: "/signboards" },
+    { name: "블로그", href: "/blog" },
     { name: "앱 놀이터", href: "/apps" },
     { name: "소개", href: "/about" },
   ];
 
   return (
-    <div className="hidden md:flex gap-8 items-center">
+    <div className="hidden md:flex gap-6 lg:gap-8 items-center">
       {links.map((link) => (
         <Link
           key={link.name}

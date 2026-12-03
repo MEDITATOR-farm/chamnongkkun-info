@@ -4,8 +4,16 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
-export default function FarmGallery({ diaries: initialDiaries }: { diaries: any[] }) {
+export default function FarmGallery({
+  diaries: initialDiaries,
+  initialLimit,
+}: {
+  diaries: any[];
+  initialLimit?: number;
+}) {
   const [diaries, setDiaries] = useState<any[]>(initialDiaries || []);
+  // 홈 화면에서는 최신 몇 건만 먼저 보여주고 "일기 더 보기"로 펼칩니다. (초기 로딩·페이지 길이 절감)
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,9 +35,13 @@ export default function FarmGallery({ diaries: initialDiaries }: { diaries: any[
 
   if (!diaries || diaries.length === 0) return null;
 
+  const limit = initialLimit && initialLimit > 0 ? initialLimit : diaries.length;
+  const visibleDiaries = expanded ? diaries : diaries.slice(0, limit);
+  const hiddenCount = diaries.length - visibleDiaries.length;
+
   // 날짜별로 그룹화 (연-월 기준)
   const groupedDiaries: { [key: string]: any[] } = {};
-  diaries.forEach(diary => {
+  visibleDiaries.forEach(diary => {
     const date = new Date(diary.date);
     const key = `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
     if (!groupedDiaries[key]) groupedDiaries[key] = [];
@@ -127,6 +139,7 @@ export default function FarmGallery({ diaries: initialDiaries }: { diaries: any[
                                   alt={`${diary.title} ${idx + 1}`}
                                   className="w-full object-cover"
                                   loading="lazy"
+                                  decoding="async"
                                 />
                                 {images.length > 1 && (
                                   <div className="absolute top-4 right-4 bg-black/60 text-white text-[10px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
@@ -178,12 +191,28 @@ export default function FarmGallery({ diaries: initialDiaries }: { diaries: any[
         ))}
       </div>
 
-      <div className="mt-20 text-center">
+      <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-3">
+        {hiddenCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+          >
+            🌾 일기 더 보기 <span className="text-white/70 text-sm">({hiddenCount}건)</span>
+          </button>
+        ) : (
+          <Link
+            href="/admin#diary"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border-2 border-primary/20 text-primary font-bold hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5"
+          >
+            + 현장 소식 더 기록하기
+          </Link>
+        )}
         <Link
-          href="/admin#diary"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border-2 border-primary/20 text-primary font-bold hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5"
+          href="/blog"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border border-primary/15 text-foreground/60 font-bold hover:text-primary hover:border-primary/30 transition-all"
         >
-          + 현장 소식 더 기록하기
+          📰 거제 소식 보러가기
         </Link>
       </div>
     </div>

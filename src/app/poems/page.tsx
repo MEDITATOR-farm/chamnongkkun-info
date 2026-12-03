@@ -196,6 +196,7 @@ export default function PoemsPage() {
                       alt={poem.title}
                       style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "12px", display: "block" }}
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 ) : (
@@ -335,6 +336,8 @@ export default function PoemsPage() {
                     src={selectedPoem.imageUrl}
                     alt={selectedPoem.title}
                     style={{ maxWidth: "100%", height: "auto", borderRadius: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               ) : (

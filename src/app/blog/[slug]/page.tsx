@@ -38,16 +38,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     || DEFAULT_OG_IMAGE;
 
   return {
-    title: `${postData.title} | 참농꾼 지난 이야기`,
+    title: `${postData.title} | 참농꾼`,
     description: postData.summary,
-    // 지난 블로그 글은 더 이상 운영하는 페이지가 아니어서 검색 노출을 막습니다.
-    robots: { index: false, follow: true },
+    alternates: { canonical: `${BASE_URL}/blog/${slug}` },
+    robots: { index: true, follow: true },
     openGraph: {
       title: postData.title,
       description: postData.summary,
       type: 'article',
       url: `${BASE_URL}/blog/${slug}`,
-      siteName: '우리 동네 소식통',
+      siteName: '참농꾼',
       locale: 'ko_KR',
       publishedTime: postData.date,
       tags: postData.tags,
@@ -91,11 +91,11 @@ export default async function PostPage({ params }: Props) {
     "url": `${BASE_URL}/blog/${slug}`,
     "author": {
       "@type": "Organization",
-      "name": "우리 동네 소식통"
+      "name": "참농꾼"
     },
     "publisher": {
       "@type": "Organization",
-      "name": "우리 동네 소식통"
+      "name": "참농꾼"
     }
   };
 
@@ -119,14 +119,14 @@ export default async function PostPage({ params }: Props) {
             <span className="mr-1">🏠</span> 홈으로
           </Link>
           <span className="opacity-30">|</span>
-          <Link href="/blog" className="inline-flex items-center hover:text-cyan-600 transition-colors">
+          <Link href="/blog" className="inline-flex items-center hover:text-primary transition-colors">
             <span className="mr-1">📋</span> 목록으로
           </Link>
         </div>
 
         <header className="mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <span className="px-3 py-1 bg-cyan-50 text-cyan-600 text-sm font-medium rounded-full">
+            <span className="px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
               {postData.category}
             </span>
             <time className="text-sm text-neutral-400">최종 업데이트: {postData.date}</time>
@@ -134,12 +134,12 @@ export default async function PostPage({ params }: Props) {
           <h1 className="text-[clamp(1.5rem,6vw,2.25rem)] md:text-5xl font-extrabold text-neutral-900 leading-tight mb-6">
             {postData.title}
           </h1>
-          <p className="text-xl text-neutral-500 italic border-l-4 border-cyan-200 pl-4">
+          <p className="text-xl text-neutral-500 italic border-l-4 border-accent pl-4">
             {postData.summary}
           </p>
         </header>
 
-        <div className="prose prose-lg prose-cyan max-w-none prose-neutral mb-16">
+        <div className="prose prose-lg max-w-none prose-neutral mb-16">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {postData.content}
           </ReactMarkdown>
@@ -164,7 +164,7 @@ export default async function PostPage({ params }: Props) {
           {postData.source_link && postData.source_link !== '#' && (
             <div className="bg-neutral-50 p-6 rounded-2xl border border-neutral-100">
               <h4 className="text-sm font-bold text-neutral-900 mb-2 flex items-center gap-2">
-                <svg className="w-4 h-4 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.823a4 4 0 015.656 0l4 4a4 4 0 01-5.656 5.656l-1.102-1.101" />
                 </svg>
                 원문 출처
@@ -173,7 +173,7 @@ export default async function PostPage({ params }: Props) {
                 href={postData.source_link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-cyan-600 hover:underline break-all text-sm"
+                className="text-primary hover:underline break-all text-sm"
               >
                 {postData.source_link}
               </a>

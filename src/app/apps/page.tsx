@@ -143,6 +143,12 @@ export default function AppsPage() {
         </Link>
         <div className="flex items-center gap-3">
           <Link
+            href="/blog"
+            className="text-xs sm:text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+          >
+            📰 거제소식
+          </Link>
+          <Link
             href="/"
             className="text-xs sm:text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
           >

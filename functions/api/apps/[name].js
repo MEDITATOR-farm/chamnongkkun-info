@@ -29,13 +29,13 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
+// 하드코딩된 기본 비밀번호는 더 이상 통과시키지 않습니다.
+// 서버 환경변수(ADMIN_PASSWORD, 없으면 기존 UPLOAD_PASSWORD)가 설정되어 있고 그 값과 일치할 때만 통과합니다.
 function verifyPassword(input, env) {
   const trimmed = String(input || '').trim();
   if (!trimmed) return false;
   const serverPw = String(env.ADMIN_PASSWORD || env.UPLOAD_PASSWORD || '').trim();
-  if (serverPw && safeEqual(trimmed, serverPw)) return true;
-  if (safeEqual(trimmed, '1234') || safeEqual(trimmed, 'admin1234')) return true;
-  return false;
+  return Boolean(serverPw) && safeEqual(trimmed, serverPw);
 }
 
 function getName(params) {

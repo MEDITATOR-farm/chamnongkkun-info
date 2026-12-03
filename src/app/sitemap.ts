@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import fs from "fs";
 import path from "path";
+import { getSortedPostsData } from "@/lib/posts";
 
 export const dynamic = "force-static";
 
@@ -11,9 +12,8 @@ type DiaryRecord = {
   date?: string;
 };
 
-// 실제로 운영 중인 공개 페이지: 홈, 소개, 현판 이야기, 앱 놀이터, 그리고 농부일기 상세.
-// 예전 블로그(/blog), 지난 행사(/events), 옛 일기 목록(/diaries), 업로드용 페이지 등은
-// 더 이상 검색에 노출하지 않기 위해 사이트맵에서 제외합니다.
+// 실제로 운영 중인 공개 페이지: 홈, 소개, 현판 이야기, 앱 놀이터, 거제 소식(/blog), 그리고 아이기 상세.
+// 지난 행사(/events), 삭제된 기능의 업로드용 페이지 등은 사이트맵에서 제외합니다.
 function getDiaries(): DiaryRecord[] {
   try {
     const filePath = path.join(process.cwd(), "public/data/diaries.json");
@@ -35,6 +35,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const now = new Date();
 
+  const blogEntries: MetadataRoute.Sitemap = getSortedPostsData().map((post) => ({
+    url: `${BASE_URL}/blog/${post.slug}`,
+    lastModified: post.date ? new Date(post.date) : now,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
   return [
     {
       url: BASE_URL,
@@ -42,6 +49,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 1.0,
     },
+    {
+      url: `${BASE_URL}/blog`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    ...blogEntries,
     {
       url: `${BASE_URL}/signboards`,
       lastModified: now,

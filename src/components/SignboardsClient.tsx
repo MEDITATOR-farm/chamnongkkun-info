@@ -276,6 +276,8 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                         src={currentImg}
                         alt={item.title}
                         className="max-h-[275px] sm:max-h-[420px] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-[1.01]"
+                        loading="lazy"
+                        decoding="async"
                       />
                     </div>
 
@@ -351,7 +353,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                             : "border-transparent opacity-55 hover:opacity-90"
                         }`}
                       >
-                        <img src={url} alt={`${item.title} 사진 ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img src={url} alt={`${item.title} 사진 ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                       </button>
                     ))}
                   </div>
@@ -460,6 +462,8 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
               src={lightbox.images[lightbox.index]}
               alt={lightbox.title}
               className="max-h-[78vh] max-w-full object-contain rounded-xl shadow-2xl"
+              loading="lazy"
+              decoding="async"
             />
 
             {lightbox.images.length > 1 && (

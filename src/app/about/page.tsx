@@ -65,6 +65,8 @@ export default function AboutPage() {
                 src="/images/farmer-character.png"
                 alt="게으른 농부 캐릭터"
                 className="w-64 md:w-80 drop-shadow-2xl"
+                loading="lazy"
+                decoding="async"
               />
             </div>
           </div>

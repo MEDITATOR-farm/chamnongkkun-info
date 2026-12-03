@@ -54,6 +54,8 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
             style={{ display: "block" }}
+            loading="lazy"
+            decoding="async"
           />
         )}
 
