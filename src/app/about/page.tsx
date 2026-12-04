@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "참농꾼 소개 | 거제도에서 사는 게으른 농부의 이야기",
   description:
     "자급자족을 꿈꾸며 거제도에서 땅을 일구는 참농꾼의 소개입니다. 매일의 농부일기와 직접 발로 뛴 거제 맛집·명소 이야기를 정직하게 기록합니다.",
+  alternates: {
+    canonical: "/about",
+  },
   openGraph: {
     title: "참농꾼 소개 | 거제도에서 사는 게으른 농부의 이야기",
     description:
@@ -83,7 +86,7 @@ export default function AboutPage() {
             {
               icon: "📍",
               title: "직접 발굴한 정보",
-              desc: "광고 없이, 직접 가보고 먹어보고 경험한 거제의 맛집과 명소만을 소개합니다."
+              desc: "거제의 맛집과 명소는 직접 가보고 먹어본 뒤 소개합니다. 공고·행사·날씨 같은 소식은 출처를 밝혀 정리하고, 일부 글에는 제휴 링크가 포함될 수 있습니다."
             },
             {
               icon: "⏳",
@@ -110,7 +113,7 @@ export default function AboutPage() {
             <ul className="space-y-10">
               {[
                 "매일 직접 기록하는 정직한 농부의 일상을 공유합니다.",
-                "직접 경험하지 않은 정보는 절대 소개하지 않습니다.",
+                "직접 겪은 이야기와 공공기관·지자체 자료를 바탕으로 정리한 소식을 구분해, 출처를 함께 밝힙니다.",
                 "방문하는 모든 분들이 거제를 더 깊이 사랑할 수 있도록 안내합니다."
               ].map((text, i) => (
                 <li key={i} className="flex gap-6 items-start">

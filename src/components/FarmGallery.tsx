@@ -61,11 +61,13 @@ export default function FarmGallery({
         {monthKeys.map((monthKey) => (
           <div key={monthKey} className="relative">
 
-            {/* 월별 배지 */}
-            <div className="sticky top-24 z-20 mb-8 md:mb-12 flex justify-center">
+            {/* 월별 배지 — 스크롤해도 따라오지 않게 두어 아래 일기 날짜를 가리지 않습니다. */}
+            <div className="mb-8 md:mb-12 flex items-center justify-center gap-4">
+              <span className="hidden md:block h-px flex-1 max-w-[160px] bg-gradient-to-r from-transparent to-primary/20" />
               <div className="bg-primary text-white px-5 py-2 rounded-full font-serif font-bold shadow-xl shadow-primary/20 flex items-center gap-2 text-sm">
                 🗓️ {monthKey}
               </div>
+              <span className="hidden md:block h-px flex-1 max-w-[160px] bg-gradient-to-l from-transparent to-primary/20" />
             </div>
 
             <div className="space-y-12 md:space-y-20">

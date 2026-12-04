@@ -11,6 +11,9 @@ import KakaoShareButton from "@/components/KakaoShareButton";
 export const metadata: Metadata = {
   title: "현판과 글씨 이야기 | 참농꾼",
   description: "길 위에서 만난 옛 현판, 주련, 서예 글씨를 사진과 쉬운 설명으로 기록한 공간입니다.",
+  alternates: {
+    canonical: "/signboards",
+  },
   openGraph: {
     title: "현판과 글씨 이야기 | 참농꾼",
     description: "길 위에서 만난 옛 현판, 주련, 서예 글씨를 사진과 쉬운 설명으로 기록한 공간입니다.",

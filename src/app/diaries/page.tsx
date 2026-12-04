@@ -41,7 +41,7 @@ export default function DiariesPage() {
         <Link href="/" style={backLinkStyle}>← 홈으로</Link>
         <h1 style={titleStyle}>🧑‍🌾 참농꾼의 농부 일기</h1>
         <p style={subtitleStyle}>흙과 땀으로 적어 내려간 농부님의 소중한 기록입니다.</p>
-        <Link href="/upload-diary" style={writeButtonStyle}>✍️ 새 일기 쓰기</Link>
+        <Link href="/admin#diary" style={writeButtonStyle}>✍️ 새 일기 쓰기</Link>
       </header>
 
       {loading ? (
@@ -74,7 +74,7 @@ export default function DiariesPage() {
           {diaries.length === 0 && (
             <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "100px 0" }}>
               <p style={{ fontSize: 20, color: "#aaa", marginBottom: 20 }}>아직 기록된 일기가 없습니다. 🌾</p>
-              <Link href="/upload-diary" style={{ color: "#4a7c59", fontWeight: "bold" }}>첫 일기 쓰러 가기</Link>
+              <Link href="/admin#diary" style={{ color: "#4a7c59", fontWeight: "bold" }}>첫 일기 쓰러 가기</Link>
             </div>
           )}
         </div>

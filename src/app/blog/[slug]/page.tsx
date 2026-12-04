@@ -8,6 +8,9 @@ import AdBanner from '@/components/AdBanner';
 import CoupangBanner from '@/components/CoupangBanner';
 import RecentViewTracker from '@/components/RecentViewTracker';
 import ShareButton from '@/components/ShareButton';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
+import ScrollToTop from '@/components/ScrollToTop';
 
 const BASE_URL = 'https://www.chamnongkkun.com';
 
@@ -113,7 +116,9 @@ export default async function PostPage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
-      <article className="max-w-3xl mx-auto px-4 py-12">
+      <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
+      <SiteHeader />
+      <article className="max-w-3xl mx-auto px-4 pt-24 sm:pt-32 pb-12">
         <div className="flex items-center gap-4 mb-8 text-sm text-neutral-500">
           <Link href="/" className="inline-flex items-center hover:text-cyan-600 transition-colors">
             <span className="mr-1">🏠</span> 홈으로
@@ -184,12 +189,16 @@ export default async function PostPage({ params }: Props) {
             <p className="flex items-start gap-2">
               <span className="text-lg">🤖</span>
               <span>
-                이 글은 공공데이터포털(<a href="https://data.go.kr" target="_blank" rel="noopener noreferrer" className="underline font-bold">data.go.kr</a>)의 정보를 바탕으로 AI가 작성하였습니다. 정확한 내용은 원문 링크를 통해 확인해 주세요.
+                이 글은 {postData.source_name || '공공기관·지자체 공개 자료'}를 바탕으로 AI의 도움을 받아 정리하였습니다. 일정·금액·날씨는 바뀔 수 있으니 정확한 내용은 위 원문 링크에서 확인해 주세요.
               </span>
             </p>
           </div>
         </footer>
       </article>
+
+      <SiteFooter />
+      <ScrollToTop />
+      </div>
 
       <RecentViewTracker 
         item={{

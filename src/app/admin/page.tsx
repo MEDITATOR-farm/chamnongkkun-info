@@ -14,6 +14,15 @@ const GITHUB_OWNER = 'MEDITATOR-farm';
 const GITHUB_REPO = 'chamnongkkun-info';
 const GITHUB_BRANCH = 'main';
 
+// 오늘 날짜(한국 기준)를 yyyy-mm-dd로 돌려줍니다. 일기 기본 날짜로 씁니다.
+const todayKst = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+
 const AdminPage: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
@@ -128,7 +137,7 @@ const AdminPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [editItem, setEditItem] = useState<any>(null);
   const [editType, setEditType] = useState<'poems'|'diaries'|'photos'|'signboards'|null>(null);
-  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판'});
+  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판',date:''});
   const [editImage, setEditImage] = useState<File|null>(null);
   const [editExistingImages, setEditExistingImages] = useState<string[]>([]);
   const [editNewImages, setEditNewImages] = useState<FileList | null>(null);
@@ -322,7 +331,8 @@ const AdminPage: React.FC = () => {
       author: item.author || '',
       location: item.location || '',
       meaning: item.meaning || '',
-      category: item.category || '현판'
+      category: item.category || '현판',
+      date: item.date || ''
     });
     
     let existing: string[] = [];
@@ -415,6 +425,7 @@ const AdminPage: React.FC = () => {
           content: editForm.content,
           author: editForm.author,
           location: editForm.location,
+          date: editForm.date,
           finalImages,
         }),
       });
@@ -516,7 +527,8 @@ const AdminPage: React.FC = () => {
   ];
 
   // --- 농부일기 올리기 관련 상태 ---
-  const [diaryForm, setDiaryForm] = useState({ title: "", content: "" });
+  // date: 일기를 쓴 날. 비워 두면 오늘 날짜로 저장됩니다.
+  const [diaryForm, setDiaryForm] = useState({ title: "", content: "", date: todayKst() });
   const [diaryImages, setDiaryImages] = useState<FileList | null>(null);
   const [diaryVideo, setDiaryVideo] = useState<File | null>(null);
   const [diaryPreviewImages, setDiaryPreviewImages] = useState<string[]>([]);
@@ -810,6 +822,7 @@ const AdminPage: React.FC = () => {
         body: JSON.stringify({
           title: diaryForm.title.trim(),
           content: diaryForm.content,
+          date: diaryForm.date || todayKst(),
           image: imagePath,
           images: uploadedImagePaths,
           video: videoUrl,
@@ -819,7 +832,7 @@ const AdminPage: React.FC = () => {
       if (!res.ok) throw new Error(data.error || '일기 등록에 실패했습니다.');
       if (Array.isArray(data.items)) setDiaryList(data.items);
       alert("✅ 농부일기가 등록되었습니다! 사이트에 바로 반영됩니다.");
-      setDiaryForm({ title: "", content: "" });
+      setDiaryForm({ title: "", content: "", date: todayKst() });
       setDiaryImages(null);
       setDiaryVideo(null);
       if (diaryImageInputRef.current) diaryImageInputRef.current.value = "";
@@ -1395,6 +1408,17 @@ const AdminPage: React.FC = () => {
 
               <form onSubmit={handleDiarySubmit} className="space-y-8">
                 <div>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">📅 일기 날짜 (기본값: 오늘)</label>
+                  <input
+                    type="date"
+                    value={diaryForm.date}
+                    onChange={e => setDiaryForm({ ...diaryForm, date: e.target.value })}
+                    className="w-full border-2 border-gray-50 rounded-[20px] px-6 py-4 bg-gray-50 focus:border-green-600 focus:bg-white outline-none font-bold transition-all"
+                  />
+                  <p className="text-[10px] text-gray-400 mt-2">농사일 날짜와 등록일이 다를 때 여기서 바꿔 주세요. 비워 두면 오늘 날짜로 저장됩니다.</p>
+                </div>
+
+                <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">글 제목</label>
                   <input type="text" value={diaryForm.title} onChange={e => setDiaryForm({...diaryForm, title: e.target.value})} placeholder="예: 감자 수확하는 날" className="w-full border-2 border-gray-50 rounded-[20px] px-6 py-4 bg-gray-50 focus:border-green-600 focus:bg-white outline-none font-bold transition-all" />
                 </div>
@@ -1432,7 +1456,11 @@ const AdminPage: React.FC = () => {
                 className="bg-white p-8 md:p-10 rounded-[32px] shadow-2xl border border-[#f0eee0] relative font-serif"
                 style={{ fontFamily: "'Noto Serif KR', serif" }}
               >
-                <div className="text-[14px] text-[#8b4513] opacity-60 mb-3">{new Date().toLocaleDateString('ko-KR')}</div>
+                <div className="text-[14px] text-[#8b4513] opacity-60 mb-3">
+                  {diaryForm.date
+                    ? new Date(diaryForm.date + "T00:00:00+09:00").toLocaleDateString('ko-KR')
+                    : new Date().toLocaleDateString('ko-KR')}
+                </div>
                 <h3 className="text-2xl font-bold text-[#3d3228] mb-6">{diaryForm.title || "제목을 입력해 주세요"}</h3>
 
                 {diaryPreviewImages.length > 0 && (
@@ -2154,6 +2182,13 @@ const AdminPage: React.FC = () => {
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '현판 글씨 / 제목' : '제목'}</label>
                 <input type="text" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="제목을 입력하세요 (선택사항)" />
               </div>
+              {editType === 'diaries' && (
+                <div>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">📅 일기 날짜</label>
+                  <input type="date" value={editForm.date} onChange={e=>setEditForm({...editForm,date:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" />
+                  <p className="text-[10px] text-gray-400 mt-2">비워 두면 기존 날짜가 그대로 유지됩니다.</p>
+                </div>
+              )}
               {editType === 'signboards' && (
                 <>
                   <div>

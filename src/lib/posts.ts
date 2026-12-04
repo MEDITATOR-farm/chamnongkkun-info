@@ -13,6 +13,7 @@ export interface PostData {
   tags: string[];
   content: string;
   source_link?: string;
+  source_name?: string;
   thumbnail?: string;
 }
 
@@ -46,6 +47,7 @@ export function getSortedPostsData(): PostData[] {
         tags: data.tags || [],
         content,
         source_link: data.source_link || '',
+        source_name: data.source_name || '',
         thumbnail: data.thumbnail || '',
       };
     });
@@ -77,6 +79,7 @@ export function getPostData(slug: string): PostData | null {
     tags: data.tags || [],
     content,
     source_link: data.source_link || '',
+    source_name: data.source_name || '',
     thumbnail: data.thumbnail || '',
   };
 }

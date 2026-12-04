@@ -24,9 +24,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   title: "참농꾼 | 자급자족을 꿈꾸는 게으른 농부의 삶의 이야기",
   description: "거제도 참농꾼의 정직한 농부일기와 직접 발로 뛴 거제 맛집·명소 가이드를 만나보세요.",
-  alternates: {
-    canonical: "/",
-  },
+  // canonical은 페이지마다 따로 지정합니다. (루트에 두면 모든 하위 페이지가 홈을 가리키게 됨)
   openGraph: {
     title: "참농꾼 | 자급자족을 꿈꾸는 게으른 농부의 삶의 이야기",
     description: "거제도 참농꾼의 정직한 농부일기와 직접 발로 뛴 거제 맛집·명소 가이드를 만나보세요.",

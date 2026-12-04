@@ -67,52 +67,12 @@ export default function PoemsPage() {
     return () => window.removeEventListener("keydown", handleKey);
   }, [selectedIndex, goPrev, goNext]);
 
-  // 삭제 처리 함수
-  const handleDelete = async (id: number, title: string) => {
-    // 로컬 환경 체크 (정적 사이트 배포 시 API가 작동하지 않으므로)
-    if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-      alert("⚠️ 삭제 기능은 사용자님의 컴퓨터(localhost:3000)에서만 작동합니다.\n\n내 컴퓨터에서 삭제를 완료한 후 'git push'를 해서 사이트에 반영해 주세요.");
-      return;
-    }
-
-    const password = prompt(`'${title}' 시를 삭제하시겠습니까?\n발급받은 관리자 비밀번호를 입력해 주세요.`);
-    
-    if (!password) return;
-
-    try {
-      const res = await fetch("/api/delete-poem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, password })
-      });
-
-      // 응답이 JSON이 아닐 경우(예: Static Export 404 페이지) 처리
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        throw new Error("서버 응답이 올바르지 않습니다. (localhost에서 실행 중인지 확인해 주세요)");
-      }
-
-      const data = await res.json();
-
-      if (res.ok) {
-        alert("성공적으로 삭제되었습니다.");
-        // UI에서 즉시 제거
-        setPoems(prev => prev.filter(p => p.id !== id));
-        setSelectedIndex(null);
-      } else {
-        alert("실패: " + (data.error || "알 수 없는 오류"));
-      }
-    } catch (err: any) {
-      alert("오류 발생: " + err.message);
-    }
-  };
-
   return (
     <main style={containerStyle}>
       <header style={headerStyle}>
         <Link href="/" style={backLinkStyle}>← 홈으로 돌아가기</Link>
         <h1 style={titleStyle}>지난 시 모음</h1>
-        <p style={subtitleStyle}>지금까지 우리 동네 소식통에 올라온 소중한 시들입니다.</p>
+        <p style={subtitleStyle}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
         {/* 로컬 환경에서만 보이는 시 쓰기 버튼 */}
         {isLocal && (
@@ -157,32 +117,6 @@ export default function PoemsPage() {
                 position: "relative",
                 border: `1px solid ${bg === "#fdf6ee" ? "#e8d5b7" : "transparent"}`,
               }} onClick={() => setSelectedIndex(index)}>
-                {/* 삭제 버튼 */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(poem.id, poem.title);
-                  }}
-                  style={{
-                    position: "absolute",
-                    top: 15, right: 15,
-                    background: "rgba(0,0,0,0.07)",
-                    border: "none",
-                    borderRadius: "50%",
-                    width: 30, height: 30,
-                    cursor: "pointer",
-                    fontSize: 14,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    opacity: 0.6,
-                    transition: "0.2s"
-                  }}
-                  onMouseOver={(e) => (e.currentTarget.style.opacity = "1")}
-                  onMouseOut={(e) => (e.currentTarget.style.opacity = "0.6")}
-                  title="삭제하기"
-                >
-                  ✕
-                </button>
-
                 <div style={{ fontSize: 11, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
                   {poem.mood || "오늘의 시집"}
                 </div>

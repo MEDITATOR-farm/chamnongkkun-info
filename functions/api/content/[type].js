@@ -210,6 +210,11 @@ export async function onRequestPut({ request, env, params }) {
       editHistory: history,
     };
 
+    // 일기는 작성 날짜(date)도 함께 고칠 수 있습니다. 빈 값이면 기존 날짜를 유지합니다.
+    if (type === 'diaries' && typeof body.date === 'string' && body.date.trim()) {
+      next.date = body.date.trim();
+    }
+
     if (finalImages) {
       const primary = finalImages[0] || '';
       if (type === 'poems') {

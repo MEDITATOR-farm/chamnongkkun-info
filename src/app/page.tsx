@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { NavLinks, GlassCard, SectionHeader } from "@/components/GlassCard";
 import fs from "fs";
 import path from "path";
@@ -16,6 +17,13 @@ function readJson(filePath: string, fallback: any = []) {
   if (!fs.existsSync(filePath)) return fallback;
   try { return JSON.parse(fs.readFileSync(filePath, "utf-8")); } catch { return fallback; }
 }
+
+// 홈은 사이트의 대표 페이지이므로 canonical을 자기 주소로 둡니다.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 
 export default function Home() {
