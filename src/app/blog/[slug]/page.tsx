@@ -189,7 +189,7 @@ export default async function PostPage({ params }: Props) {
             <p className="flex items-start gap-2">
               <span className="text-lg">🤖</span>
               <span>
-                이 글은 {postData.source_name || '공공기관·지자체 공개 자료'}를 바탕으로 AI의 도움을 받아 정리하였습니다. 일정·금액·날씨는 바뀔 수 있으니 정확한 내용은 위 원문 링크에서 확인해 주세요.
+                이 글은 AI의 도움을 받아 정리했습니다. 참고한 자료: <strong>{postData.source_name || '공공기관·지자체 공개 자료'}</strong>. 일정·금액·날씨는 바뀔 수 있으니 정확한 내용은 위 원문 링크에서 확인해 주세요.
               </span>
             </p>
           </div>
