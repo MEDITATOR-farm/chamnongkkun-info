@@ -19,24 +19,24 @@
     "id": 3,
     "name": "S&P 500",
     "symbol": "^GSPC",
-    "value": "7,405.98",
-    "change": "0.06%",
-    "isUp": true
+    "value": "7,317.85",
+    "change": "1.19%",
+    "isUp": false
   },
   {
     "id": 4,
     "name": "NASDAQ",
     "symbol": "^IXIC",
-    "value": "24,773.02",
-    "change": "0.34%",
-    "isUp": true
+    "value": "24,235",
+    "change": "2.17%",
+    "isUp": false
   },
   {
     "id": 5,
     "name": "원/달러 환율",
     "symbol": "KRW=X",
-    "value": "1,325.05",
-    "change": "7.53원",
+    "value": "1,318.14",
+    "change": "0.62원",
     "isUp": true
   }
 ]
