@@ -261,7 +261,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
               >
                 {/* 1. 현판 사진 영역 (가로로 긴 글씨가 잘리지 않도록 원본 비율 유지) */}
                 {currentImg && (
-                  <div className="bg-[#f6f1e7] relative group">
+                  <div className="bg-[#f6f1e7] sm:bg-transparent relative group">
                     <div
                       onClick={() =>
                         setLightbox({
@@ -271,13 +271,13 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                           meaning: item.meaning,
                         })
                       }
-                      className="w-full min-h-[170px] sm:min-h-[240px] max-h-[56vh] sm:max-h-[520px] flex items-center justify-center p-3 sm:p-5 cursor-zoom-in overflow-hidden"
+                      className="w-full min-h-[170px] sm:min-h-[240px] max-h-[56vh] sm:max-h-[440px] flex items-center justify-center p-3 sm:p-4 cursor-zoom-in overflow-hidden"
                       title="클릭하면 사진을 크게 볼 수 있습니다"
                     >
                       <img
                         src={currentImg}
                         alt={item.title}
-                        className="max-h-[50vh] sm:max-h-[480px] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-[1.01]"
+                        className="max-h-[50vh] sm:max-h-[400px] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-[1.01]"
                         loading="lazy"
                         decoding="async"
                       />

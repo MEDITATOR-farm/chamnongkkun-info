@@ -144,7 +144,7 @@ export default function EventsPage() {
                   className="glass-nature group rounded-[28px] overflow-hidden border border-primary/10 flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-300"
                 >
                   {/* 포스터 이미지 영역 — 세로 포스터가 좌우 빈 판에 갇히지 않게 이미지 높이에 맞춥니다. */}
-                  <div className="relative bg-[#f3f0e8] flex items-center justify-center overflow-hidden px-3 py-4">
+                  <div className="relative bg-[#f3f0e8] flex items-center justify-center overflow-hidden px-3 py-4 sm:h-[400px]">
                     {event.image ? (
                       <img
                         src={event.image}
@@ -152,7 +152,7 @@ export default function EventsPage() {
                         loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="block w-auto max-w-full max-h-[340px] sm:max-h-[420px] object-contain rounded-lg shadow-md transition-transform duration-500 group-hover:scale-[1.02]"
+                        className="block w-auto max-w-full max-h-[340px] sm:max-h-[368px] object-contain rounded-lg shadow-md transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     ) : (
                       <div className="flex h-28 w-full items-center justify-center">
