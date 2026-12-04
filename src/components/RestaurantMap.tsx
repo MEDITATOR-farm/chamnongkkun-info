@@ -42,21 +42,38 @@ function MapMarkers({ restaurants, L, farmLocation, selectedId }: { restaurants:
   const handleLinkClick = () => map.closePopup();
 
   useEffect(() => {
-    if (selectedId !== undefined) {
-      const selected = restaurants.find(r => r.rank === selectedId);
-      if (selected && selected.lat && selected.lng) {
-        map.setView([selected.lat, selected.lng], 15, { animate: true });
-        // 지연 실행하여 마커가 렌더링된 후 팝업을 엽니다.
-        setTimeout(() => {
-          map.eachLayer((layer: any) => {
-            if (layer instanceof L.Marker && layer.getLatLng().lat === selected.lat && layer.getLatLng().lng === selected.lng) {
-              layer.openPopup();
-            }
-          });
-        }, 100);
-      }
+    if (selectedId === undefined) return;
+
+    // 🏠 모바일 버튼: 농장 위치로 이동하고 농장 말풍선을 엽니다.
+    if (selectedId === -1) {
+      map.setView(farmLocation, 15, { animate: true });
+      setTimeout(() => {
+        map.eachLayer((layer: any) => {
+          if (
+            layer instanceof L.Marker &&
+            layer.getLatLng().lat === farmLocation[0] &&
+            layer.getLatLng().lng === farmLocation[1]
+          ) {
+            layer.openPopup();
+          }
+        });
+      }, 100);
+      return;
     }
-  }, [selectedId, map, restaurants, L]);
+
+    const selected = restaurants.find(r => r.rank === selectedId);
+    if (selected && selected.lat && selected.lng) {
+      map.setView([selected.lat, selected.lng], 15, { animate: true });
+      // 지연 실행하여 마커가 렌더링된 후 팝업을 엽니다.
+      setTimeout(() => {
+        map.eachLayer((layer: any) => {
+          if (layer instanceof L.Marker && layer.getLatLng().lat === selected.lat && layer.getLatLng().lng === selected.lng) {
+            layer.openPopup();
+          }
+        });
+      }, 100);
+    }
+  }, [selectedId, map, restaurants, L, farmLocation]);
 
   return (
     <>
@@ -164,7 +181,7 @@ export default function RestaurantMap() {
     : restaurants.filter(r => r.menu && getCategory(r.menu) === activeCategory);
 
   return (
-    <div className="flex flex-col md:block relative w-full h-[700px] md:h-[600px] lg:h-[800px] rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-2xl border-4 md:border-8 border-white bg-slate-50">
+    <div className="flex flex-col md:block relative w-full h-[700px] md:h-[600px] lg:h-[800px] rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-2xl border-4 md:border-8 border-white bg-slate-50 mt-8 mb-8">
       
       {/* 1. 카테고리 필터 (상단 고정) */}
       <div className="z-20 bg-white/95 backdrop-blur border-b border-slate-100 flex-shrink-0">
@@ -200,7 +217,9 @@ export default function RestaurantMap() {
           
           {/* 농장 위치로 가기 버튼 (모바일용) */}
           <button 
-            onClick={() => setSelectedId(-1)} // 농장 위치는 임의로 -1 처리하거나 로직 추가
+            type="button"
+            aria-label="농장 위치로 이동"
+            onClick={() => setSelectedId(-1)} // 농장 위치로 이동 + 농장 말풍선 열기
             className="absolute bottom-4 right-4 z-10 bg-white p-3 rounded-full shadow-lg border border-slate-100 md:hidden"
           >
             🏠

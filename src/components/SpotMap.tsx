@@ -43,6 +43,17 @@ function MapMarkers({ spots, L, farmLocation, selectedId }: { spots: Spot[], L: 
     if (selectedId !== undefined) {
       if (selectedId === -1) {
         map.setView(farmLocation, 15, { animate: true });
+        setTimeout(() => {
+          map.eachLayer((layer: any) => {
+            if (
+              layer instanceof L.Marker &&
+              layer.getLatLng().lat === farmLocation[0] &&
+              layer.getLatLng().lng === farmLocation[1]
+            ) {
+              layer.openPopup();
+            }
+          });
+        }, 100);
       } else {
         const selected = spots.find(s => s.rank === selectedId);
         if (selected && selected.lat && selected.lng) {

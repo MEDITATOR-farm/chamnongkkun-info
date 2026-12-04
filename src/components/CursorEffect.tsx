@@ -8,6 +8,10 @@ export default function CursorEffect() {
   const ring = useRef({ x: -100, y: -100 });
 
   useEffect(() => {
+    // PC(마우스) 환경에서만 동작합니다. 스마트폰·태블릿 터치 환경에서는 아무 일도 하지 않아 배터리를 아낍니다.
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
     const dot = dotRef.current;
     const ringEl = ringRef.current;
     if (!dot || !ringEl) return;

@@ -38,6 +38,15 @@ export default function FarmGallery({
 
   if (!diaries || diaries.length === 0) return null;
 
+  // 배포 시점에 상세 페이지가 미리 만들어진 일기 번호들입니다.
+  // 그 밖의 번호(관리자에서 새로 올린 일기)는 공용 상세(/diaries/view?id=...)로 연결합니다.
+  const staticIds = new Set((initialDiaries || []).map((d: any) => String(d.id)));
+  const diaryHref = (diary: any) => {
+    if (!diary || !diary.id) return "/#diary";
+    const id = String(diary.id);
+    return staticIds.has(id) ? `/diaries/${id}` : `/diaries/view?id=${encodeURIComponent(id)}`;
+  };
+
   const limit = initialLimit && initialLimit > 0 ? initialLimit : diaries.length;
   const visibleDiaries = expanded ? diaries : diaries.slice(0, limit);
   const hiddenCount = diaries.length - visibleDiaries.length;
@@ -185,14 +194,14 @@ export default function FarmGallery({
                         <KakaoShareButton
                           title={`[참농꾼 일기] ${diary.title}`}
                           text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
-                          url={diary.id ? `/diaries/${diary.id}` : "/#diary"}
+                          url={diaryHref(diary)}
                           imageUrl={webImageUrl(images[0])}
                           label="카톡 공유"
                           compact
                         />
                         {diary.id && (
                           <Link
-                            href={`/diaries/${diary.id}`}
+                            href={diaryHref(diary)}
                             className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-primary/5 text-primary/70 hover:bg-primary/10 transition-all"
                           >
                             자세히 보기 →

@@ -34,7 +34,11 @@ export default function AboutPage() {
       {/* 네비게이션 (모바일 기본 최적화) */}
       <nav className="fixed top-0 inset-x-0 z-50 h-16 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/90 backdrop-blur-xl border-b border-primary/5">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-black">C</div>
+          <img
+            src="/logo.png"
+            alt="참농꾼 로고"
+            className="h-8 sm:h-10 w-auto object-contain"
+          />
           <span className="text-lg sm:text-xl font-serif font-black tracking-tighter">참농꾼</span>
         </Link>
         <div className="flex items-center gap-4">
