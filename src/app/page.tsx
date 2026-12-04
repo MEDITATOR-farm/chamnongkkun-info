@@ -185,7 +185,7 @@ export default function Home() {
       </main>
 
       {/* ── 푸터 ── */}
-      <footer className="bg-primary text-white/90 py-12 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left">
+      <footer className="bg-primary text-white/90 pt-12 pb-24 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
           
           <div className="max-w-sm mx-auto md:mx-0">
@@ -226,7 +226,7 @@ export default function Home() {
           
         </div>
         
-        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/20">
+        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/30">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
             <a href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</a>

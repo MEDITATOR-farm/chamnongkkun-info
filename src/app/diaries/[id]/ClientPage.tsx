@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { webImageUrl } from "@/lib/webImage";
 
 export default function ClientPage({
   id: idProp,
@@ -100,7 +101,7 @@ export default function ClientPage({
                   : (diary.image ? [diary.image] : [])
                 ).filter(Boolean).map((img: string, idx: number) => (
                   <div key={idx} style={{ flex: "0 0 100%", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <img src={img} alt={`${diary.title} - ${idx + 1}`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                    <img src={webImageUrl(img)} alt={`${diary.title} - ${idx + 1}`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} loading={idx === 0 ? "eager" : "lazy"} decoding="async" />
                   </div>
                 ))}
               </div>
@@ -145,7 +146,7 @@ export default function ClientPage({
             title={`[참농꾼 일기] ${diary.title}`}
             text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
             url={sharePath || `/diaries/${diary.id}`}
-            imageUrl={(diary.images && diary.images[0]) || diary.image}
+            imageUrl={webImageUrl((diary.images && diary.images[0]) || diary.image)}
             label="이 일기 카톡으로 공유하기"
             className="w-full sm:w-auto py-2.5 sm:py-1.5"
           />

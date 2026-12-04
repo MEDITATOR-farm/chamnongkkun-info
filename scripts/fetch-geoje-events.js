@@ -270,6 +270,22 @@ async function main() {
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
     .slice(0, MAX_EVENTS);
 
+  // 중복 ID가 생기면 두 행사가 같은 상세 링크를 가리키므로, 고유 ID를 보장한다.
+  const usedIds = new Set();
+  let nextFallbackId = Math.max(
+    1600000000000,
+    ...events.map((e) => Number(e.id) || 0)
+  );
+  for (const e of events) {
+    let idNum = Number(e.id);
+    if (!idNum || usedIds.has(idNum)) {
+      nextFallbackId += 1;
+      idNum = nextFallbackId;
+      e.id = idNum;
+    }
+    usedIds.add(idNum);
+  }
+
   db.events = events;
   if (!Array.isArray(db.benefits)) db.benefits = [];
   if (!Array.isArray(db.blogPosts)) db.blogPosts = [];

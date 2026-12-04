@@ -31,11 +31,11 @@ export default function ScrollToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-8 right-8 z-50 p-4 rounded-2xl bg-white/60 backdrop-blur-md border border-white/40 shadow-2xl hover:bg-cyan-500 hover:text-white hover:-translate-y-2 transition-all duration-300 group active:scale-95"
-      aria-label="Scroll to top"
+      className="fixed bottom-20 right-4 md:bottom-7 md:right-6 z-40 p-3 md:p-3.5 rounded-full bg-white/85 backdrop-blur-md border border-primary/15 text-primary shadow-xl hover:bg-primary hover:text-white hover:-translate-y-1 transition-all duration-300 group active:scale-95 cursor-pointer"
+      aria-label="맨 위로 이동"
     >
       <svg
-        className="w-6 h-6 transition-transform group-hover:scale-110"
+        className="w-5 h-5 transition-transform group-hover:scale-110"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"

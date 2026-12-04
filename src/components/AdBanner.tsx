@@ -15,6 +15,10 @@ export default function AdBanner() {
     if (!adsenseId || adsenseId === "나중에_입력" || adsenseId === "나중애_입력") return;
     if (adPushed.current) return;
 
+    const ins = insRef.current;
+    // 너비가 0인 상태(숨김)에서 호출하면 AdSense availableWidth=0 오류가 발생하므로 실제 너비가 있을 때만 요청
+    if (!ins || ins.offsetWidth === 0) return;
+
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
       adPushed.current = true;
@@ -26,8 +30,7 @@ export default function AdBanner() {
 
     // 1.5초 후 실제로 광고가 채워졌는지 확인
     const timer = setTimeout(() => {
-      const ins = insRef.current;
-      const status = ins?.getAttribute("data-ad-status");
+      const status = ins.getAttribute("data-ad-status");
       if (status === "filled") {
         setAdLoaded(true);
       }
@@ -43,10 +46,11 @@ export default function AdBanner() {
 
   return (
     <div
-      style={{
-        display: adLoaded ? "flex" : "none", // 광고 채워졌을 때만 보임
-      }}
-      className="my-16 justify-center w-full max-w-6xl mx-auto overflow-hidden min-h-[280px] bg-white rounded-3xl items-center relative shadow-sm border border-slate-50"
+      className={
+        adLoaded
+          ? "my-16 flex justify-center w-full max-w-6xl mx-auto overflow-hidden min-h-[280px] bg-white rounded-3xl items-center relative shadow-sm border border-slate-50"
+          : "w-full max-w-6xl mx-auto overflow-hidden h-0 opacity-0 pointer-events-none"
+      }
     >
       <ins
         ref={insRef}

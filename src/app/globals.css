@@ -71,34 +71,36 @@
   animation: float 6s ease-in-out infinite;
 }
 
-html,
-body {
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  min-height: 100vh;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-  line-height: 1.6;
-}
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-height: 1.6;
+  }
 
-h1, h2, h3, .font-serif {
-  font-family: var(--font-serif);
-}
+  h1, h2, h3, .font-serif {
+    font-family: var(--font-serif);
+  }
 
-a {
-  text-decoration: none !important;
-  color: inherit;
-  transition: all 0.3s ease;
-}
+  a {
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+  }
 
-body::selection {
-  background-color: var(--accent);
-  color: white;
+  body::selection {
+    background-color: var(--accent);
+    color: white;
+  }
 }
 
