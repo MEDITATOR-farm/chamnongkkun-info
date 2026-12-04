@@ -19,6 +19,7 @@ export function NavLinks() {
     { name: "오늘의시", href: "/#wisdom" },
     { name: "현판이야기", href: "/signboards" },
     { name: "블로그", href: "/blog" },
+    { name: "행사", href: "/events" },
     { name: "앱 놀이터", href: "/apps" },
     { name: "소개", href: "/about" },
   ];

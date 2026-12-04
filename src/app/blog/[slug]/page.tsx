@@ -145,7 +145,17 @@ export default async function PostPage({ params }: Props) {
         </header>
 
         <div className="prose prose-lg max-w-none prose-neutral mb-16">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              // 모바일 390px에서 표(시간·관람료·신청기한 등)가 잘리지 않도록 가로 스크롤 영역으로 감쌈
+              table: ({ node: _node, ...props }) => (
+                <div className="my-6 -mx-4 overflow-x-auto sm:mx-0">
+                  <table {...props} className="w-full" />
+                </div>
+              ),
+            }}
+          >
             {postData.content}
           </ReactMarkdown>
         </div>

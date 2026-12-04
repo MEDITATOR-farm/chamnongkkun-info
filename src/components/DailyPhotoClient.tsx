@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { webImageUrl } from "@/lib/webImage";
 
 export default function DailyPhotoClient({ photos: initialPhotos }: { photos: any[] }) {
   const [photos, setPhotos] = useState<any[]>(initialPhotos || []);
@@ -62,7 +63,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                 photo.imageUrls.map((url: string, imgIdx: number) => (
                   <div key={imgIdx} className="w-full h-full flex-shrink-0 snap-center relative">
                     <img 
-                      src={url} 
+                      src={webImageUrl(url)} 
                       alt={photo.title || "나의 일상"} 
                       className="w-full h-full object-cover"
                       loading="lazy"
@@ -78,7 +79,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
               ) : (
                 <div className="w-full h-full flex-shrink-0 snap-center">
                   <img 
-                    src={photo.imageUrl} 
+                    src={webImageUrl(photo.imageUrl)} 
                     alt={photo.title || "나의 일상"} 
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     loading="lazy"
@@ -112,7 +113,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                 title={`[참농꾼 나의 일상] ${photo.title || "거제도의 하루"}`}
                 text={photo.location ? `📍 ${photo.location} (${photo.date})` : photo.date}
                 url="/#daily-photo"
-                imageUrl={photo.imageUrl}
+                imageUrl={webImageUrl(photo.imageUrl)}
                 label="공유"
                 compact
               />

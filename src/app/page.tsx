@@ -153,7 +153,8 @@ export default function Home() {
             subtitle="DAILY WISDOM" 
             icon="✨" 
           />
-          <div className="max-w-3xl space-y-8 reveal-up reveal-delay-3">
+          {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다. */}
+          <div className="max-w-3xl mx-auto space-y-8 reveal-up reveal-delay-3">
             <div className="space-y-8">
               <GlassCard className="!p-0 overflow-hidden border border-primary/10">
                 <DailyPoemClient poems={poems} />
@@ -204,6 +205,7 @@ export default function Home() {
                 <li><a href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</a></li>
                 <li><a href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
                 <li><a href="/blog" className="hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
+                <li><a href="/events" className="hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
@@ -226,6 +228,11 @@ export default function Home() {
         
         <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/20">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
+          <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
+            <a href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</a>
+            <span className="text-white/20">·</span>
+            <a href="/terms" className="hover:text-secondary transition-colors">이용약관</a>
+          </div>
           <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
         </div>
       </footer>

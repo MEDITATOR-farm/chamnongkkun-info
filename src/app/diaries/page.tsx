@@ -2,6 +2,17 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { webImageUrl } from "@/lib/webImage";
+
+// 일기 목록은 날짜(date) 내림차순, 같은 날이면 등록 id 내림차순으로 보여 줍니다.
+function sortDiaries(list: any[]) {
+  return [...list].sort((a: any, b: any) => {
+    const ta = Date.parse(String(a.date || "")) || 0;
+    const tb = Date.parse(String(b.date || "")) || 0;
+    if (tb !== ta) return tb - ta;
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  });
+}
 
 export default function DiariesPage() {
   const [diaries, setDiaries] = useState<any[]>([]);
@@ -14,7 +25,7 @@ export default function DiariesPage() {
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.items)) {
-            setDiaries(data.items);
+            setDiaries(sortDiaries(data.items));
             setLoading(false);
             return;
           }
@@ -25,7 +36,7 @@ export default function DiariesPage() {
       try {
         const res = await fetch("/data/diaries.json?t=" + Date.now());
         const data = await res.json();
-        setDiaries(Array.isArray(data) ? data : []);
+        setDiaries(Array.isArray(data) ? sortDiaries(data) : []);
       } catch (err) {
         console.error("일기 로드 실패:", err);
       } finally {
@@ -56,7 +67,7 @@ export default function DiariesPage() {
               {/* 이미지 출력 */}
               {diary.image && (
                 <div style={mediaContainer}>
-                  <img src={diary.image} alt={diary.title} style={mediaImage} />
+                  <img src={webImageUrl(diary.image)} alt={diary.title} style={mediaImage} />
                 </div>
               )}
 

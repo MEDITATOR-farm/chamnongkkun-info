@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/#map",  icon: "🗺️", label: "거제지도" },
   { href: "/#diary", icon: "🌾", label: "농부일기" },
   { href: "/blog",  icon: "📰", label: "거제소식" },
+  { href: "/events", icon: "🎪", label: "행사" },
   { href: "/signboards", icon: "🖌️", label: "현판" },
   { href: "/apps",  icon: "🧩", label: "놀이터" },
   { href: "/#daily-photo", icon: "📸", label: "나의일상" },
@@ -30,7 +31,7 @@ export default function MobileNav() {
             className="flex flex-col items-center justify-center gap-1 flex-1 min-w-0 py-1 px-0.5 transition-all active:scale-90"
           >
             <span className={`text-lg leading-none transition-all ${isActive ? 'scale-110 drop-shadow-md' : 'opacity-45 grayscale'}`}>{icon}</span>
-            <span className={`text-[9.5px] leading-tight font-black tracking-tight whitespace-nowrap truncate max-w-full transition-colors ${isActive ? 'text-primary' : 'text-foreground/40'}`}>
+            <span className={`text-[9px] leading-tight font-black tracking-tight whitespace-nowrap truncate max-w-full transition-colors ${isActive ? 'text-primary' : 'text-foreground/40'}`}>
               {label}
             </span>
           </Link>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { webImageUrl } from "@/lib/webImage";
 
 export default function FarmGallery({
   diaries: initialDiaries,
@@ -153,7 +154,7 @@ export default function FarmGallery({
                             {visibleImages.map((img, idx) => (
                               <div key={idx} className="w-full flex-shrink-0 snap-center relative">
                                 <img
-                                  src={img}
+                                  src={webImageUrl(img)}
                                   alt={`${diary.title} ${idx + 1}`}
                                   className="w-full object-cover"
                                   loading="lazy"
@@ -185,7 +186,7 @@ export default function FarmGallery({
                           title={`[참농꾼 일기] ${diary.title}`}
                           text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
                           url={diary.id ? `/diaries/${diary.id}` : "/#diary"}
-                          imageUrl={images[0]}
+                          imageUrl={webImageUrl(images[0])}
                           label="카톡 공유"
                           compact
                         />

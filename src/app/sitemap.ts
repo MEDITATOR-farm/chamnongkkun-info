@@ -12,8 +12,9 @@ type DiaryRecord = {
   date?: string;
 };
 
-// 실제로 운영 중인 공개 페이지: 홈, 소개, 현판 이야기, 앱 놀이터, 거제 소식(/blog), 그리고 아이기 상세.
-// 지난 행사(/events), 삭제된 기능의 업로드용 페이지 등은 사이트맵에서 제외합니다.
+// 실제로 운영 중인 공개 페이지: 홈, 소개, 현판 이야기, 앱 놀이터, 거제 소식(/blog), 거제 행사(/events),
+// 일기 상세, 그리고 개인정보처리방침·이용약관.
+// 삭제된 기능의 업로드용 페이지 등은 사이트맵에서 제외합니다.
 function getDiaries(): DiaryRecord[] {
   try {
     const filePath = path.join(process.cwd(), "public/data/diaries.json");
@@ -69,6 +70,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...blogEntries,
     {
+      url: `${BASE_URL}/events`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.7,
+    },
+    {
       url: `${BASE_URL}/signboards`,
       lastModified: now,
       changeFrequency: "weekly",
@@ -85,6 +92,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.5,
+    },
+    {
+      url: `${BASE_URL}/privacy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE_URL}/terms`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3,
     },
     ...diaryEntries,
   ];

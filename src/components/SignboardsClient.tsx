@@ -173,10 +173,12 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
     <div className="space-y-6 sm:space-y-8">
       {/* ── 분류 필터 & 검색 바 (모바일 기본 최적화) ── */}
       <div className="glass-nature rounded-[22px] sm:rounded-[28px] p-3.5 sm:p-5 border border-primary/10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex overflow-x-auto scrollbar-hide gap-1.5 sm:gap-2 pb-0.5 -mx-0.5 px-0.5">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {CATEGORIES.map((cat) => {
             const count = categoryCounts[cat] || 0;
             const isActive = selectedCategory === cat;
+            // 글이 없는 분류는 칩을 내보이지 않아 모바일에서 줄바꿈만 되고 공간을 비우지 않게 합니다.
+            if (cat !== "전체" && count === 0) return null;
             return (
               <button
                 key={cat}

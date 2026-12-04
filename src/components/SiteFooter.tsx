@@ -22,6 +22,7 @@ export default function SiteFooter() {
               <li><Link href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</Link></li>
               <li><Link href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
               <li><Link href="/blog" className="hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
+              <li><Link href="/events" className="hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
             </ul>
           </div>
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
@@ -43,6 +44,11 @@ export default function SiteFooter() {
 
       <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/20">
         <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
+        <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
+          <Link href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</Link>
+          <span className="text-white/20">·</span>
+          <Link href="/terms" className="hover:text-secondary transition-colors">이용약관</Link>
+        </div>
         <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
       </div>
     </footer>
