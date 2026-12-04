@@ -104,6 +104,17 @@ ${recentItems}`;
     const fileContent = await fs.readFile(DATA_FILE_PATH, 'utf-8');
     const db = JSON.parse(fileContent);
 
+    // 손으로 정정한 일정(송년불꽃축제 12.25.)은 다른 소식이 밀어내지 못하게 한다.
+    const pinned = db.events.find((e) => e.pinned);
+    if (pinned) {
+      const haystack = [newEvent.name, newEvent.summary, newEvent.detailContent].filter(Boolean).join(' ');
+      const keywords = ['송년불꽃축제', ...(Array.isArray(pinned.aliases) ? pinned.aliases : [])];
+      if (keywords.some((k) => k && haystack.includes(k))) {
+        console.log(`손으로 정정한 일정(${pinned.startDate})이 있어 등록하지 않습니다: ${newEvent.name}`);
+        return;
+      }
+    }
+
     // 중복 확인 (이름과 날짜 기준)
     const isDuplicate = db.events.some(e => e.name === newEvent.name);
     if (isDuplicate) {

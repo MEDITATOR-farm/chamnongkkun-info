@@ -183,13 +183,16 @@ function findLikelySameEvent(item, entries) {
 // pinned 행사(손으로 정정한 일정)와 같은 이름/별칭을 언급하는 소식은 날짜가 달라도 건너뛴다.
 function findPinnedConflict(item, entries) {
   const haystack = [item.name, item.rssTitle, item.rssDescription].filter(Boolean).join(' ');
+  const haystackKey = normalizeName(haystack);
   const itemYear = toDash(item.startDate).slice(0, 4);
   for (const event of entries) {
     if (!event.pinned) continue;
     const eventYear = toDash(event.startDate).slice(0, 4);
     if (itemYear && eventYear && itemYear !== eventYear) continue;
     const keywords = [...PINNED_NAME_KEYWORDS, ...(Array.isArray(event.aliases) ? event.aliases : [])];
-    if (keywords.some((k) => k && haystack.includes(k))) return event;
+    if (keywords.some((k) => k && (haystack.includes(k) || haystackKey.includes(normalizeName(k))))) {
+      return event;
+    }
   }
   return null;
 }
