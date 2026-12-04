@@ -53,6 +53,14 @@ function isExpired(endDate, today) {
   return e < today;
 }
 
+// 기간 표기: 시작일과 종료일이 같으면 하루만 적는다. ("2026-12-05~2026-12-05" 방지)
+function periodLabel(startDate, endDate) {
+  const start = toDash(startDate);
+  const end = toDash(endDate) || start;
+  if (!start) return '';
+  return start === end ? start : `${start}~${end}`;
+}
+
 function normalizeName(name) {
   return String(name || '')
     .replace(/<[^>]*>/g, '')
@@ -144,7 +152,7 @@ async function fetchTourFestivals(today) {
         endDate,
         location: place,
         target: '거제 시민·관광객',
-        summary: `${startDate}~${endDate} ${place}에서 열리는 축제입니다.`,
+        summary: `${periodLabel(startDate, endDate)} ${place}에서 열리는 축제입니다.`,
         link: it.contentid
           ? `https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=${it.contentid}`
           : 'https://korean.visitkorea.or.kr/',
@@ -212,7 +220,7 @@ async function fetchGeojeArtsPerformances(today) {
       endDate,
       location: place || '거제문화예술회관',
       target: '거제 시민·관광객',
-      summary: `${startDate}~${endDate} ${place}${fee ? ` (관람료: ${fee})` : ''} 공연입니다.`,
+      summary: `${periodLabel(startDate, endDate)} ${place}${fee ? ` (관람료: ${fee})` : ''} 공연입니다.`,
       link: groupId ? `https://www.geojeart.or.kr/program/program_view.asp?group_id=${groupId}` : GEOJE_ARTS_URL,
       image: image || undefined,
       source: '거제시문화예술재단',
@@ -242,7 +250,9 @@ async function main() {
   const merged = new Map();
   for (const e of alive) {
     if (!e || !e.name) continue;
-    merged.set(normalizeName(e.name), e);
+    // 기존에 쌓인 요약문의 같은 날짜 중복 표기도 함께 정리합니다.
+    const summary = String(e.summary || '').replace(/(\d{4}-\d{2}-\d{2})~\1/g, '$1');
+    merged.set(normalizeName(e.name), { ...e, summary });
   }
 
   const sources = [
@@ -295,7 +305,7 @@ async function main() {
     `행사 데이터 갱신 완료: 기존 유효 ${alive.length}건, 종료분 제거 ${removed}건, 신규 ${added}건 → 최종 ${events.length}건`
   );
   for (const e of events.slice(0, 6)) {
-    console.log(` - ${e.startDate}~${e.endDate} ${e.name} [${e.source || '기존'}]`);
+    console.log(` - ${periodLabel(e.startDate, e.endDate)} ${e.name} [${e.source || '기존'}]`);
   }
 }
 

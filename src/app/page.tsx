@@ -148,14 +148,15 @@ export default function Home() {
 
         {/* ③ 오늘의 인사이트 (Wisdom & Poem) */}
         <section id="wisdom" className="pt-20">
-          <SectionHeader 
-            title="오늘의 인사이트" 
-            subtitle="DAILY WISDOM" 
-            icon="✨" 
-          />
-          {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다. */}
-          <div className="max-w-3xl mx-auto space-y-8 reveal-up reveal-delay-3">
-            <div className="space-y-8">
+          {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다.
+              제목도 같은 가운데 축에 두어 카드 좌측선과 어긋나지 않게 맞춥니다. */}
+          <div className="max-w-3xl mx-auto">
+            <SectionHeader 
+              title="오늘의 인사이트" 
+              subtitle="DAILY WISDOM" 
+              icon="✨" 
+            />
+            <div className="space-y-8 reveal-up reveal-delay-3">
               <GlassCard className="!p-0 overflow-hidden border border-primary/10">
                 <DailyPoemClient poems={poems} />
               </GlassCard>

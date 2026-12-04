@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import fs from "fs";
 import path from "path";
 import ReactMarkdown from "react-markdown";
@@ -58,6 +59,27 @@ function formatPeriod(startDate?: string, endDate?: string) {
   return `${formatKoreanDate(startDate)} ~ ${formatKoreanDate(endDate)}`;
 }
 
+// 제목·요약에서 쓰는 짧은 기간 표기 (같은 날이면 한 번만)
+function formatPlainPeriod(startDate?: string, endDate?: string) {
+  const start = String(startDate || "").trim();
+  const end = String(endDate || "").trim();
+  if (!start) return "일정 미정";
+  if (!end || start === end) return start;
+  return `${start} ~ ${end}`;
+}
+
+// 수집 데이터 요약문에 같은 날짜가 "2026-12-05~2026-12-05"처럼 중복된 경우 한 번만 남깁니다.
+function tidySummary(summary?: string) {
+  return String(summary || "").replace(/(\d{4}-\d{2}-\d{2})~\1/g, "$1");
+}
+
+function readEvents(): InfoItem[] {
+  const filePath = path.join(process.cwd(), "public", "data", "chamnongkkun-info.json");
+  const jsonData = fs.readFileSync(filePath, "utf-8");
+  const data = JSON.parse(jsonData);
+  return Array.isArray(data.events) ? data.events : [];
+}
+
 function getDdayBadge(startDate: string, endDate: string, today: string) {
   if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
     return { label: "예정", tone: "bg-primary text-white" };
@@ -85,26 +107,49 @@ function extractFee(summary?: string) {
 }
 
 export async function generateStaticParams() {
-  const filePath = path.join(process.cwd(), "public", "data", "chamnongkkun-info.json");
-  const jsonData = fs.readFileSync(filePath, "utf-8");
-  const data = JSON.parse(jsonData);
   const today = todayKst();
 
-  return (data.events || [])
+  return readEvents()
     .filter((event: InfoItem) => isOngoing(event.endDate, today))
     .map((event: InfoItem) => ({
       id: event.id.toString(),
     }));
 }
 
+// 행사마다 다른 <title>을 만들기 위해 상세 데이터에서 행사명을 읽어 옵니다.
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const event = readEvents().find((e) => e.id === parseInt(id, 10));
+
+  if (!event) {
+    return {
+      title: "행사 안내 | 참농꾼",
+      description: "거제에서 열리는 행사의 날짜·장소·관람 정보를 정리한 안내입니다.",
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const period = formatPlainPeriod(event.startDate, event.endDate);
+  const description = `${event.name} · ${period} · ${event.location || "거제"}. 거제에서 열리는 행사의 날짜·장소·관람 정보를 정리한 안내입니다.`;
+
+  return {
+    title: `${event.name} | 거제 행사 · 참농꾼`,
+    description,
+    robots: { index: false, follow: true },
+    openGraph: {
+      title: `${event.name} | 거제 행사 · 참농꾼`,
+      description,
+      type: "article",
+      ...(event.image ? { images: [{ url: event.image, alt: `${event.name} 포스터` }] } : {}),
+    },
+  };
+}
+
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const filePath = path.join(process.cwd(), "public", "data", "chamnongkkun-info.json");
-  const jsonData = fs.readFileSync(filePath, "utf-8");
-  const data = JSON.parse(jsonData);
   const today = todayKst();
-  const allEvents: InfoItem[] = Array.isArray(data.events) ? data.events : [];
+  const allEvents = readEvents();
 
   const event = allEvents.find((e) => e.id === parseInt(id, 10));
 
@@ -301,7 +346,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               </div>
             ) : (
               <p className="text-sm sm:text-base text-foreground/75 leading-relaxed bg-primary/[0.04] border border-primary/10 rounded-2xl p-5">
-                {event.summary}
+                {tidySummary(event.summary)}
               </p>
             )}
 
