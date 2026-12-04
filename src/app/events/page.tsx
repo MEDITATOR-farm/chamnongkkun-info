@@ -34,8 +34,8 @@ function isOngoing(endDate: string, today: string) {
 function formatKoreanDate(dateStr?: string) {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || "일정 미정";
   const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(`${dateStr}T00:00:00+09:00`);
-  const day = WEEKDAYS[dt.getDay()];
+  // 날짜 문자열의 요일은 실행 환경 타임존(UTC 빌드 등)과 무관하게 UTC 달력 기준으로 계산한다.
+  const day = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${y}. ${String(m).padStart(2, "0")}. ${String(d).padStart(2, "0")} (${day})`;
 }
 
