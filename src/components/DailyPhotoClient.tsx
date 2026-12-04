@@ -42,7 +42,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                     const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                     if (container) container.scrollBy({ left: -window.innerWidth * 0.8, behavior: 'smooth' });
                   }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/30 text-white w-8 h-8 rounded-full z-20 flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
                 >
                   ❮
                 </button>
@@ -51,7 +51,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                     const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                     if (container) container.scrollBy({ left: window.innerWidth * 0.8, behavior: 'smooth' });
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/30 text-white w-8 h-8 rounded-full z-20 flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
                 >
                   ❯
                 </button>

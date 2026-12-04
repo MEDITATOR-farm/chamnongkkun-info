@@ -119,12 +119,12 @@ export default async function PostPage({ params }: Props) {
       <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
       <article className="max-w-3xl mx-auto px-4 pt-24 sm:pt-32 pb-12">
-        <div className="flex items-center gap-4 mb-8 text-sm text-neutral-500">
-          <Link href="/" className="inline-flex items-center hover:text-cyan-600 transition-colors">
+        <div className="flex items-center gap-2 mb-6 text-sm text-neutral-600">
+          <Link href="/" className="inline-flex items-center min-h-[44px] px-2 hover:text-cyan-600 transition-colors">
             <span className="mr-1">🏠</span> 홈으로
           </Link>
           <span className="opacity-30">|</span>
-          <Link href="/blog" className="inline-flex items-center hover:text-primary transition-colors">
+          <Link href="/blog" className="inline-flex items-center min-h-[44px] px-2 hover:text-primary transition-colors">
             <span className="mr-1">📋</span> 목록으로
           </Link>
         </div>
@@ -134,7 +134,7 @@ export default async function PostPage({ params }: Props) {
             <span className="px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
               {postData.category}
             </span>
-            <time className="text-sm text-neutral-400">최종 업데이트: {postData.date}</time>
+            <time className="text-sm text-neutral-500">최종 업데이트: {postData.date}</time>
           </div>
           <h1 className="text-[clamp(1.5rem,6vw,2.25rem)] md:text-5xl font-extrabold text-neutral-900 leading-tight mb-6">
             {postData.title}
