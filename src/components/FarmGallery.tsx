@@ -139,7 +139,7 @@ export default function FarmGallery({
                                   const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                                   if (container) container.scrollBy({ left: -300, behavior: 'smooth' });
                                 }}
-                                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="이전 사진"
+                                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="이전 사진"
                               >
                                 ❮
                               </button>
@@ -150,7 +150,7 @@ export default function FarmGallery({
                                   const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                                   if (container) container.scrollBy({ left: 300, behavior: 'smooth' });
                                 }}
-                                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="다음 사진"
+                                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="다음 사진"
                               >
                                 ❯
                               </button>

@@ -248,7 +248,7 @@ export default function RestaurantMap() {
                     </div>
                   </div>
                   <a href={res.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                    className="p-2 bg-white rounded-xl shadow-sm border border-slate-100 text-xs">
+                    className="w-11 h-11 flex items-center justify-center rounded-xl bg-white shadow-sm border border-slate-100 text-sm shrink-0">
                     🔗
                   </a>
                 </div>
