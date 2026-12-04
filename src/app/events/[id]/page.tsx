@@ -212,7 +212,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         <div className="mb-5 flex items-center justify-between gap-2">
           <Link
             href="/events"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/8 text-primary text-xs sm:text-sm font-bold hover:bg-primary/15 transition-all"
+            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-primary/8 text-primary text-xs sm:text-sm font-bold hover:bg-primary/15 transition-all"
           >
             <span>←</span>
             <span>거제 행사 · 공연 목록</span>
@@ -311,28 +311,28 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   )}
                 </dl>
 
-                {/* 주요 행동 버튼 */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-auto">
-                  <a
-                    href={event.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-white text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-[0.99] transition-all"
-                  >
-                    <span>예매 · 공식 안내 바로가기</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                  <KakaoShareButton
-                    title={`[거제 행사] ${event.name}`}
-                    text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location}`}
-                    url={`/events/${event.id}`}
-                    imageUrl={event.image}
-                    label="이 행사 공유하기"
-                    compact
-                    className="self-center sm:self-auto"
-                  />
-                </div>
               </div>
+            </div>
+
+            {/* 주요 행동 버튼 — 모바일에서는 포스터 아래, PC에서는 카드 하단 */}
+            <div className="mt-6 flex items-center gap-3">
+              <a
+                href={event.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-6 min-h-[52px] rounded-2xl bg-primary text-white text-sm font-bold shadow-lg shadow-primary/20 hover:opacity-90 active:scale-[0.99] transition-all"
+              >
+                <span>예매 · 공식 안내 바로가기</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <KakaoShareButton
+                title={`[거제 행사] ${event.name}`}
+                text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location}`}
+                url={`/events/${event.id}`}
+                imageUrl={event.image}
+                label="이 행사 공유하기"
+                compact
+              />
             </div>
           </section>
 
@@ -391,7 +391,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 </h2>
                 <Link
                   href="/events"
-                  className="text-xs font-bold text-primary hover:underline"
+                  className="text-xs font-bold text-primary hover:underline inline-flex items-center min-h-[44px]"
                 >
                   전체 보기 →
                 </Link>

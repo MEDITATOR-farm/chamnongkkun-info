@@ -40,7 +40,7 @@ export default function Home() {
       
       {/* ── 네비게이션 ── */}
       <nav className="fixed top-0 inset-x-0 z-50 h-14 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/98 md:bg-background/90 backdrop-blur-xl border-b border-primary/10 md:border-primary/5">
-        <Link href="/" className="flex items-center gap-3 group">
+        <Link href="/" className="flex items-center gap-3 group min-h-[44px]">
           <img src="/logo.png" alt="참농꾼 로고" className="h-7 sm:h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300" />
           <span className="text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">참농꾼</span>
         </Link>
@@ -200,20 +200,20 @@ export default function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 mt-6 md:mt-0 w-full md:w-auto">
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Menu</h4>
-              <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-                <li><a href="/" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">홈</a></li>
-                <li><a href="/#map" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제지도</a></li>
-                <li><a href="/#wisdom" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
-                <li><a href="/signboards" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
-                <li><a href="/blog" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
-                <li><a href="/events" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
+              <ul className="space-y-0.5 text-sm font-medium">
+                <li><a href="/" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">홈</a></li>
+                <li><a href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제지도</a></li>
+                <li><a href="/#wisdom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
+                <li><a href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
+                <li><a href="/blog" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
+                <li><a href="/events" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Family</h4>
-              <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-                <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">네이버 스토어</a></li>
-                <li><a href="/about" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">참농꾼 소개</a></li>
+              <ul className="space-y-0.5 text-sm font-medium">
+                <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">네이버 스토어</a></li>
+                <li><a href="/about" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">참농꾼 소개</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
@@ -230,9 +230,9 @@ export default function Home() {
         <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/55">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/70">
-            <a href="/privacy" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">개인정보처리방침</a>
+            <a href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</a>
             <span className="text-white/20">·</span>
-            <a href="/terms" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">이용약관</a>
+            <a href="/terms" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">이용약관</a>
           </div>
           <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
         </div>

@@ -114,7 +114,7 @@ export default function BlogIndexPage() {
                   </p>
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="mt-auto inline-flex items-center gap-1.5 text-xs font-bold text-primary/80 hover:text-primary transition-colors"
+                    className="mt-auto inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-primary/80 hover:text-primary transition-colors"
                   >
                     글 읽기 <span>→</span>
                   </Link>

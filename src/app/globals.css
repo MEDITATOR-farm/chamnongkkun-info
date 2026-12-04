@@ -108,10 +108,10 @@
 
 
 /* 지도 확대/축소 버튼은 터치로 누르기 쉽게 조금 키웁니다. */
-.leaflet-touch .leaflet-control-zoom-in,
-.leaflet-touch .leaflet-control-zoom-out {
-  width: 40px;
-  height: 40px;
-  line-height: 40px;
-  font-size: 20px;
+.leaflet-touch .leaflet-bar a.leaflet-control-zoom-in,
+.leaflet-touch .leaflet-bar a.leaflet-control-zoom-out {
+  width: 42px !important;
+  height: 42px !important;
+  line-height: 42px !important;
+  font-size: 20px !important;
 }
