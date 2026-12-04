@@ -199,7 +199,7 @@ export default function Home() {
           
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 mt-6 md:mt-0 w-full md:w-auto">
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Menu</h4>
+              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Menu</h4>
               <ul className="space-y-0.5 text-sm font-medium">
                 <li><a href="/" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">홈</a></li>
                 <li><a href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제지도</a></li>
@@ -210,14 +210,14 @@ export default function Home() {
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Family</h4>
+              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Family</h4>
               <ul className="space-y-0.5 text-sm font-medium">
                 <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">네이버 스토어</a></li>
                 <li><a href="/about" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">참농꾼 소개</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Philosophy</h4>
+              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Philosophy</h4>
               <p className="text-xs text-white/70 leading-loose">
                 우리는 매일의 기록을 통해 <br />
                 누적된 신뢰의 가치를 믿습니다.
@@ -227,7 +227,7 @@ export default function Home() {
           
         </div>
         
-        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/55">
+        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/75">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/70">
             <a href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</a>

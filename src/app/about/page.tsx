@@ -99,7 +99,7 @@ export default function AboutPage() {
         <section className="bg-primary rounded-[32px] sm:rounded-[56px] p-6 sm:p-12 md:p-20 text-white relative overflow-hidden shadow-2xl shadow-primary/10 reveal-up reveal-delay-2">
           <div className="absolute -top-20 -right-20 w-80 h-80 bg-white/5 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10">
-            <span className="text-secondary font-black tracking-[0.3em] text-xs uppercase mb-4 block">Our Promise</span>
+            <span className="text-[#e8cbab] font-black tracking-[0.3em] text-xs uppercase mb-4 block">Our Promise</span>
             <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black mb-7 sm:mb-12 tracking-tight">참농꾼의 약속 🤝</h3>
             <ul className="space-y-6 sm:space-y-10">
               {[
