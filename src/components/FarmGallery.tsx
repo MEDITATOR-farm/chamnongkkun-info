@@ -100,13 +100,17 @@ export default function FarmGallery({
                     {/* 타임라인 점 - 모바일에서는 숨김 */}
                     <div className="absolute left-1/2 top-2 w-4 h-4 rounded-full bg-white border-4 border-secondary -translate-x-1/2 z-10 hidden md:block shadow-sm" />
 
-                    <div className="w-full md:w-[calc(50%-40px)]">
+                    <Link
+                      href={diaryHref(diary)}
+                      aria-label={`${diary.title} 일기 보기`}
+                      className="block w-full md:w-[calc(50%-40px)] rounded-[24px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
                       <div className="mb-4">
                         <div className="flex items-center justify-between md:block">
-                          <span className="text-secondary font-black tracking-widest text-[10px] uppercase">
+                          <span className="text-secondary-ink font-black tracking-widest text-[10px] uppercase">
                             RECORD No.{diaries.length - globalIndex}
                           </span>
-                          <div className="text-foreground/30 font-bold text-xs md:mt-0.5">{diary.date}</div>
+                          <div className="text-foreground/70 font-bold text-xs md:mt-0.5">{diary.date}</div>
                         </div>
                         <h3 className="text-xl md:text-2xl font-serif font-bold text-foreground mt-2 leading-snug">
                           {diary.title}
@@ -130,19 +134,23 @@ export default function FarmGallery({
                             <>
                               <button 
                                 onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
                                   const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                                   if (container) container.scrollBy({ left: -300, behavior: 'smooth' });
                                 }}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/30 text-white w-8 h-8 rounded-full z-20 flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
+                                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="이전 사진"
                               >
                                 ❮
                               </button>
                               <button 
                                 onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
                                   const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
                                   if (container) container.scrollBy({ left: 300, behavior: 'smooth' });
                                 }}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/30 text-white w-8 h-8 rounded-full z-20 flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
+                                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto" aria-label="다음 사진"
                               >
                                 ❯
                               </button>
@@ -185,30 +193,25 @@ export default function FarmGallery({
                       )}
 
                       {diary.content && (
-                        <p className="mt-5 text-foreground/50 leading-relaxed text-sm md:text-base line-clamp-3">
+                        <p className="mt-4 sm:mt-5 text-foreground/70 leading-relaxed text-[15px] sm:text-base line-clamp-3">
                           {diary.content}
                         </p>
                       )}
 
-                      <div className="mt-4 flex items-center gap-2">
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-primary">
+                          일기 읽기 <span aria-hidden="true">→</span>
+                        </span>
                         <KakaoShareButton
                           title={`[참농꾼 일기] ${diary.title}`}
                           text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
                           url={diaryHref(diary)}
                           imageUrl={webImageUrl(images[0])}
-                          label="카톡 공유"
+                          label="이 일기 공유하기"
                           compact
                         />
-                        {diary.id && (
-                          <Link
-                            href={diaryHref(diary)}
-                            className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-primary/5 text-primary/70 hover:bg-primary/10 transition-all"
-                          >
-                            자세히 보기 →
-                          </Link>
-                        )}
                       </div>
-                    </div>
+                    </Link>
 
                     <div className="hidden md:block w-[calc(50%-40px)]" />
                   </div>
@@ -238,7 +241,7 @@ export default function FarmGallery({
         )}
         <Link
           href="/blog"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border border-primary/15 text-foreground/60 font-bold hover:text-primary hover:border-primary/30 transition-all"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border border-primary/15 text-foreground/70 font-bold hover:text-primary hover:border-primary/30 transition-all"
         >
           📰 거제 소식 보러가기
         </Link>

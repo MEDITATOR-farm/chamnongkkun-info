@@ -39,17 +39,17 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       
       {/* ── 네비게이션 ── */}
-      <nav className="fixed top-0 inset-x-0 z-50 h-20 px-6 md:px-12 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-primary/5">
+      <nav className="fixed top-0 inset-x-0 z-50 h-14 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/98 md:bg-background/90 backdrop-blur-xl border-b border-primary/10 md:border-primary/5">
         <Link href="/" className="flex items-center gap-3 group">
-          <img src="/logo.png" alt="참농꾼 로고" className="h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300" />
+          <img src="/logo.png" alt="참농꾼 로고" className="h-7 sm:h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300" />
           <span className="text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">참농꾼</span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-4">
           <NavLinks />
           <WeatherWidgetCompact />
           <Link 
             href="/admin" 
-            className="w-10 h-10 rounded-full bg-primary/5 border border-primary/10 flex items-center justify-center hover:bg-primary/10 transition-all group"
+            className="w-11 h-11 -mr-1 md:mr-0 md:w-10 md:h-10 rounded-full bg-primary/5 border border-primary/10 flex items-center justify-center hover:bg-primary/10 transition-all group"
             title="관리자 모드"
           >
             <span className="text-lg group-hover:rotate-45 transition-transform duration-300">⚙️</span>
@@ -58,9 +58,9 @@ export default function Home() {
       </nav>
 
       {/* ── 히어로 ── */}
-      <header className="relative pt-40 pb-32 px-6 overflow-hidden">
+      <header className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 px-5 sm:px-6 overflow-hidden">
         {/* 히어로 배경 이미지 */}
-        <div className="absolute inset-0 z-0 scale-105 animate-float opacity-20">
+        <div className="absolute inset-0 z-0 scale-105 opacity-20">
           <img 
             src="/images/header-bg.png" 
             alt="Nature Background" 
@@ -70,36 +70,36 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background z-1"></div>
 
         <div className="relative z-10 max-w-4xl mx-auto text-center reveal-up">
-          <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-10 uppercase">
+          <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-6 sm:mb-8 uppercase">
             ESTABLISHED 2024 · 거제도 참농꾼
           </span>
 
           {/* 메인 타이틀: 나눔명조체 감성 폰트 */}
           <h1 className="font-serif mb-6 leading-[1.3] tracking-tight">
-            <span className="block text-3xl md:text-5xl text-foreground/40 font-normal mb-2"
+            <span className="block text-[clamp(17px,5.4vw,48px)] text-foreground/65 font-normal mb-2"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.05em" }}
             >
               자급자족을 꿈꾸는
             </span>
-            <span className="block text-5xl md:text-7xl font-black text-foreground"
+            <span className="block text-[clamp(34px,11vw,72px)] font-black text-foreground"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
             >
               "게으른 농부"의{" "}
             </span>
-            <span className="block text-2xl md:text-3xl text-primary font-normal mt-4"
+            <span className="block text-[clamp(19px,5.2vw,30px)] text-primary font-normal mt-3"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif", fontStyle: "italic" }}
             >
               삶의 이야기
             </span>
           </h1>
 
-          <p className="text-base md:text-lg text-foreground/50 max-w-xl mx-auto mb-12 leading-[2] font-medium"
+          <p className="text-[15px] sm:text-lg text-foreground/70 max-w-xl mx-auto mb-8 sm:mb-10 leading-[1.9] sm:leading-[2] font-medium"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제도 한쪽에서 땅 파고 씨 뿌리고 사는 농부입니다. <br />
             별거 없는 하루하루를 그냥 기록합니다.
           </p>
-          <a href="#diary" className="inline-flex items-center gap-2 text-sm font-bold text-foreground/30 hover:text-primary transition-colors">
+          <a href="#diary" className="inline-flex items-center gap-2 min-h-[44px] px-2 text-sm font-bold text-primary hover:text-primary/80 transition-colors">
             <span>기록 살펴보기</span>
             <span className="animate-bounce">↓</span>
           </a>
@@ -107,10 +107,10 @@ export default function Home() {
       </header>
 
       {/* ── 메인 콘텐츠 ── */}
-      <main className="max-w-6xl mx-auto px-6 pb-40">
+      <main className="max-w-6xl mx-auto px-5 sm:px-6 pb-16 sm:pb-24">
         
         {/* ① 농부일기 & 현장소식 (Timeline · 최신 4건만 먼저 노출) */}
-        <section id="diary" className="mb-40 pt-20">
+        <section id="diary" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
           <SectionHeader 
             title="게으른 농부의 게으른 시간들.." 
             subtitle="THE CHRONICLE" 
@@ -122,7 +122,7 @@ export default function Home() {
         </section>
 
         {/* ② 거제 마스터 가이드 (Maps) */}
-        <section id="map" className="mb-40 pt-20">
+        <section id="map" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
           <SectionHeader 
             title="거제의 숨은 보석" 
             subtitle="CURATED MAP" 
@@ -132,14 +132,14 @@ export default function Home() {
             <GlassCard className="!p-0 overflow-hidden border-2 border-primary/5">
               <div className="p-6 border-b border-primary/5 bg-primary/5">
                 <h3 className="font-serif font-bold text-xl flex items-center gap-2">🍽️ 현지인 추천 맛집</h3>
-                <p className="text-sm text-foreground/40 mt-1">직접 먹어보고 엄선한 맛집 지도입니다.</p>
+                <p className="text-sm text-foreground/70 mt-1">직접 먹어보고 엄선한 맛집 지도입니다.</p>
               </div>
               <MapLoader />
             </GlassCard>
             <GlassCard className="!p-0 overflow-hidden border-2 border-primary/5">
               <div className="p-6 border-b border-primary/5 bg-primary/5">
                 <h3 className="font-serif font-bold text-xl flex items-center gap-2">🏞️ 테마별 여행 코스</h3>
-                <p className="text-sm text-foreground/40 mt-1">거제의 숨겨진 명소들을 안내합니다.</p>
+                <p className="text-sm text-foreground/70 mt-1">거제의 숨겨진 명소들을 안내합니다.</p>
               </div>
               <SpotMapLoader />
             </GlassCard>
@@ -147,7 +147,7 @@ export default function Home() {
         </section>
 
         {/* ③ 오늘의 인사이트 (Wisdom & Poem) */}
-        <section id="wisdom" className="pt-20">
+        <section id="wisdom" className="pt-2 sm:pt-6 scroll-mt-20">
           {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다.
               제목도 같은 가운데 축에 두어 카드 좌측선과 어긋나지 않게 맞춥니다. */}
           <div className="max-w-3xl mx-auto">
@@ -191,7 +191,7 @@ export default function Home() {
           
           <div className="max-w-sm mx-auto md:mx-0">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
-            <p className="text-white/60 leading-relaxed font-serif italic text-base md:text-lg">
+            <p className="text-white/80 leading-relaxed font-serif italic text-base md:text-lg">
               "자연과 함께 숨 쉬고, <br />
               정직한 땀방울로 거제의 삶을 기록합니다."
             </p>
@@ -201,24 +201,24 @@ export default function Home() {
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Menu</h4>
               <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-                <li><a href="/" className="hover:text-secondary transition-colors">홈</a></li>
-                <li><a href="/#map" className="hover:text-secondary transition-colors">거제지도</a></li>
-                <li><a href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</a></li>
-                <li><a href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
-                <li><a href="/blog" className="hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
-                <li><a href="/events" className="hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
+                <li><a href="/" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">홈</a></li>
+                <li><a href="/#map" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제지도</a></li>
+                <li><a href="/#wisdom" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
+                <li><a href="/signboards" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
+                <li><a href="/blog" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
+                <li><a href="/events" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Family</h4>
               <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-                <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="hover:text-secondary transition-colors">네이버 스토어</a></li>
-                <li><a href="/about" className="hover:text-secondary transition-colors">참농꾼 소개</a></li>
+                <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">네이버 스토어</a></li>
+                <li><a href="/about" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">참농꾼 소개</a></li>
               </ul>
             </div>
             <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
               <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Philosophy</h4>
-              <p className="text-xs text-white/40 leading-loose">
+              <p className="text-xs text-white/70 leading-loose">
                 우리는 매일의 기록을 통해 <br />
                 누적된 신뢰의 가치를 믿습니다.
               </p>
@@ -227,12 +227,12 @@ export default function Home() {
           
         </div>
         
-        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/30">
+        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/55">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
-          <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
-            <a href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</a>
+          <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/70">
+            <a href="/privacy" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">개인정보처리방침</a>
             <span className="text-white/20">·</span>
-            <a href="/terms" className="hover:text-secondary transition-colors">이용약관</a>
+            <a href="/terms" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">이용약관</a>
           </div>
           <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
         </div>

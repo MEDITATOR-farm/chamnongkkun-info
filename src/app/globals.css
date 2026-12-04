@@ -6,6 +6,7 @@
   --foreground: #1a2a24; /* 깊은 숲색에 가까운 차콜 */
   --primary: #2d5a4c;    /* 세이지/포레스트 그린 */
   --secondary: #d4a373;  /* 차분한 모래색/흙색 */
+  --secondary-ink: #a8783c; /* 밝은 배경 위 작은 글씨용 진한 모래색 (대비 4.5:1 이상) */
   --accent: #a3b18a;     /* 이끼 낀 듯한 연그린 */
 }
 
@@ -14,6 +15,7 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
+  --color-secondary-ink: var(--secondary-ink);
   --color-accent: var(--accent);
   --font-sans: var(--font-outfit), var(--font-geist-sans);
   --font-serif: var(--font-nanum-myeongjo), serif;
@@ -104,3 +106,12 @@
   }
 }
 
+
+/* 지도 확대/축소 버튼은 터치로 누르기 쉽게 조금 키웁니다. */
+.leaflet-touch .leaflet-control-zoom-in,
+.leaflet-touch .leaflet-control-zoom-out {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  font-size: 20px;
+}

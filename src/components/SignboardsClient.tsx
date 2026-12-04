@@ -137,7 +137,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
     return (
       <div className="glass-nature rounded-[32px] p-12 md:p-16 text-center border border-primary/10">
         <div className="text-4xl mb-4 animate-pulse">🖌️</div>
-        <p className="text-sm md:text-base text-foreground/50 font-medium">
+        <p className="text-sm md:text-base text-foreground/70 font-medium">
           현판 이야기를 불러오고 있습니다...
         </p>
       </div>
@@ -155,7 +155,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
         >
           아직 등록된 현판 이야기가 없습니다
         </h2>
-        <p className="text-sm md:text-base text-foreground/50 max-w-md mx-auto leading-relaxed mb-8">
+        <p className="text-sm md:text-base text-foreground/70 max-w-md mx-auto leading-relaxed mb-8">
           길 위에서 만난 멋진 현판이나 주련, 서예 글씨를 사진으로 찍어
           관리자 페이지에서 첫 번째 이야기를 남겨보세요.
         </p>
@@ -184,14 +184,14 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap flex-shrink-0 transition-all active:scale-95 ${
+                className={`px-3.5 min-h-[44px] inline-flex items-center rounded-full text-xs sm:text-sm font-bold whitespace-nowrap flex-shrink-0 transition-all active:scale-95 ${
                   isActive
                     ? "bg-primary text-white shadow-md shadow-primary/20"
-                    : "bg-primary/5 text-foreground/60 hover:bg-primary/10 hover:text-foreground"
+                    : "bg-primary/5 text-foreground/70 hover:bg-primary/10 hover:text-foreground"
                 }`}
               >
                 {cat}
-                <span className={`ml-1 text-[11px] ${isActive ? "text-white/80" : "text-foreground/35"}`}>
+                <span className={`ml-1 text-[11px] ${isActive ? "text-white/80" : "text-foreground/70"}`}>
                   {count}
                 </span>
               </button>
@@ -211,13 +211,13 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground text-xs font-bold"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/70 hover:text-foreground text-xs font-bold"
               title="검색어 지우기"
             >
               ✕
             </button>
           ) : (
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-foreground/30 text-sm pointer-events-none">
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-foreground/70 text-sm pointer-events-none">
               🔍
             </span>
           )}
@@ -227,7 +227,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
       {/* ── 검색 결과 없음 안내 ── */}
       {filteredItems.length === 0 ? (
         <div className="glass-nature rounded-[28px] p-12 text-center border border-primary/10">
-          <p className="text-foreground/50 text-base font-medium mb-4">
+          <p className="text-foreground/70 text-base font-medium mb-4">
             조건에 맞는 현판 이야기가 없습니다.
           </p>
           <button
@@ -261,7 +261,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
               >
                 {/* 1. 현판 사진 영역 (가로로 긴 글씨가 잘리지 않도록 원본 비율 유지) */}
                 {currentImg && (
-                  <div className="bg-[#1d1a16] relative group">
+                  <div className="bg-[#f6f1e7] relative group">
                     <div
                       onClick={() =>
                         setLightbox({
@@ -271,13 +271,13 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                           meaning: item.meaning,
                         })
                       }
-                      className="w-full min-h-[180px] sm:min-h-[240px] max-h-[300px] sm:max-h-[460px] flex items-center justify-center p-2.5 sm:p-5 cursor-zoom-in overflow-hidden"
+                      className="w-full min-h-[170px] sm:min-h-[240px] max-h-[56vh] sm:max-h-[520px] flex items-center justify-center p-3 sm:p-5 cursor-zoom-in overflow-hidden"
                       title="클릭하면 사진을 크게 볼 수 있습니다"
                     >
                       <img
                         src={currentImg}
                         alt={item.title}
-                        className="max-h-[275px] sm:max-h-[420px] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-[1.01]"
+                        className="max-h-[50vh] sm:max-h-[480px] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-[1.01]"
                         loading="lazy"
                         decoding="async"
                       />
@@ -294,7 +294,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                           meaning: item.meaning,
                         })
                       }
-                      className="absolute bottom-3 right-3 bg-black/60 hover:bg-black/80 text-white text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
+                      className="absolute bottom-3 right-3 min-h-[40px] bg-black/65 hover:bg-black/85 text-white text-[12px] font-bold px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
                     >
                       <span>🔍</span>
                       <span>크게 보기</span>
@@ -315,7 +315,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                               [item.id]: (activeIdx - 1 + images.length) % images.length,
                             }));
                           }}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition-all"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition-all"
                           aria-label="이전 사진"
                         >
                           ❮
@@ -329,7 +329,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                               [item.id]: (activeIdx + 1) % images.length,
                             }));
                           }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition-all"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition-all"
                           aria-label="다음 사진"
                         >
                           ❯
@@ -368,7 +368,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                     <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
                       🖌️ {item.category || "현판"}
                     </span>
-                    <span className="text-xs font-semibold text-foreground/40">{item.date}</span>
+                    <span className="text-xs font-semibold text-foreground/70">{item.date}</span>
                   </div>
 
                   {/* 현판 글씨 / 제목 */}
@@ -398,7 +398,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
 
                   {/* 하단 부가 정보 (장소, 글쓴이) & 카카오톡 공유 버튼 */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-primary/5">
-                    <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-foreground/55 font-medium">
+                    <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-foreground/70 font-medium">
                       {item.location && (
                         <span className="inline-flex items-center gap-1.5 bg-primary/5 px-3 py-1.5 rounded-full">
                           <span>📍</span>
@@ -422,8 +422,9 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                       }
                       url={`/api/signboards/share/${item.id}`}
                       imageUrl={currentImg}
-                      label="카톡으로 공유하기"
-                      className="w-full sm:w-auto py-2.5 sm:py-1.5"
+                      label="이 현판 공유하기"
+                      compact
+                      className="self-end sm:self-auto"
                     />
                   </div>
                 </div>

@@ -2,89 +2,161 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-const NAV_ITEMS = [
-  { href: "/",      icon: "🏡", label: "홈" },
-  { href: "/#map",  icon: "🗺️", label: "거제지도" },
-  { href: "/#diary", icon: "🌾", label: "농부일기" },
-  { href: "/blog",  icon: "📰", label: "거제소식" },
-  { href: "/events", icon: "🎪", label: "행사" },
-  { href: "/signboards", icon: "🖌️", label: "현판" },
-  { href: "/apps",  icon: "🧩", label: "놀이터" },
-  { href: "/#daily-photo", icon: "📸", label: "나의일상" },
-  { href: "/#wisdom", icon: "📖", label: "오늘의시" },
+// 하단 탭은 5개만 두고, 나머지 메뉴는 「더보기」 시트에서 엽니다.
+// (360px 화면에서도 가로 스크롤·라벨 가림 없이 한 줄에 들어갑니다.)
+const MAIN_TABS = [
+  { href: "/",         icon: "🏡", label: "홈",      match: (p: string) => p === "/" },
+  { href: "/diaries",  icon: "🌾", label: "농부일기", match: (p: string) => p.startsWith("/diaries") },
+  { href: "/blog",     icon: "📰", label: "거제소식", match: (p: string) => p.startsWith("/blog") },
+  { href: "/events",   icon: "🎪", label: "행사",    match: (p: string) => p.startsWith("/events") },
+];
+
+const MORE_ITEMS = [
+  { href: "/#map",         icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
+  { href: "/signboards",   icon: "🖌️", label: "현판",      desc: "현판과 글씨 이야기" },
+  { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 지혜 · 사자성어" },
+  { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
+  { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },
+  { href: "/apps",         icon: "🧩", label: "놀이터",    desc: "작은 앱 모음" },
+  { href: "/about",        icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
 ];
 
 export default function MobileNav() {
   const pathname = usePathname();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [showMoreHint, setShowMoreHint] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  // 오른쪽으로 더 넘길 메뉴가 남아 있을 때만 안내(페이드+화살표)를 보여 줍니다.
-  const updateHint = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const overflow = el.scrollWidth - el.clientWidth > 4;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-    setShowMoreHint(overflow && !atEnd);
-  }, []);
+  // 메뉴를 옮기면 시트를 닫고, 열려 있는 동안에는 뒤 배경 스크롤을 막습니다.
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
-    updateHint();
-    const el = scrollRef.current;
-    if (!el) return;
-    el.addEventListener("scroll", updateHint, { passive: true });
-    window.addEventListener("resize", updateHint);
-    return () => {
-      el.removeEventListener("scroll", updateHint);
-      window.removeEventListener("resize", updateHint);
+    if (!moreOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
     };
-  }, [updateHint, pathname]);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <nav
-      aria-label="주요 메뉴"
-      className="fixed bottom-0 inset-x-0 z-[100] md:hidden bg-background/95 backdrop-blur-xl border-t border-primary/10 pb-[env(safe-area-inset-bottom,10px)] pt-2 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]"
-    >
-      <div className="relative">
+    <>
+      {/* 더보기 시트 */}
+      {moreOpen && (
         <div
-          ref={scrollRef}
-          className="flex items-center gap-1 px-2 overflow-x-auto scrollbar-hide"
+          className="fixed inset-0 z-[110] md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="더보기 메뉴"
         >
-          {NAV_ITEMS.map(({ href, icon, label }) => {
-            const isActive = pathname === href;
+          <div
+            className="absolute inset-0 bg-foreground/40 backdrop-blur-[2px]"
+            onClick={() => setMoreOpen(false)}
+          />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-background border-t border-primary/10 shadow-[0_-10px_40px_rgba(0,0,0,0.12)] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            <div className="flex items-center justify-between px-5 pt-3 pb-1">
+              <span className="mx-auto h-1 w-10 rounded-full bg-foreground/15" aria-hidden="true" />
+            </div>
+            <div className="flex items-center justify-between px-5 pb-2">
+              <h2 className="text-sm font-serif font-bold text-foreground">더보기</h2>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-foreground/70 active:bg-foreground/5"
+                aria-label="메뉴 닫기"
+              >
+                ✕
+              </button>
+            </div>
+            <ul className="grid grid-cols-3 gap-1 px-3 pt-1">
+              {MORE_ITEMS.map(({ href, icon, label, desc }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={() => setMoreOpen(false)}
+                    className="flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
+                  >
+                    <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
+                    <span className="text-[12px] font-bold text-foreground">{label}</span>
+                    <span className="text-[10px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="px-4 pt-2 pb-1">
+              <Link
+                href="/"
+                onClick={() => setMoreOpen(false)}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary/5 text-[12px] font-bold text-primary"
+              >
+                🏡 홈으로
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="주요 메뉴"
+        className="fixed bottom-0 inset-x-0 z-[100] md:hidden bg-background/98 backdrop-blur-xl border-t border-primary/10 pb-[env(safe-area-inset-bottom,8px)] pt-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
+      >
+        <div className="flex items-stretch px-1">
+          {MAIN_TABS.map(({ href, icon, label, match }) => {
+            const isActive = match(pathname);
             return (
               <Link
                 key={href}
                 href={href}
-                className="flex flex-col items-center justify-center gap-1 shrink-0 min-w-[54px] py-1 px-1 rounded-xl transition-all active:scale-90"
+                aria-current={isActive ? "page" : undefined}
+                className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 min-h-[52px] py-1 rounded-xl transition-all active:scale-95"
               >
-                <span className={`text-lg leading-none transition-all ${isActive ? 'scale-110 drop-shadow-md' : 'opacity-55 grayscale'}`}>{icon}</span>
-                <span className={`text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${isActive ? 'text-primary' : 'text-foreground/50'}`}>
+                <span
+                  className={`text-[19px] leading-none transition-all ${
+                    isActive ? "scale-110 drop-shadow-sm" : "opacity-70 grayscale"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {icon}
+                </span>
+                <span
+                  className={`text-[11px] leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${
+                    isActive ? "text-primary" : "text-foreground/70"
+                  }`}
+                >
                   {label}
                 </span>
               </Link>
             );
           })}
-        </div>
 
-        {/* 가로로 넘길 수 있다는 안내: 오른쪽 페이드 + 화살표 (끝까지 넘기면 사라짐) */}
-        <button
-          type="button"
-          aria-label="메뉴 더 보기"
-          onClick={() => scrollRef.current?.scrollBy({ left: 200, behavior: "smooth" })}
-          className={`absolute inset-y-0 right-0 flex items-center justify-end pl-10 pr-1 bg-gradient-to-l from-background via-background/90 to-transparent transition-opacity duration-300 ${
-            showMoreHint ? "opacity-100" : "opacity-0 pointer-events-none"
-          }`}
-        >
-          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 border border-primary/25 text-primary text-sm font-black leading-none shadow-sm">
-            ›
-          </span>
-        </button>
-      </div>
-    </nav>
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-expanded={moreOpen}
+            aria-haspopup="dialog"
+            className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 min-h-[52px] py-1 rounded-xl transition-all active:scale-95"
+          >
+            <span
+              className={`text-[19px] leading-none ${moreOpen ? "" : "opacity-70 grayscale"}`}
+              aria-hidden="true"
+            >
+              ⋯
+            </span>
+            <span className="text-[11px] leading-tight font-bold tracking-tight text-foreground/70">
+              더보기
+            </span>
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }

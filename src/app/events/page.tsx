@@ -94,7 +94,7 @@ export default function EventsPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-36 pb-16">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-32 pb-16">
         {/* 페이지 헤더 */}
         <header className="text-center mb-12 sm:mb-16 reveal-up">
           <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
@@ -107,7 +107,7 @@ export default function EventsPage() {
             거제 행사 · 공연 일정
           </h1>
           <p
-            className="text-sm sm:text-lg text-foreground/55 max-w-xl mx-auto leading-relaxed"
+            className="text-sm sm:text-lg text-foreground/70 max-w-xl mx-auto leading-relaxed"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제시문화예술재단 등 공개 자료를 바탕으로
@@ -124,10 +124,10 @@ export default function EventsPage() {
         {events.length === 0 ? (
           <div className="glass-nature rounded-[32px] py-24 px-6 text-center border border-primary/10">
             <p className="text-4xl mb-4">🎪</p>
-            <p className="text-foreground/50 text-base sm:text-lg font-serif font-bold">
+            <p className="text-foreground/70 text-base sm:text-lg font-serif font-bold">
               현재 예정된 거제 행사 일정이 없습니다.
             </p>
-            <p className="text-xs sm:text-sm text-foreground/40 mt-2">
+            <p className="text-xs sm:text-sm text-foreground/70 mt-2">
               새로운 공연·축제 소식이 올라오면 자동으로 업데이트됩니다.
             </p>
           </div>
@@ -143,8 +143,8 @@ export default function EventsPage() {
                   href={`/events/${event.id}`}
                   className="glass-nature group rounded-[28px] overflow-hidden border border-primary/10 flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-300"
                 >
-                  {/* 포스터 이미지 영역 (잘리지 않게 원본 비율 보존) */}
-                  <div className="relative h-60 bg-gradient-to-br from-primary/10 via-accent/10 to-secondary/15 flex items-center justify-center overflow-hidden p-3">
+                  {/* 포스터 이미지 영역 — 세로 포스터가 좌우 빈 판에 갇히지 않게 이미지 높이에 맞춥니다. */}
+                  <div className="relative bg-[#f3f0e8] flex items-center justify-center overflow-hidden px-3 py-4">
                     {event.image ? (
                       <img
                         src={event.image}
@@ -152,10 +152,12 @@ export default function EventsPage() {
                         loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="max-h-full max-w-full object-contain rounded-xl shadow-md transition-transform duration-500 group-hover:scale-[1.03]"
+                        className="block w-auto max-w-full max-h-[340px] sm:max-h-[420px] object-contain rounded-lg shadow-md transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     ) : (
-                      <span className="text-5xl opacity-60">🎭</span>
+                      <div className="flex h-28 w-full items-center justify-center">
+                        <span className="text-4xl opacity-70" aria-hidden="true">🎭</span>
+                      </div>
                     )}
 
                     {/* 좌상단 D-Day 배지 */}
@@ -181,8 +183,8 @@ export default function EventsPage() {
                       <span className="text-[11px] font-bold text-primary bg-primary/8 px-2.5 py-0.5 rounded-full">
                         {event.source || event.category || "행사"}
                       </span>
-                      <span className="text-[11px] font-semibold text-foreground/45 truncate">
-                        {formatKoreanDate(event.startDate)}
+                      <span className="text-[11px] font-semibold text-foreground/70 truncate">
+                        {formatPeriod(event.startDate, event.endDate)}
                       </span>
                     </div>
 
@@ -190,11 +192,7 @@ export default function EventsPage() {
                       {event.name}
                     </h2>
 
-                    <div className="space-y-1.5 text-xs text-foreground/60 font-medium mb-5">
-                      <div className="flex items-start gap-2">
-                        <span className="shrink-0">📅</span>
-                        <span>{formatPeriod(event.startDate, event.endDate)}</span>
-                      </div>
+                    <div className="space-y-1.5 text-xs text-foreground/70 font-medium mb-5">
                       <div className="flex items-start gap-2">
                         <span className="shrink-0">📍</span>
                         <span className="line-clamp-1">{event.location}</span>

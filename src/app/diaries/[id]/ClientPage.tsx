@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
 
@@ -56,81 +57,89 @@ export default function ClientPage({
 
   if (loading) {
     return (
-      <main style={containerStyle}>
-        <p style={{ textAlign: "center", padding: "100px", color: "#888" }}>
-          글을 불러오는 중입니다... 🌱
-        </p>
-      </main>
+      <>
+        <SiteHeader />
+        <main className="max-w-3xl mx-auto px-4 pt-24 pb-24">
+          <p className="text-center py-24 text-foreground/70">글을 불러오는 중입니다... 🌱</p>
+        </main>
+      </>
     );
   }
 
   if (!diary) {
     return (
-      <main style={containerStyle}>
-        <p style={{ textAlign: "center", padding: "100px", color: "#888" }}>
-          해당 일기를 찾을 수 없습니다. 😢
-        </p>
-        <div style={{ textAlign: "center" }}>
-          <Link href="/diaries" style={backLinkStyle}>
-            ← 전체 목록으로 돌아가기
-          </Link>
-        </div>
-      </main>
+      <>
+        <SiteHeader />
+        <main className="max-w-3xl mx-auto px-4 pt-24 pb-24">
+          <p className="text-center pt-20 pb-8 text-foreground/70">해당 일기를 찾을 수 없습니다. 😢</p>
+          <div className="text-center">
+            <Link href="/diaries" style={backLinkStyle}>
+              ← 전체 목록으로 돌아가기
+            </Link>
+          </div>
+        </main>
+      </>
     );
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-3.5 sm:px-6 py-6 sm:py-14 pb-28">
-      <header className="mb-4 sm:mb-7 flex items-center justify-between gap-2">
-        <Link href="/diaries" style={backLinkStyle}>← 목록으로 돌아가기</Link>
-        <Link href="/" style={backLinkStyle}>🏡 홈</Link>
+    <>
+    <SiteHeader />
+    <main className="max-w-3xl mx-auto px-3.5 sm:px-6 pt-20 sm:pt-28 pb-20">
+      <header className="mb-4 sm:mb-6 flex items-center justify-between gap-2">
+        <Link href="/diaries" style={backLinkStyle}>← 목록으로</Link>
       </header>
 
       <div className="bg-white p-5 sm:p-10 rounded-[22px] sm:rounded-[28px] shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-[#f0eee0] font-serif">
-        <div className="text-xs sm:text-[13px] text-[#8b4513]/60 mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
+        <div className="text-xs sm:text-[13px] text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
         <h1 className="text-xl sm:text-3xl font-black text-[#2d241e] mb-5 sm:mb-7 leading-snug">{diary.title}</h1>
 
         {/* 이미지가 있을 경우 (슬라이드 구현) */}
-        {((diary.images && diary.images.length > 0) || diary.image) && (
-          <div style={mediaContainer}>
-            <div style={{ position: "relative", width: "100%", aspectRatio: "4/3", background: "#000", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              {/* 이미지 목록 */}
-              <div style={{ display: "flex", transform: `translateX(-${currentImgIdx * 100}%)`, transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)", width: "100%", height: "100%" }}>
-                {(diary.images && diary.images.length > 0 
-                  ? diary.images 
-                  : (diary.image ? [diary.image] : [])
-                ).filter(Boolean).map((img: string, idx: number) => (
-                  <div key={idx} style={{ flex: "0 0 100%", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <img src={webImageUrl(img)} alt={`${diary.title} - ${idx + 1}`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} loading={idx === 0 ? "eager" : "lazy"} decoding="async" />
-                  </div>
-                ))}
-              </div>
+        {((diary.images && diary.images.length > 0) || diary.image) && (() => {
+          const photos: string[] = (diary.images && diary.images.length > 0
+            ? diary.images
+            : (diary.image ? [diary.image] : [])
+          ).filter(Boolean);
+          const current = photos[currentImgIdx] || photos[0];
+          return (
+          <div className="mb-6 rounded-2xl overflow-hidden border border-[#e8e0cf] bg-[#f6f1e7]">
+            <div className="relative flex items-center justify-center min-h-[140px] p-1.5 sm:p-2">
+              {/* 사진은 원본 비율 그대로: 세로 사진은 세로로 길게, 가로 사진은 가로로 넓게 보입니다. */}
+              <img
+                src={webImageUrl(current)}
+                alt={`${diary.title} - ${currentImgIdx + 1}`}
+                className="block w-auto max-w-full h-auto max-h-[70vh] object-contain rounded-xl"
+                loading="eager"
+                decoding="async"
+              />
 
-              {/* 좌우 버튼 (2장 이상일 때만) */}
-              {(diary.images && diary.images.length > 1) && (
+              {/* 좌우 버튼 (2장 이상일 때만) — 사진 위에 겹쳐 두어 검은 여백 위에 뜨지 않습니다. */}
+              {photos.length > 1 && (
                 <>
-                  <button 
-                    onClick={() => setCurrentImgIdx(prev => (prev > 0 ? prev - 1 : diary.images.length - 1))}
-                    style={navButtonStyle("left")}
+                  <button
+                    onClick={() => setCurrentImgIdx(prev => (prev > 0 ? prev - 1 : photos.length - 1))}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/85 text-foreground shadow-md backdrop-blur-sm flex items-center justify-center text-2xl leading-none active:scale-95"
+                    aria-label="이전 사진"
                   >
                     ‹
                   </button>
-                  <button 
-                    onClick={() => setCurrentImgIdx(prev => (prev < diary.images.length - 1 ? prev + 1 : 0))}
-                    style={navButtonStyle("right")}
+                  <button
+                    onClick={() => setCurrentImgIdx(prev => (prev < photos.length - 1 ? prev + 1 : 0))}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/85 text-foreground shadow-md backdrop-blur-sm flex items-center justify-center text-2xl leading-none active:scale-95"
+                    aria-label="다음 사진"
                   >
                     ›
                   </button>
-                  
-                  {/* 페이지 번호 표시 */}
-                  <div style={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", background: "rgba(0,0,0,0.4)", color: "#fff", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold", backdropFilter: "blur(4px)" }}>
-                    {currentImgIdx + 1} / {diary.images.length}
+
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-foreground/55 px-3 py-1 text-[12px] font-bold text-white backdrop-blur-sm">
+                    {currentImgIdx + 1} / {photos.length}
                   </div>
                 </>
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* 영상이 있을 경우 */}
         {diary.video && (
@@ -139,7 +148,7 @@ export default function ClientPage({
           </div>
         )}
 
-        <p className="text-[15px] sm:text-[17px] leading-[1.9] sm:leading-[2] text-[#4d4238] whitespace-pre-wrap">{diary.content}</p>
+        <p className="text-[16px] sm:text-[17px] leading-[1.85] sm:leading-[2] text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
 
         <div className="mt-7 pt-5 border-t border-[#f0eee0] flex justify-end">
           <KakaoShareButton
@@ -147,12 +156,13 @@ export default function ClientPage({
             text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
             url={sharePath || `/diaries/${diary.id}`}
             imageUrl={webImageUrl((diary.images && diary.images[0]) || diary.image)}
-            label="이 일기 카톡으로 공유하기"
-            className="w-full sm:w-auto py-2.5 sm:py-1.5"
+            label="이 일기 공유하기"
+            className="w-auto"
           />
         </div>
       </div>
     </main>
+    </>
   );
 }
 

@@ -38,7 +38,7 @@ export function WeatherWidgetCompact() {
     return (
       <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-primary/10 bg-primary/5 animate-pulse">
         <span className="text-sm">🌤️</span>
-        <span className="text-xs font-bold text-foreground/30">--°</span>
+        <span className="text-xs font-bold text-foreground/70">--°</span>
       </div>
     );
   }
@@ -105,7 +105,7 @@ export default function WeatherWidget() {
       </div>
       <div className="text-right border-l border-primary/10 pl-4">
         <div className="text-2xl font-black text-foreground">{temp}°C</div>
-        <div className="text-[10px] text-foreground/30 font-bold">바람 {wind}m/s</div>
+        <div className="text-[10px] text-foreground/70 font-bold">바람 {wind}m/s</div>
       </div>
     </div>
   );

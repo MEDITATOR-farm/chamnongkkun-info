@@ -7,7 +7,7 @@ export default function SiteFooter() {
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
         <div className="max-w-sm mx-auto md:mx-0">
           <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
-          <p className="text-white/60 leading-relaxed font-serif italic text-base md:text-lg">
+          <p className="text-white/80 leading-relaxed font-serif italic text-base md:text-lg">
             "자연과 함께 숨 쉬고, <br />
             정직한 땀방울로 거제의 삶을 기록합니다."
           </p>
@@ -17,24 +17,24 @@ export default function SiteFooter() {
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Menu</h4>
             <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-              <li><Link href="/" className="hover:text-secondary transition-colors">홈</Link></li>
-              <li><Link href="/#map" className="hover:text-secondary transition-colors">거제지도</Link></li>
-              <li><Link href="/#wisdom" className="hover:text-secondary transition-colors">지혜/인사이트</Link></li>
-              <li><Link href="/signboards" className="hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
-              <li><Link href="/blog" className="hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
-              <li><Link href="/events" className="hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
+              <li><Link href="/" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">홈</Link></li>
+              <li><Link href="/#map" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제지도</Link></li>
+              <li><Link href="/#wisdom" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">지혜/인사이트</Link></li>
+              <li><Link href="/signboards" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
+              <li><Link href="/blog" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
+              <li><Link href="/events" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
             </ul>
           </div>
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Family</h4>
             <ul className="space-y-3 md:space-y-4 text-sm font-medium">
-              <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" rel="noopener noreferrer" className="hover:text-secondary transition-colors">네이버 스토어</a></li>
-              <li><Link href="/about" className="hover:text-secondary transition-colors">참농꾼 소개</Link></li>
+              <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">네이버 스토어</a></li>
+              <li><Link href="/about" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">참농꾼 소개</Link></li>
             </ul>
           </div>
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-secondary uppercase tracking-widest text-xs">Philosophy</h4>
-            <p className="text-xs text-white/40 leading-loose">
+            <p className="text-xs text-white/70 leading-loose">
               우리는 매일의 기록을 통해 <br />
               누적된 신뢰의 가치를 믿습니다.
             </p>
@@ -42,12 +42,12 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/30">
+      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/55">
         <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
-        <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
-          <Link href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</Link>
+        <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/70">
+          <Link href="/privacy" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">개인정보처리방침</Link>
           <span className="text-white/20">·</span>
-          <Link href="/terms" className="hover:text-secondary transition-colors">이용약관</Link>
+          <Link href="/terms" className="inline-flex items-center min-h-[36px] hover:text-secondary transition-colors">이용약관</Link>
         </div>
         <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
       </div>

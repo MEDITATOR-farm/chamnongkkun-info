@@ -15,7 +15,7 @@ export default function ScrollToTop() {
       }
     };
 
-    window.addEventListener("scroll", toggleVisibility);
+    window.addEventListener("scroll", toggleVisibility, { passive: true });
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
@@ -31,7 +31,8 @@ export default function ScrollToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-20 right-4 md:bottom-7 md:right-6 z-40 p-3 md:p-3.5 rounded-full bg-white/85 backdrop-blur-md border border-primary/15 text-primary shadow-xl hover:bg-primary hover:text-white hover:-translate-y-1 transition-all duration-300 group active:scale-95 cursor-pointer"
+      // 하단 탭 바로 위(12px)에 붙여 본문 마지막 줄을 덮지 않게 합니다. 크기는 44px 터치 영역.
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-3 md:bottom-7 md:right-6 z-40 w-11 h-11 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-md border border-primary/15 text-primary shadow-lg hover:bg-primary hover:text-white transition-all duration-300 group active:scale-95 cursor-pointer"
       aria-label="맨 위로 이동"
     >
       <svg

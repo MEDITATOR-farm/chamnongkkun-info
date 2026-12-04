@@ -185,7 +185,7 @@ export default function SpotMap() {
             <button
               key={cat.key}
               onClick={() => {setActiveCategory(cat.key); setSelectedId(undefined);}}
-              className={`flex items-center gap-1 sm:gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-bold transition-all border
+              className={`flex items-center gap-1 sm:gap-1.5 px-3 min-h-[44px] sm:px-4 rounded-full text-xs font-bold transition-all border
                 ${activeCategory === cat.key
                   ? "bg-slate-800 text-white border-slate-800 shadow-md"
                   : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}`}

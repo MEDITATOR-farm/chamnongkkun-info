@@ -23,7 +23,7 @@ export default function DailyWisdomClient({ wisdoms }: { wisdoms: any[] }) {
     <div className="p-6 relative group" translate="no">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-black text-secondary tracking-[0.2em] uppercase">Daily Wisdom</span>
+          <span className="text-[10px] font-black text-secondary-ink tracking-[0.2em] uppercase">Daily Wisdom</span>
           <KakaoShareButton
             title={`[오늘의 명심보감] ${todaysWisdom.chars}`}
             text={todaysWisdom.meaning}
@@ -35,7 +35,7 @@ export default function DailyWisdomClient({ wisdoms }: { wisdoms: any[] }) {
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1">
             <h3 className="text-xl md:text-2xl font-serif font-black text-primary leading-snug">{todaysWisdom.chars}</h3>
-            <span className="text-[10px] font-serif font-bold text-foreground/30 tracking-widest">{todaysWisdom.reading}</span>
+            <span className="text-[10px] font-serif font-bold text-foreground/70 tracking-widest">{todaysWisdom.reading}</span>
           </div>
           <p className="text-base font-serif font-medium text-foreground/70 border-l-2 border-secondary/20 pl-4 mt-2">
             — {todaysWisdom.meaning}

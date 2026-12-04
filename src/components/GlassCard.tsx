@@ -30,7 +30,7 @@ export function NavLinks() {
         <Link
           key={link.name}
           href={link.href}
-          className="text-sm font-semibold text-foreground/60 hover:text-primary transition-colors relative group"
+          className="text-sm font-semibold text-foreground/70 hover:text-primary transition-colors relative group"
         >
           {link.name}
           <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
@@ -51,7 +51,7 @@ export function SectionHeader({ title, subtitle, icon }: { title: string; subtit
     <div className="mb-10 reveal-up">
       <div className="flex items-center gap-2 mb-2">
         {icon && <span className="text-xl">{icon}</span>}
-        <span className="text-xs font-black tracking-[0.2em] text-secondary uppercase">{subtitle || "HERITAGE"}</span>
+        <span className="text-xs font-black tracking-[0.2em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
       </div>
       <h2 className="text-3xl md:text-4xl font-serif font-bold text-foreground">{title}</h2>
     </div>

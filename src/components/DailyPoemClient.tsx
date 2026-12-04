@@ -26,7 +26,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
   if (!poems || poems.length === 0) {
     return (
       <div className="flex items-center justify-center py-20">
-        <p className="text-foreground/30 font-serif italic text-lg">소중한 시가 준비 중입니다.</p>
+        <p className="text-foreground/70 font-serif italic text-lg">소중한 시가 준비 중입니다.</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
             ◀ 이전 시
           </button>
 
-          <span className="text-[11px] font-bold text-foreground/30 whitespace-nowrap px-1">
+          <span className="text-[11px] font-bold text-foreground/70 whitespace-nowrap px-1">
             {currentIndex + 1} / {poems.length}
           </span>
 
@@ -127,14 +127,16 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
           </button>
         </div>
 
-        <KakaoShareButton
-          title={`[오늘의 시] ${poem.author || "참농꾼"}`}
-          text={poem.content ? poem.content.slice(0, 120) : "참농꾼 오늘의 시를 함께 감상해 보세요."}
-          url="/#wisdom"
-          imageUrl={hasBg ? poem.imageUrl : undefined}
-          label="이 시 카톡으로 공유하기"
-          className="w-full py-2.5"
-        />
+        <div className="flex justify-end">
+          <KakaoShareButton
+            title={`[오늘의 시] ${poem.author || "참농꾼"}`}
+            text={poem.content ? poem.content.slice(0, 120) : "참농꾼 오늘의 시를 함께 감상해 보세요."}
+            url="/#wisdom"
+            imageUrl={hasBg ? poem.imageUrl : undefined}
+            label="이 시 공유하기"
+            compact
+          />
+        </div>
       </div>
 
     </div>

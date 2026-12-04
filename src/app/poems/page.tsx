@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 export default function PoemsPage() {
   const [poems, setPoems] = useState<any[]>([]);
@@ -68,6 +69,8 @@ export default function PoemsPage() {
   }, [selectedIndex, goPrev, goNext]);
 
   return (
+    <>
+    <SiteHeader />
     <main style={containerStyle}>
       <header style={headerStyle}>
         <Link href="/" style={backLinkStyle}>← 홈으로 돌아가기</Link>
@@ -151,7 +154,7 @@ export default function PoemsPage() {
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
                   <div style={{ fontSize: 11, opacity: 0.5 }}>{poem.date}</div>
-                  <div style={{ fontSize: 11, fontWeight: "bold", opacity: 0.5 }}>크게 보기 🔍</div>
+                  <div style={{ fontSize: 12, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
                 </div>
               </div>
             );
@@ -336,14 +339,15 @@ export default function PoemsPage() {
         </div>
       )}
     </main>
+    </>
   );
 }
 
-const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "80px 24px", fontFamily: "'Pretendard', sans-serif" };
+const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "76px 18px 48px", fontFamily: "var(--font-sans), sans-serif" };
 const headerStyle: any = { textAlign: "center", marginBottom: 60 };
-const backLinkStyle: any = { color: "#888", textDecoration: "none", fontSize: 14, display: "inline-block", marginBottom: 20 };
+const backLinkStyle: any = { color: "#4b4b4b", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center", minHeight: 44, marginBottom: 8 };
 const titleStyle: any = { fontSize: 32, fontWeight: "bold", color: "#3d3228", marginBottom: 12 };
-const subtitleStyle: any = { color: "#888", fontSize: 16 };
+const subtitleStyle: any = { color: "#5a5a5a", fontSize: 16 };
 const gridStyle: any = {
   display: "grid",
   gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",

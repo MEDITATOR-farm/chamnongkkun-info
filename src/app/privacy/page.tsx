@@ -19,12 +19,12 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
       <main className="max-w-3xl mx-auto px-5 sm:px-6 pt-24 sm:pt-32 pb-24">
-        <Link href="/" className="inline-flex items-center text-sm font-bold text-foreground/40 hover:text-primary transition-colors mb-8">
+        <Link href="/" className="inline-flex items-center text-sm font-bold text-foreground/70 hover:text-primary transition-colors mb-8">
           ← 홈으로
         </Link>
 
         <h1 className="text-3xl sm:text-4xl font-serif font-black tracking-tight mb-3">개인정보처리방침</h1>
-        <p className="text-sm text-foreground/40 mb-12">시행일: {EFFECTIVE_DATE}</p>
+        <p className="text-sm text-foreground/70 mb-12">시행일: {EFFECTIVE_DATE}</p>
 
         <div className="prose prose-neutral max-w-none prose-headings:font-serif prose-headings:text-foreground prose-p:text-foreground/70 prose-li:text-foreground/70 prose-a:text-primary">
           <p>
@@ -146,7 +146,7 @@ export default function PrivacyPage() {
 
         <div className="mt-16 pt-8 border-t border-primary/10 flex flex-wrap gap-4 text-sm font-bold">
           <Link href="/terms" className="text-primary hover:underline">이용약관 보기 →</Link>
-          <Link href="/" className="text-foreground/40 hover:text-primary transition-colors">홈으로</Link>
+          <Link href="/" className="text-foreground/70 hover:text-primary transition-colors">홈으로</Link>
         </div>
       </main>
       <SiteFooter />

@@ -70,7 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         ) : null}
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${nanumMyeongjo.variable} ${outfit.variable} antialiased font-sans pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${nanumMyeongjo.variable} ${outfit.variable} antialiased font-sans pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
         <CursorEffect />
         {children}
         {/* <RecentViewsDrawer /> ← 나중에 활성화 예정 */}

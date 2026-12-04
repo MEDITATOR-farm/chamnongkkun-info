@@ -19,7 +19,7 @@ export default function KakaoShareButton({
   text = "",
   url,
   imageUrl,
-  label = "카톡 공유",
+  label = "공유",
   compact = false,
   className = "",
 }: KakaoShareButtonProps) {
@@ -61,6 +61,8 @@ export default function KakaoShareButton({
   };
 
   const handleShare = async (e: React.MouseEvent) => {
+    // 카드 전체가 링크인 곳에서도 공유 버튼이 페이지만 넘기지 않도록 합니다.
+    e.preventDefault();
     e.stopPropagation();
 
     const fullUrl = buildFullUrl(url);
@@ -131,17 +133,26 @@ export default function KakaoShareButton({
     <button
       type="button"
       onClick={handleShare}
-      title="카카오톡이나 메시지로 공유하기"
+      title={label}
+      aria-label={label}
       className={`inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-all active:scale-95 cursor-pointer select-none ${
         statusMessage
           ? "bg-emerald-600 text-white shadow-sm"
-          : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] shadow-sm border border-[#E5CE00]/60"
+          : compact
+            ? "bg-white/85 text-foreground/70 border border-primary/15 shadow-sm"
+            : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] shadow-sm border border-[#E5CE00]/60"
       } ${
-        compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1.5 text-xs sm:text-sm"
+        compact ? "w-11 h-11 shrink-0" : "px-4 min-h-[44px] py-2 text-xs sm:text-sm"
       } ${className}`}
     >
-      <span aria-hidden="true">{statusMessage ? "✅" : "💬"}</span>
-      <span>{statusMessage || label}</span>
+      <span aria-hidden="true" className={compact ? "text-base" : ""}>
+        {statusMessage ? "✅" : "💬"}
+      </span>
+      {compact ? (
+        <span className="sr-only">{statusMessage || label}</span>
+      ) : (
+        <span>{statusMessage || label}</span>
+      )}
     </button>
   );
 }

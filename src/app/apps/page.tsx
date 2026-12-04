@@ -144,13 +144,13 @@ export default function AppsPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/blog"
-            className="text-xs sm:text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs sm:text-sm font-semibold text-foreground/70 hover:text-primary transition-colors flex items-center gap-1"
           >
             📰 거제소식
           </Link>
           <Link
             href="/"
-            className="text-xs sm:text-sm font-semibold text-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs sm:text-sm font-semibold text-foreground/70 hover:text-primary transition-colors flex items-center gap-1"
           >
             ← 홈으로
           </Link>
@@ -167,7 +167,7 @@ export default function AppsPage() {
           <h1 className="text-3xl md:text-5xl font-serif font-black tracking-tight mb-4">
             🧩 참농꾼 앱 놀이터
           </h1>
-          <p className="text-base text-foreground/60 max-w-xl mx-auto leading-relaxed">
+          <p className="text-base text-foreground/70 max-w-xl mx-auto leading-relaxed">
             직접 만든 웹 게임이나 유용한 미니 HTML 어플을 올리고, 브라우저에서 바로 실행하거나 내려받을 수 있는 자료실입니다.
           </p>
         </div>
@@ -196,10 +196,10 @@ export default function AppsPage() {
                     웹앱 / 설치 지원
                   </span>
                 </div>
-                <p className="text-xs text-foreground/60 mt-1 leading-relaxed">
+                <p className="text-xs text-foreground/70 mt-1 leading-relaxed">
                   해서체 한자를 입력하면 유니코드 소전(小篆) 글자로 변환해주는 유용한 서예·한자 변환기입니다.
                 </p>
-                <div className="text-[11px] text-foreground/40 mt-1.5 font-mono">
+                <div className="text-[11px] text-foreground/70 mt-1.5 font-mono">
                   meditator-farm.github.io/sojeon
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default function AppsPage() {
             <span className="text-xl">📤</span>
             <h2 className="text-lg md:text-xl font-bold font-serif">어플 업로드 (관리자)</h2>
           </div>
-          <p className="text-xs text-foreground/50 mb-6">
+          <p className="text-xs text-foreground/70 mb-6">
             HTML 파일(.html, .htm)을 선택하고 관리자 비밀번호를 입력하여 웹사이트에 바로 등록하세요. (최대 5MB)
           </p>
 
@@ -266,7 +266,7 @@ export default function AppsPage() {
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2">
-            <span className="text-xs text-foreground/40">
+            <span className="text-xs text-foreground/70">
               * 동일한 파일명으로 업로드하면 최신 파일로 자동 갱신됩니다.
             </span>
             <button
@@ -305,14 +305,14 @@ export default function AppsPage() {
             <button
               onClick={load}
               disabled={loading}
-              className="text-xs text-foreground/60 hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-xs text-foreground/70 hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
             >
               🔄 새로고침
             </button>
           </div>
 
           {loading && (
-            <div className="py-12 text-center text-foreground/40 text-sm">
+            <div className="py-12 text-center text-foreground/70 text-sm">
               목록을 불러오는 중입니다...
             </div>
           )}
@@ -324,7 +324,7 @@ export default function AppsPage() {
           )}
 
           {!loading && !loadError && apps.length === 0 && (
-            <div className="py-16 text-center text-foreground/40 text-sm">
+            <div className="py-16 text-center text-foreground/70 text-sm">
               <p className="text-3xl mb-3">🎮</p>
               아직 등록된 어플이 없습니다.
               {isAdmin ? " 위의 업로드 폼을 통해 첫 번째 어플을 등록해 보세요!" : " 조금만 기다려 주세요."}
@@ -345,7 +345,7 @@ export default function AppsPage() {
                         <span>🕹️</span>
                         <span>{app.name}</span>
                       </div>
-                      <div className="text-xs text-foreground/40 mt-1 flex items-center gap-2">
+                      <div className="text-xs text-foreground/70 mt-1 flex items-center gap-2">
                         <span>용량: {formatSize(app.size)}</span>
                         <span>•</span>
                         <span>등록일: {formatDate(app.uploaded)}</span>

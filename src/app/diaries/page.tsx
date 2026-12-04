@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 import { webImageUrl } from "@/lib/webImage";
 
 // 일기 목록은 날짜(date) 내림차순, 같은 날이면 등록 id 내림차순으로 보여 줍니다.
@@ -17,6 +18,8 @@ function sortDiaries(list: any[]) {
 export default function DiariesPage() {
   const [diaries, setDiaries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // 배포 시점에 정적 상세 페이지가 만들어진 일기 번호 (그 밖의 새 일기는 /diaries/view?id= 로 엽니다)
+  const [staticIds, setStaticIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const loadDiaries = async () => {
@@ -44,77 +47,105 @@ export default function DiariesPage() {
       }
     };
     loadDiaries();
+
+    fetch("/data/diaries.json")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setStaticIds(new Set(data.map((d: any) => String(d.id))));
+        }
+      })
+      .catch(() => {});
   }, []);
 
+  const diaryHref = (diary: any) => {
+    const id = String(diary.id);
+    return staticIds.has(id) ? `/diaries/${encodeURIComponent(id)}` : `/diaries/view?id=${encodeURIComponent(id)}`;
+  };
+
   return (
-    <main style={containerStyle}>
-      <header style={headerStyle}>
-        <Link href="/" style={backLinkStyle}>← 홈으로</Link>
-        <h1 style={titleStyle}>🧑‍🌾 참농꾼의 농부 일기</h1>
-        <p style={subtitleStyle}>흙과 땀으로 적어 내려간 농부님의 소중한 기록입니다.</p>
-        <Link href="/admin#diary" style={writeButtonStyle}>✍️ 새 일기 쓰기</Link>
-      </header>
+    <div className="min-h-screen bg-background text-foreground font-sans">
+      <SiteHeader />
 
-      {loading ? (
-        <p style={{ textAlign: "center", padding: "100px", color: "#888" }}>일기를 불러오는 중입니다... 🌱</p>
-      ) : (
-        <div style={gridStyle}>
-          {diaries.map((diary) => (
-            <div key={diary.id} style={diaryCard}>
-              <div style={dateStyle}>{diary.date}</div>
-              <h3 style={diaryTitle}>{diary.title}</h3>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-16">
+        <header className="text-center mb-7 sm:mb-10 reveal-up">
+          <h1
+            className="font-serif font-black text-foreground tracking-tight leading-[1.25]"
+            style={{ fontSize: "clamp(26px, 7vw, 40px)" }}
+          >
+            <span className="block text-2xl mb-1" aria-hidden="true">🧑‍🌾</span>
+            참농꾼의 농부일기
+          </h1>
+          <p className="mt-3 text-sm sm:text-base text-foreground/70 leading-relaxed">
+            흙과 땀으로 적어 내려간 농부의 소중한 기록입니다.
+          </p>
+          <Link
+            href="/admin#diary"
+            className="mt-5 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary text-white text-sm font-bold shadow-md shadow-primary/15 active:scale-[0.99] transition-all"
+          >
+            ✍️ 새 일기 쓰기
+          </Link>
+        </header>
 
-              {/* 이미지 출력 */}
-              {(diary.image || (diary.images && diary.images[0])) && (
-                <div style={mediaContainer}>
-                  <img src={webImageUrl(diary.image || diary.images[0])} alt={diary.title} style={mediaImage} />
-                </div>
-              )}
+        {loading ? (
+          <p className="text-center py-24 text-foreground/70">일기를 불러오는 중입니다... 🌱</p>
+        ) : (
+          <div className="space-y-6 sm:space-y-8">
+            {diaries.map((diary) => {
+              const thumb = diary.image || (diary.images && diary.images[0]);
+              return (
+                <Link
+                  key={diary.id}
+                  href={diaryHref(diary)}
+                  className="block rounded-2xl bg-white border border-[#f0eee0] shadow-[0_8px_24px_rgba(0,0,0,0.035)] p-[18px] sm:p-7 active:scale-[0.995] transition-transform"
+                >
+                  <div className="text-xs font-sans font-bold tracking-wide text-[#8b5a2b]/80 mb-1.5">
+                    {diary.date}
+                  </div>
+                  <h2 className="text-[19px] sm:text-2xl font-serif font-bold text-[#3d3228] leading-snug">
+                    {diary.title}
+                  </h2>
 
-              {/* 영상 출력 */}
-              {diary.video && (
-                <div style={mediaContainer}>
-                  <video src={diary.video} controls style={mediaImage} />
-                </div>
-              )}
+                  {thumb && (
+                    <div className="mt-3.5 rounded-xl overflow-hidden bg-[#f6f1e7]">
+                      <img
+                        src={webImageUrl(thumb)}
+                        alt={diary.title}
+                        className="w-full aspect-[4/3] object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  )}
 
-              <p style={diaryContent}>{diary.content}</p>
-            </div>
-          ))}
+                  {diary.video && (
+                    <div className="mt-3.5 rounded-xl overflow-hidden bg-black">
+                      <video src={diary.video} controls playsInline preload="metadata" className="w-full max-h-[420px] object-contain" />
+                    </div>
+                  )}
 
-          {diaries.length === 0 && (
-            <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "100px 0" }}>
-              <p style={{ fontSize: 20, color: "#aaa", marginBottom: 20 }}>아직 기록된 일기가 없습니다. 🌾</p>
-              <Link href="/admin#diary" style={{ color: "#4a7c59", fontWeight: "bold" }}>첫 일기 쓰러 가기</Link>
-            </div>
-          )}
-        </div>
-      )}
-    </main>
+                  <p className="mt-3.5 text-[16px] leading-[1.85] text-[#4d4238] whitespace-pre-wrap line-clamp-4">
+                    {diary.content}
+                  </p>
+
+                  <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-primary">
+                    일기 읽기 <span aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              );
+            })}
+
+            {diaries.length === 0 && (
+              <div className="text-center py-20">
+                <p className="text-lg text-foreground/70 mb-4">아직 기록된 일기가 없습니다. 🌾</p>
+                <Link href="/admin#diary" className="inline-flex min-h-[44px] items-center px-4 rounded-full bg-primary/10 text-primary font-bold">
+                  첫 일기 쓰러 가기
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
-
-const containerStyle: any = { maxWidth: 900, margin: "0 auto", padding: "80px 24px", fontFamily: "'Pretendard', sans-serif" };
-const headerStyle: any = { textAlign: "center", marginBottom: 80 };
-const backLinkStyle: any = { color: "#888", textDecoration: "none", fontSize: 14, display: "inline-block", marginBottom: 20 };
-const titleStyle: any = { fontSize: 40, fontWeight: "900", color: "#2d241e", marginBottom: 15 };
-const subtitleStyle: any = { color: "#888", fontSize: 18, marginBottom: 30 };
-const writeButtonStyle: any = { 
-  display: "inline-block", padding: "12px 24px", borderRadius: 30, background: "#4a7c59", 
-  color: "#fff", textDecoration: "none", fontSize: 16, fontWeight: "bold", boxShadow: "0 4px 15px rgba(74, 124, 89, 0.2)"
-};
-
-const gridStyle: any = { display: "flex", flexDirection: "column", gap: 40 };
-
-const diaryCard: any = { 
-  background: "#fff", padding: "40px", borderRadius: 16,
-  boxShadow: "0 10px 30px rgba(0,0,0,0.03)", border: "1px solid #f0eee0",
-  position: "relative", transition: "0.3s",
-  fontFamily: "'Noto Serif KR', serif"
-};
-
-const dateStyle: any = { fontSize: 14, color: "#8b4513", opacity: 0.6, marginBottom: 12 };
-const diaryTitle: any = { fontSize: 24, fontWeight: "bold", color: "#3d3228", marginBottom: 20 };
-const diaryContent: any = { fontSize: 17, lineHeight: 1.9, color: "#5d5248", whiteSpace: "pre-wrap" };
-const mediaContainer: any = { marginBottom: 24, borderRadius: 12, overflow: "hidden", border: "1px solid #f0eee0" };
-const mediaImage: any = { width: "100%", maxHeight: 500, objectFit: "contain", display: "block" };
