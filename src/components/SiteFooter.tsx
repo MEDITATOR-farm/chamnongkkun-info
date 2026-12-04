@@ -3,7 +3,7 @@ import Link from "next/link";
 // 사이트 공통 푸터 (홈 푸터와 같은 내용)
 export default function SiteFooter() {
   return (
-    <footer className="bg-primary text-white/90 py-12 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left mt-20">
+    <footer className="bg-primary text-white/90 pt-12 pb-24 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left mt-20">
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
         <div className="max-w-sm mx-auto md:mx-0">
           <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
@@ -42,7 +42,7 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/20">
+      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/30">
         <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
         <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/40">
           <Link href="/privacy" className="hover:text-secondary transition-colors">개인정보처리방침</Link>

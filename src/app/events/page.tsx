@@ -1,29 +1,75 @@
-import Link from 'next/link';
-import fs from 'fs';
-import path from 'path';
+import Link from "next/link";
+import fs from "fs";
+import path from "path";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import ScrollToTop from "@/components/ScrollToTop";
 
 interface EventItem {
   id: number;
   name: string;
   category: string;
   location: string;
+  target?: string;
   summary: string;
   startDate: string;
   endDate: string;
+  link?: string;
+  image?: string;
+  source?: string;
 }
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 function todayKst() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 }
 
-// 종료일이 오늘보다 이전인 행사는 화면에서 제외한다 (상시·미정은 노출)
 function isOngoing(endDate: string, today: string) {
-  const raw = String(endDate || '').trim();
-  if (!raw || raw === '상시') return true;
+  const raw = String(endDate || "").trim();
+  if (!raw || raw === "상시") return true;
   return raw >= today;
 }
 
-function getEvents() {
+function formatKoreanDate(dateStr?: string) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || "일정 미정";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(`${dateStr}T00:00:00+09:00`);
+  const day = WEEKDAYS[dt.getDay()];
+  return `${y}. ${String(m).padStart(2, "0")}. ${String(d).padStart(2, "0")} (${day})`;
+}
+
+function formatPeriod(startDate?: string, endDate?: string) {
+  if (!startDate) return "일정 미정";
+  if (!endDate || startDate === endDate) return formatKoreanDate(startDate);
+  return `${formatKoreanDate(startDate)} ~ ${formatKoreanDate(endDate)}`;
+}
+
+function getDdayBadge(startDate: string, endDate: string, today: string) {
+  if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+    return { label: "예정", tone: "bg-primary/90 text-white" };
+  }
+  if (today >= startDate && (!endDate || today <= endDate)) {
+    return { label: "진행중", tone: "bg-rose-600 text-white" };
+  }
+  const t0 = new Date(`${today}T00:00:00+09:00`).getTime();
+  const t1 = new Date(`${startDate}T00:00:00+09:00`).getTime();
+  const diff = Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
+  if (diff <= 0) return { label: "오늘", tone: "bg-rose-600 text-white" };
+  if (diff <= 7) return { label: `D-${diff}`, tone: "bg-amber-500 text-white" };
+  return { label: `D-${diff}`, tone: "bg-primary/90 text-white" };
+}
+
+function extractFee(summary?: string) {
+  const match = String(summary || "").match(/관람료\s*:\s*([^)）]+)/);
+  if (!match) return null;
+  const fee = match[1].trim();
+  if (fee.includes("무료")) return { label: "무료", style: "bg-emerald-600/90 text-white" };
+  if (fee.includes("유료")) return { label: "유료", style: "bg-slate-900/80 text-white" };
+  return { label: fee, style: "bg-slate-900/80 text-white" };
+}
+
+function getEvents(): EventItem[] {
   const filePath = path.join(process.cwd(), "public/data/chamnongkkun-info.json");
   if (!fs.existsSync(filePath)) return [];
   try {
@@ -31,78 +77,152 @@ function getEvents() {
     const today = todayKst();
     return (data.events || [])
       .filter((event: EventItem) => isOngoing(event.endDate, today))
-      .sort((a: EventItem, b: EventItem) => String(a.startDate || "").localeCompare(String(b.startDate || "")));
-  } catch (e) {
+      .sort((a: EventItem, b: EventItem) =>
+        String(a.startDate || "").localeCompare(String(b.startDate || ""))
+      );
+  } catch {
     return [];
   }
 }
 
 export default function EventsPage() {
+  const today = todayKst();
   const events = getEvents();
 
   return (
-    <div className="min-h-screen bg-[#f8fbff] font-sans text-gray-800 selection:bg-cyan-200">
-      <div className="max-w-6xl mx-auto px-4 py-20">
-        <Link href="/" className="group inline-flex items-center text-sm font-bold text-slate-400 hover:text-cyan-600 mb-12 transition-all">
-          <span className="mr-2 group-hover:-translate-x-1 transition-transform">←</span> 홈으로 돌아가기
-        </Link>
-        
-        <div className="mb-16">
-          <h1 className="text-[clamp(1.8rem,5vw,2.25rem)] md:text-5xl font-black text-slate-800 mb-4 tracking-tighter">
-            거제 <span className="text-cyan-500">행사 · 공연</span> 일정
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
+      <SiteHeader />
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-36 pb-16">
+        {/* 페이지 헤더 */}
+        <header className="text-center mb-12 sm:mb-16 reveal-up">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
+            GEOJE STAGE &amp; FESTIVALS · 거제 문화 캘린더
+          </span>
+          <h1
+            className="text-3xl sm:text-5xl font-serif font-black tracking-tight mb-4"
+            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
+          >
+            거제 행사 · 공연 일정
           </h1>
-          <p className="text-slate-500 font-medium">
-            거제시문화예술재단 등 공개 자료로 모은, 지금 열리는 공연과 축제 일정입니다.
+          <p
+            className="text-sm sm:text-lg text-foreground/55 max-w-xl mx-auto leading-relaxed"
+            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
+          >
+            거제시문화예술재단 등 공개 자료를 바탕으로
+            <br className="hidden sm:block" /> 곧 열리는 공연과 문화 행사를 날짜순으로 정리했습니다.
           </p>
-        </div>
+          {events.length > 0 && (
+            <div className="mt-5 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/8 text-primary text-xs font-bold">
+              <span>🎪</span>
+              <span>진행 · 예정 행사 총 {events.length}건</span>
+            </div>
+          )}
+        </header>
 
         {events.length === 0 ? (
-          <div className="py-32 glass rounded-[40px] text-center border-dashed border-2 border-slate-200">
-            <p className="text-slate-400 text-lg font-bold">진행 중인 행사가 없습니다.</p>
+          <div className="glass-nature rounded-[32px] py-24 px-6 text-center border border-primary/10">
+            <p className="text-4xl mb-4">🎪</p>
+            <p className="text-foreground/50 text-base sm:text-lg font-serif font-bold">
+              현재 예정된 거제 행사 일정이 없습니다.
+            </p>
+            <p className="text-xs sm:text-sm text-foreground/40 mt-2">
+              새로운 공연·축제 소식이 올라오면 자동으로 업데이트됩니다.
+            </p>
           </div>
         ) : (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((event: EventItem) => (
-              <Link
-                key={event.id}
-                href={`/events/${event.id}`}
-                className="glass-card group p-8 rounded-[32px] flex flex-col h-full hover:-translate-y-2"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <span className="px-4 py-1.5 bg-emerald-50 text-emerald-600 text-[10px] font-black rounded-full border border-emerald-100 uppercase tracking-tighter">
-                    {event.category}
-                  </span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                </div>
-                
-                <h2 className="text-xl font-bold text-slate-800 mb-4 group-hover:text-emerald-600 transition-colors line-clamp-2">
-                  {event.name}
-                </h2>
-                
-                <div className="text-slate-400 text-xs mb-6 space-y-2 font-medium">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-slate-100 p-1.5 rounded-lg text-base">📍</span> {event.location}
+          <div className="grid gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => {
+              const dday = getDdayBadge(event.startDate, event.endDate, today);
+              const fee = extractFee(event.summary);
+
+              return (
+                <Link
+                  key={event.id}
+                  href={`/events/${event.id}`}
+                  className="glass-nature group rounded-[28px] overflow-hidden border border-primary/10 flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-300"
+                >
+                  {/* 포스터 이미지 영역 (잘리지 않게 원본 비율 보존) */}
+                  <div className="relative h-60 bg-gradient-to-br from-primary/10 via-accent/10 to-secondary/15 flex items-center justify-center overflow-hidden p-3">
+                    {event.image ? (
+                      <img
+                        src={event.image}
+                        alt={event.name}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="max-h-full max-w-full object-contain rounded-xl shadow-md transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <span className="text-5xl opacity-60">🎭</span>
+                    )}
+
+                    {/* 좌상단 D-Day 배지 */}
+                    <span
+                      className={`absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide shadow-sm ${dday.tone}`}
+                    >
+                      {dday.label}
+                    </span>
+
+                    {/* 우상단 관람료 배지 */}
+                    {fee && (
+                      <span
+                        className={`absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-sm shadow-sm ${fee.style}`}
+                      >
+                        {fee.label}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="bg-slate-100 p-1.5 rounded-lg text-base">📅</span> {event.startDate} ~ {event.endDate}
+
+                  {/* 본문 영역 */}
+                  <div className="p-6 flex flex-col flex-1">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="text-[11px] font-bold text-primary bg-primary/8 px-2.5 py-0.5 rounded-full">
+                        {event.source || event.category || "행사"}
+                      </span>
+                      <span className="text-[11px] font-semibold text-foreground/45 truncate">
+                        {formatKoreanDate(event.startDate)}
+                      </span>
+                    </div>
+
+                    <h2 className="text-lg font-serif font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 mb-4">
+                      {event.name}
+                    </h2>
+
+                    <div className="space-y-1.5 text-xs text-foreground/60 font-medium mb-5">
+                      <div className="flex items-start gap-2">
+                        <span className="shrink-0">📅</span>
+                        <span>{formatPeriod(event.startDate, event.endDate)}</span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <span className="shrink-0">📍</span>
+                        <span className="line-clamp-1">{event.location}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto pt-4 border-t border-primary/8 flex items-center justify-between text-xs font-bold text-primary">
+                      <span>행사 안내 보기</span>
+                      <span className="transition-transform group-hover:translate-x-1">→</span>
+                    </div>
                   </div>
-                </div>
-                
-                <p className="text-slate-500 text-sm line-clamp-3 leading-relaxed mb-8 flex-grow opacity-80">
-                  {event.summary}
-                </p>
-                
-                <div className="flex items-center justify-between text-[11px] font-black text-emerald-500 group-hover:text-emerald-700 transition-colors border-t border-emerald-50/50 pt-6">
-                  <span>VIEW DETAILS</span>
-                  <svg className="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
-      </div>
+
+        <div className="mt-14 text-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border-2 border-primary/20 text-primary font-bold hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5"
+          >
+            🏡 홈으로 돌아가기
+          </Link>
+        </div>
+      </main>
+
+      <SiteFooter />
+      <ScrollToTop />
     </div>
   );
 }
