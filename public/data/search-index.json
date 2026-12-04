@@ -2,14 +2,6 @@
   {
     "type": "data",
     "category": "events",
-    "title": "12월 두시 음악 살롱 - 유사랑 콰르텟",
-    "summary": "2026-12-03~2026-12-03 거제문화예술회관 소극장 (관람료: 유료) 공연입니다.",
-    "content": "",
-    "link": "/events/1600000000000"
-  },
-  {
-    "type": "data",
-    "category": "events",
     "title": "뮤지컬 <빨래>",
     "summary": "2026-12-05~2026-12-05 거제문화예술회관 대극장 (관람료: 유료) 공연입니다.",
     "content": "",
@@ -28,6 +20,14 @@
     "category": "events",
     "title": "Homage to MOZART(1756-1791)",
     "summary": "2026-12-09~2026-12-09 거제문화예술회관 소극장 (관람료: 무료) 공연입니다.",
+    "content": "",
+    "link": "/events/1600000000003"
+  },
+  {
+    "type": "data",
+    "category": "events",
+    "title": "거제콘서트콰이어 제3회 정기연주회",
+    "summary": "2026-12-10~2026-12-10 거제문화예술회관 대극장 (관람료: 무료) 공연입니다.",
     "content": "",
     "link": "/events/1600000000003"
   },
