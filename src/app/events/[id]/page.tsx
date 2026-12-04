@@ -23,6 +23,7 @@ interface InfoItem {
   image?: string;
   source?: string;
   detailContent?: string;
+  notice?: string;
 }
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -264,6 +265,13 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                     </span>
                   )}
                 </div>
+
+                {/* 일정 변경 안내 (손으로 정정한 일정 등) */}
+                {event.notice && (
+                  <p className="mb-5 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-bold text-amber-800 leading-relaxed">
+                    🔔 {event.notice}
+                  </p>
+                )}
 
                 {/* 행사 제목 */}
                 <h1

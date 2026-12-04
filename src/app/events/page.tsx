@@ -17,6 +17,7 @@ interface EventItem {
   link?: string;
   image?: string;
   source?: string;
+  notice?: string;
 }
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -198,6 +199,12 @@ export default function EventsPage() {
                         <span className="shrink-0">📍</span>
                         <span className="line-clamp-1">{event.location}</span>
                       </div>
+                      {event.notice && (
+                        <div className="flex items-start gap-2 pt-0.5 font-bold text-amber-700">
+                          <span className="shrink-0">🔔</span>
+                          <span className="line-clamp-2">{event.notice}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-auto pt-4 border-t border-primary/8 flex items-center justify-between text-xs font-bold text-primary">

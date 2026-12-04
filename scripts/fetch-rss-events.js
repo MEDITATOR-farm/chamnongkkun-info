@@ -117,7 +117,12 @@ ${recentItems}`;
 
     // 데이터 추가
     db.events.unshift(newEvent);
-    if (db.events.length > 8) db.events = db.events.slice(0, 8);
+    // 기존에 모아 둔 행사(손으로 등록한 8건 포함)를 지우지 않도록,
+    // 종료된 것만 빼고 날짜순으로 정리해 최대 24건까지 남긴다.
+    db.events = db.events
+      .filter((e) => e && e.name && !isExpired(e.endDate, kstToday()))
+      .sort((a, b) => String(a.startDate || '9999-12-31').localeCompare(String(b.startDate || '9999-12-31')))
+      .slice(0, 24);
 
     await fs.writeFile(DATA_FILE_PATH, JSON.stringify(db, null, 2), 'utf-8');
     console.log(`🎉 새로운 소식을 자동으로 찾았습니다: ${newEvent.name}`);

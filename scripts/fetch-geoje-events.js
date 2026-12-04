@@ -8,9 +8,16 @@
 //     - areaCode/sigunguCode는 폐기되어 법정동 코드(lDongRegnCd/lDongSignguCd)를 사용
 //  2) 거제시문화예술재단(www.geojeart.or.kr) 공연일정 스크래핑
 //     - 키 없이 접속 가능하며 거제문화예술회관 공연·대관 일정을 제공
+//  3) 거제시 공식 블로그(blog.naver.com/geojecity) RSS
+//     - 축제·행사·공연 관련 글만 골라 날짜를 읽어 행사로 등록 (해외 IP에서도 응답)
+//     - 기존 수동 등록 행사는 이름·별칭 기준으로 건너뛰고, '송년불꽃축제'처럼
+//       손으로 정정한 일정(pinned)은 다른 날짜의 소식이 와도 덮어쓰지 않습니다.
 //
-// 두 소스 모두 실패해도 스크립트는 종료되지 않고, 기존 데이터에서
+// 세 소스 모두 실패해도 스크립트는 종료되지 않고, 기존 데이터에서
 // '이미 끝난 행사'만 제거해 저장합니다. (종료일이 오늘 이전이면 화면·블로그에서 제외)
+//
+// 사용법: node scripts/fetch-geoje-events.js [--dry-run]
+//   --dry-run 을 붙이면 수집 결과만 확인하고 데이터 파일은 쓰지 않습니다.
 
 const fs = require('fs').promises;
 const path = require('path');
@@ -19,8 +26,17 @@ const DATA_FILE_PATH = path.join(__dirname, '../public/data/chamnongkkun-info.js
 const TOUR_API_BASE = 'https://apis.data.go.kr/B551011/KorService2';
 const GEOJE_ARTS_URL = 'https://www.geojeart.or.kr/program/program_1.asp';
 const GEOJE_ARTS_LOOKAHEAD_DAYS = 120;
+const GEOJE_BLOG_RSS_URL = 'https://rss.blog.naver.com/geojecity.xml';
+const GEOJE_BLOG_LOOKBACK_DAYS = 60;
 const FETCH_TIMEOUT_MS = 20000;
 const MAX_EVENTS = 24;
+
+// 거제시 공식 블로그에서 행사로 볼 글의 제목 키워드
+const BLOG_EVENT_KEYWORDS = ['축제', '페스티벌', '페스타', '공연', '음악회', '점등', '개최', '문화행사'];
+// 행사가 아닌 안내·모집 글을 걸러내는 키워드 (축제 카테고리 글에는 적용하지 않음)
+const BLOG_EXCLUDE_KEYWORDS = ['모집', '접수', '설문', '의견조사', '공고', '입찰', '채용', '휴장', '통제', '분리배출', '계절관리제', '사기', '단속', '점검', '배포'];
+// 자동 소스가 다른 날짜로 덮어쓰면 안 되는 행사 (손으로 정정한 일정)
+const PINNED_NAME_KEYWORDS = ['송년불꽃축제'];
 
 // ---------- 날짜 도우미 (한국 시간 기준) ----------
 function kstToday() {
@@ -90,6 +106,92 @@ async function fetchWithTimeout(url) {
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; chamnongkkun-info/1.0)' },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
+}
+
+// ---------- 공통: 이름·날짜 비교 도우미 ----------
+function kstIsoOf(date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(date);
+}
+
+function daysBetween(isoStart, isoEnd) {
+  const a = new Date(`${isoStart}T00:00:00+09:00`).getTime();
+  const b = new Date(`${isoEnd}T00:00:00+09:00`).getTime();
+  return Math.round((b - a) / 86400000);
+}
+
+// 행사에 붙여 둔 별칭까지 포함한 이름 키 목록
+function nameKeysOf(event) {
+  const names = [event.name, ...(Array.isArray(event.aliases) ? event.aliases : [])];
+  return names.map(normalizeName).filter((k) => k.length >= 4);
+}
+
+// 이름이 사실상 같은 행사인지 (완전 일치 또는 한쪽이 다른 쪽을 포함)
+function findSameEventByName(item, entries) {
+  const key = normalizeName(item.name);
+  if (!key) return null;
+  for (const event of entries) {
+    for (const existingKey of nameKeysOf(event)) {
+      if (existingKey === key) return event;
+      if (existingKey.length >= 8 && key.length >= 8 && (key.includes(existingKey) || existingKey.includes(key))) {
+        return event;
+      }
+    }
+  }
+  return null;
+}
+
+function nameTokens(name) {
+  return String(name || '')
+    .replace(/[^0-9A-Za-z가-힣]+/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 3);
+}
+
+// 단어가 겹치는 정도 (같은 단어는 길이만큼, 앞부분이 겹쳐도 4자 이상이면 인정)
+function tokenOverlapScore(a, b) {
+  let score = 0;
+  for (const ta of nameTokens(a)) {
+    for (const tb of nameTokens(b)) {
+      if (ta === tb) {
+        score += ta.length;
+        break;
+      }
+      const shared = Math.min(ta.length, tb.length);
+      if (shared >= 4 && (ta.startsWith(tb) || tb.startsWith(ta))) {
+        score += shared;
+        break;
+      }
+    }
+  }
+  return score;
+}
+
+// 제목이 달라도 같은 행사를 가리키는 경우(예: 블로그 제목 vs 손으로 정리한 이름)를 걸러낸다.
+function findLikelySameEvent(item, entries) {
+  const byName = findSameEventByName(item, entries);
+  if (byName) return byName;
+  const itemStart = toDash(item.startDate);
+  for (const event of entries) {
+    const eventStart = toDash(event.startDate);
+    if (!itemStart || !eventStart) continue;
+    if (Math.abs(daysBetween(eventStart, itemStart)) > 7) continue;
+    if (tokenOverlapScore(event.name, item.name) >= 10) return event;
+  }
+  return null;
+}
+
+// pinned 행사(손으로 정정한 일정)와 같은 이름/별칭을 언급하는 소식은 날짜가 달라도 건너뛴다.
+function findPinnedConflict(item, entries) {
+  const haystack = [item.name, item.rssTitle, item.rssDescription].filter(Boolean).join(' ');
+  const itemYear = toDash(item.startDate).slice(0, 4);
+  for (const event of entries) {
+    if (!event.pinned) continue;
+    const eventYear = toDash(event.startDate).slice(0, 4);
+    if (itemYear && eventYear && itemYear !== eventYear) continue;
+    const keywords = [...PINNED_NAME_KEYWORDS, ...(Array.isArray(event.aliases) ? event.aliases : [])];
+    if (keywords.some((k) => k && haystack.includes(k))) return event;
+  }
+  return null;
 }
 
 // ---------- 1) 한국관광공사 축제 API ----------
@@ -231,6 +333,219 @@ async function fetchGeojeArtsPerformances(today) {
   return events;
 }
 
+// ---------- 3) 거제시 공식 블로그 RSS ----------
+function parseRssItems(xml) {
+  const items = [];
+  const blocks = String(xml || '').match(/<item>[\s\S]*?<\/item>/g) || [];
+  for (const block of blocks) {
+    const read = (tag) => {
+      const m = block.match(new RegExp(`<${tag}>\\s*(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?\\s*</${tag}>`));
+      if (!m) return '';
+      return decodeEntities(m[1].replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').trim());
+    };
+    items.push({
+      title: read('title'),
+      link: read('link'),
+      category: read('category'),
+      pubDate: read('pubDate'),
+      description: read('description'),
+    });
+  }
+  return items;
+}
+
+function kstDateFromParts(year, month, day) {
+  if (!year || !month || !day) return '';
+  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const d = new Date(`${iso}T00:00:00+09:00`);
+  if (Number.isNaN(d.getTime())) return '';
+  return kstIsoOf(d) === iso ? iso : '';
+}
+
+// 연도가 없는 '12.25.' 같은 표기는 글 쓴 날짜를 기준으로 연도를 정한다.
+// 글이 올라온 날보다 45일 넘게 이전 날짜면 다음 해 행사로 본다(12월 글에 실린 1월 공연 등).
+function inferYear(month, day, baseIso) {
+  const baseYear = Number(String(baseIso).slice(0, 4));
+  if (!baseYear) return '';
+  let iso = kstDateFromParts(baseYear, month, day);
+  if (!iso) return '';
+  if (daysBetween(iso, baseIso) > 45) iso = kstDateFromParts(baseYear + 1, month, day);
+  return iso;
+}
+
+function parseEventDates(text, baseIso) {
+  const s = String(text || '');
+
+  // 2026-12-25 / 2026. 12. 25. (연도가 함께 적힌 경우)
+  let m = s.match(/(20\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/);
+  if (m) {
+    const start = kstDateFromParts(Number(m[1]), Number(m[2]), Number(m[3]));
+    if (start) return { startDate: start, endDate: start };
+  }
+
+  // 12.11.~12.12. / 11.27. ~ 11.29. / 12.11.~12.12
+  m = s.match(/(\d{1,2})\s*[.]\s*(\d{1,2})\s*\.?\s*[~∼]\s*(?:(\d{1,2})\s*[.]\s*)?(\d{1,2})/);
+  if (m) {
+    const start = inferYear(Number(m[1]), Number(m[2]), baseIso);
+    let end = inferYear(Number(m[3] || m[1]), Number(m[4]), baseIso);
+    if (start && end && end < start) end = start;
+    if (start) return { startDate: start, endDate: end || start };
+  }
+
+  // 12월 11일(금) ~ 12월 12일(토) / 12월 11일(금)부터 12일(토)까지
+  m = s.match(/(\d{1,2})월\s*(\d{1,2})일[^0-9]{0,12}?(?:부터|까지|[~∼-])?\s*(?:(\d{1,2})월\s*)?(\d{1,2})일/);
+  if (m) {
+    const start = inferYear(Number(m[1]), Number(m[2]), baseIso);
+    let end = inferYear(Number(m[3] || m[1]), Number(m[4]), baseIso);
+    if (start && end && end < start) end = start;
+    if (start) return { startDate: start, endDate: end || start };
+  }
+
+  // 12.25. / 12월 25일 하나만 적힌 경우
+  m = s.match(/(\d{1,2})\s*[.]\s*(\d{1,2})\s*\./) || s.match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if (m) {
+    const start = inferYear(Number(m[1]), Number(m[2]), baseIso);
+    if (start) return { startDate: start, endDate: start };
+  }
+
+  return null;
+}
+
+// 여러 날짜가 '&'로 이어 적힌 경우(12.6. & 12.13. & 12.20. & 12.27.)는 처음과 끝을 기간으로 본다.
+function parseDateListRange(text, baseIso) {
+  const found = [...String(text || '').matchAll(/(\d{1,2})\s*[.]\s*(\d{1,2})\s*\./g)];
+  if (found.length < 2) return null;
+  const first = inferYear(Number(found[0][1]), Number(found[0][2]), baseIso);
+  const last = inferYear(Number(found[found.length - 1][1]), Number(found[found.length - 1][2]), baseIso);
+  if (!first || !last) return null;
+  const gap = daysBetween(first, last);
+  if (gap < 0 || gap > 45) return null;
+  return { startDate: first, endDate: last };
+}
+
+function cleanBlogName(title) {
+  return decodeEntities(title)
+    .replace(/^\s*(?:축제올거제|알아볼거제|여행올거제|함께거제)\s*[｜|]\s*/, '')
+    .replace(/\s*[([\]]\s*✔️[^)\]]*[)\]]\s*$/, '')
+    .replace(/\.{3,}$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractBlogDates(title, description, baseIso) {
+  const markBlock = String(title || '').match(/[(\[]\s*✔️([^)\]]*)[)\]]/);
+  if (markBlock) {
+    const range = parseEventDates(markBlock[1], baseIso);
+    if (range) return range;
+    const list = parseDateListRange(markBlock[1], baseIso);
+    if (list) return list;
+  }
+  return parseEventDates(title, baseIso) || parseEventDates(String(description || '').slice(0, 300), baseIso);
+}
+
+function isBlogEventPost(item) {
+  const title = String(item.title || '');
+  const haystack = `${title} ${item.description || ''}`;
+  if (!haystack.includes('거제')) return false;
+  if (/축제/.test(item.category || '') || /축제올거제/.test(title)) return true;
+  if (BLOG_EXCLUDE_KEYWORDS.some((k) => title.includes(k))) return false;
+  return BLOG_EVENT_KEYWORDS.some((k) => title.includes(k));
+}
+
+function extractLocationFromDescription(description) {
+  const plain = stripTags(description);
+  const m = plain.match(/(?:장소|위치)\s*[:：]?\s*([^\n]{2,60})/);
+  if (!m) return '거제시 일원';
+  const place = m[1]
+    .split(/⏰|운영\s*시간|일시|시간|문의|대상|요금|주소|\||\(/)[0]
+    .split(/세부|추후|공개\s*예정|안내\s*사항/)[0]
+    .replace(/\s*(?:행사|안내)\s*$/, '')
+    .replace(/[.。,\s]+$/, '')
+    .trim()
+    .slice(0, 30)
+    .trim();
+  return place.length >= 2 ? place : '거제시 일원';
+}
+
+// 블로그 RSS의 썸네일(blogthumb)은 기본이 100px이라, 큰 이미지를 받도록 type=w2 로 바꿉니다.
+function normalizeBlogImage(url) {
+  const src = String(url || '');
+  if (!src) return '';
+  try {
+    const u = new URL(src);
+    if (u.hostname === 'blogthumb.pstatic.net') {
+      u.search = '?type=w2';
+      return u.toString();
+    }
+  } catch {
+    return src;
+  }
+  return src;
+}
+
+function extractFirstImage(description) {
+  const m = String(description || '').match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (!m) return '';
+  const src = normalizeBlogImage(decodeEntities(m[1]));
+  return src.startsWith('http') ? src : '';
+}
+
+async function fetchGeojeBlogFestivals(today, knownEvents) {
+  const res = await fetchWithTimeout(GEOJE_BLOG_RSS_URL);
+  if (!res.ok) throw new Error(`거제시 블로그 RSS 응답 실패: ${res.status}`);
+  const xml = await res.text();
+  const items = parseRssItems(xml);
+  console.log(`거제시 블로그 RSS ${items.length}건 확인`);
+
+  const events = [];
+  let matched = 0;
+  for (const item of items) {
+    if (!isBlogEventPost(item)) continue;
+    matched += 1;
+
+    const pubDate = new Date(item.pubDate || Date.now());
+    const pubIso = Number.isNaN(pubDate.getTime()) ? today : kstIsoOf(pubDate);
+    if (daysBetween(pubIso, today) > GEOJE_BLOG_LOOKBACK_DAYS) continue;
+
+    const dates = extractBlogDates(item.title, item.description, pubIso);
+    if (!dates) {
+      console.log(`   · 날짜를 읽지 못해 건너뜀: ${cleanBlogName(item.title)}`);
+      continue;
+    }
+    if (isExpired(dates.endDate, today)) continue;
+
+    const name = cleanBlogName(item.title);
+    if (name.length < 4) continue;
+
+    const logNoMatch = String(item.link || '').match(/\/(\d{9,})/);
+    const logNo = logNoMatch ? logNoMatch[1] : '';
+    const location = extractLocationFromDescription(item.description);
+    const plainDesc = stripTags(item.description).replace(/\s+/g, ' ').trim();
+    const snippet = plainDesc.length > 140 ? `${plainDesc.slice(0, 140).trim()}…` : plainDesc;
+
+    const event = {
+      id: 1800000000000 + (Number(logNo || Date.now()) % 1000000000),
+      name,
+      category: '행사',
+      startDate: dates.startDate,
+      endDate: dates.endDate,
+      location,
+      target: '거제 시민·관광객',
+      summary: `${periodLabel(dates.startDate, dates.endDate)} ${location}. ${snippet}`.trim(),
+      link: logNo ? `https://blog.naver.com/geojecity/${logNo}` : item.link,
+      source: '거제시 공식 블로그',
+      rssTitle: item.title,
+      rssDescription: plainDesc.slice(0, 300),
+    };
+    const image = extractFirstImage(item.description);
+    if (image) event.image = image;
+    events.push(event);
+  }
+
+  console.log(`거제시 블로그 행사 글 ${matched}건 중 등록 후보 ${events.length}건`);
+  return events;
+}
+
 // ---------- 병합·저장 ----------
 function sortKey(event) {
   const start = toDash(event.startDate);
@@ -240,7 +555,8 @@ function sortKey(event) {
 
 async function main() {
   const today = kstToday();
-  console.log(`기준일(한국): ${today}`);
+  const dryRun = process.argv.includes('--dry-run');
+  console.log(`기준일(한국): ${today}${dryRun ? ' (미리보기: 데이터 파일을 쓰지 않습니다)' : ''}`);
 
   const db = JSON.parse(await fs.readFile(DATA_FILE_PATH, 'utf-8'));
   const existing = Array.isArray(db.events) ? db.events : [];
@@ -258,15 +574,34 @@ async function main() {
   const sources = [
     ['관광공사 축제', fetchTourFestivals],
     ['거제문화예술재단', fetchGeojeArtsPerformances],
+    ['거제시 블로그 RSS', fetchGeojeBlogFestivals],
   ];
 
   let added = 0;
+  let skippedDuplicate = 0;
+  let skippedPinned = 0;
   for (const [label, fn] of sources) {
     try {
-      const items = await fn(today);
+      const items = await fn(today, Array.from(merged.values()));
       for (const item of items) {
         const key = normalizeName(item.name);
         if (!key || merged.has(key)) continue;
+
+        // 손으로 정정한 일정(송년불꽃축제 12.25.)을 다른 날짜 소식이 밀어내지 못하게 한다.
+        const pinned = findPinnedConflict(item, merged.values());
+        if (pinned) {
+          skippedPinned += 1;
+          console.log(`⛔ 고정 일정 보호: "${item.name}" → 기존 "${pinned.name}" (${pinned.startDate}) 유지`);
+          continue;
+        }
+
+        const duplicate = findLikelySameEvent(item, merged.values());
+        if (duplicate) {
+          skippedDuplicate += 1;
+          console.log(`↩️ 이미 있는 행사라 건너뜀: "${item.name}" ≈ "${duplicate.name}" (${duplicate.startDate})`);
+          continue;
+        }
+
         merged.set(key, item);
         added += 1;
       }
@@ -300,9 +635,11 @@ async function main() {
   if (!Array.isArray(db.benefits)) db.benefits = [];
   if (!Array.isArray(db.blogPosts)) db.blogPosts = [];
 
-  await fs.writeFile(DATA_FILE_PATH, JSON.stringify(db, null, 2), 'utf-8');
+  if (!dryRun) {
+    await fs.writeFile(DATA_FILE_PATH, JSON.stringify(db, null, 2), 'utf-8');
+  }
   console.log(
-    `행사 데이터 갱신 완료: 기존 유효 ${alive.length}건, 종료분 제거 ${removed}건, 신규 ${added}건 → 최종 ${events.length}건`
+    `행사 데이터 ${dryRun ? '미리보기' : '갱신'} 완료: 기존 유효 ${alive.length}건, 종료분 제거 ${removed}건, 중복 건너뜀 ${skippedDuplicate}건, 고정 일정 보호 ${skippedPinned}건, 신규 ${added}건 → 최종 ${events.length}건`
   );
   for (const e of events.slice(0, 6)) {
     console.log(` - ${periodLabel(e.startDate, e.endDate)} ${e.name} [${e.source || '기존'}]`);
