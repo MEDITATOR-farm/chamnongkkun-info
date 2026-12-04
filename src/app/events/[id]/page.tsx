@@ -78,8 +78,8 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
       {/* 고정 상단바 */}
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-6 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="text-slate-400 hover:text-slate-900 transition-colors flex items-center gap-2 font-bold text-sm">
-            <span>←</span> 목록으로
+          <Link href="/events" className="text-slate-400 hover:text-slate-900 transition-colors flex items-center gap-2 font-bold text-sm">
+            <span>←</span> 행사 목록으로
           </Link>
           <div className="text-[10px] font-black text-slate-300 tracking-widest uppercase">EVENT DETAIL</div>
         </div>
@@ -118,7 +118,15 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                     {event.detailContent}
                   </ReactMarkdown>
                 ) : (
-                  <p>상세 내용을 불러오는 중입니다...</p>
+                  <div className="not-prose rounded-2xl bg-slate-50 border border-slate-100 p-6 text-slate-600 space-y-2 text-sm sm:text-base leading-relaxed">
+                    <p className="font-bold text-slate-800">📌 행사 안내</p>
+                    <p>• 기간: {event.startDate} ~ {event.endDate}</p>
+                    <p>• 장소: {event.location}</p>
+                    <p>• 대상: {event.target}</p>
+                    <p className="pt-2 text-slate-500">
+                      세부 프로그램, 예매 및 변경 사항은 아래 <strong>원본 사이트에서 보기</strong> 버튼을 통해 확인해 주세요.
+                    </p>
+                  </div>
                 )}
              </div>
 
@@ -133,10 +141,10 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                   원본 사이트에서 보기 →
                 </a>
                 <Link 
-                  href="/" 
+                  href="/events" 
                   className="bg-slate-100 text-slate-600 px-8 py-4 rounded-2xl font-black text-center transition-transform hover:scale-105 flex-1"
                 >
-                  다른 소식 더보기
+                  다른 행사 더보기
                 </Link>
              </div>
 
@@ -159,8 +167,8 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
       />
 
       {/* 푸터 영역 장식 */}
-      <div className="mt-20 text-center text-slate-300 font-bold text-[10px] tracking-widest uppercase">
-        © 2025 OUR NEIGHBORHOOD NEWS SOURCE
+      <div className="mt-20 text-center text-slate-400 font-bold text-[10px] tracking-widest uppercase pb-12 md:pb-0">
+        © 2026 CHAMNONGKKUN INFO
       </div>
     </div>
   );

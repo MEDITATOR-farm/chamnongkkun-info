@@ -42,21 +42,23 @@ export default function ShareButton({ title, text, url }: ShareButtonProps) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        gap: "8px",
-        height: "56px",
+        gap: "10px",
+        width: "100%",
+        height: "54px",
+        padding: "0 24px",
         marginTop: "1rem",
         borderRadius: "16px",
-        background: "linear-gradient(90deg, rgba(34, 211, 238, 0.2), rgba(59, 130, 246, 0.2))",
-        border: "1px solid rgba(34, 211, 238, 0.4)",
-        color: "#22d3ee",
+        background: "rgba(45, 90, 76, 0.08)",
+        border: "1px solid rgba(45, 90, 76, 0.2)",
+        color: "#2d5a4c",
         fontWeight: "bold",
-        fontSize: "1rem",
+        fontSize: "0.95rem",
         cursor: "pointer",
-        transition: "all 0.3s ease",
+        transition: "all 0.25s ease",
       }}
-      className="hover:scale-[1.02] active:scale-95"
+      className="hover:scale-[1.01] active:scale-95"
     >
-      <span style={{ fontSize: "1.2rem" }}>📤</span>
+      <span style={{ fontSize: "1.15rem" }}>📤</span>
       <span>이 소식 이웃에게 공유하기</span>
     </button>
   );
