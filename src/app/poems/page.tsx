@@ -74,10 +74,10 @@ export default function PoemsPage() {
         <h1 style={titleStyle}>지난 시 모음</h1>
         <p style={subtitleStyle}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
-        {/* 로컬 환경에서만 보이는 시 쓰기 버튼 */}
+        {/* 관리자 시 등록 페이지 바로가기 */}
         {isLocal && (
           <div style={{ marginTop: 24 }}>
-            <Link href="/upload" style={{
+            <Link href="/admin#poem" style={{
               display: "inline-block",
               padding: "10px 24px",
               background: "#f97316", /* 주황색 포인트 */

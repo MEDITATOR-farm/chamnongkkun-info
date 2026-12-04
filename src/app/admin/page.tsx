@@ -3,17 +3,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import exifr from 'exifr';
 
-interface Message {
-  sender: "user" | "admin";
-  text: string;
-  timestamp?: number;
-}
-
-// GitHub 기본 설정
-const GITHUB_OWNER = 'MEDITATOR-farm';
-const GITHUB_REPO = 'chamnongkkun-info';
-const GITHUB_BRANCH = 'main';
-
 // 오늘 날짜(한국 기준)를 yyyy-mm-dd로 돌려줍니다. 일기 기본 날짜로 씁니다.
 const todayKst = () =>
   new Intl.DateTimeFormat('en-CA', {
@@ -102,14 +91,6 @@ const AdminPage: React.FC = () => {
     window.addEventListener("hashchange", handleHash);
     return () => window.removeEventListener("hashchange", handleHash);
   }, []);
-
-  const [ghToken, setGhToken] = useState("");
-  const [tempToken, setTempToken] = useState("");
-  const [showSettings, setShowSettings] = useState(false);
-  const [showToken, setShowToken] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadPath, setUploadPath] = useState("");
@@ -539,70 +520,6 @@ const AdminPage: React.FC = () => {
   const diaryVideoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const savedToken = localStorage.getItem("CHAMNONG_GH_TOKEN") || "";
-    setGhToken(savedToken);
-    setTempToken(savedToken);
-  }, []);
-
-  const handleSaveToken = () => {
-    localStorage.setItem("CHAMNONG_GH_TOKEN", tempToken);
-    setGhToken(tempToken);
-    setShowSettings(false);
-    alert("✅ 토큰이 저장되었습니다.");
-  };
-
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve((reader.result as string).split(',')[1]);
-      reader.onerror = error => reject(error);
-    });
-  };
-
-  // ✅ 공통 함수: GitHub에서 JSON 파일 읽기 (1MB 초과 자동 처리)
-  const fetchGithubJson = async (path: string): Promise<any[]> => {
-    const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/public/${path}`;
-    const res = await fetch(url, { headers: { 'Authorization': `token ${ghToken}` } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (d.content) {
-      // 1MB 이하: GitHub가 base64로 직접 줌
-      return JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g,'')))));
-    } else if (d.download_url) {
-      // 1MB 초과: 별도 URL로 직접 다운로드
-      const raw = await fetch(d.download_url);
-      return await raw.json();
-    }
-    return [];
-  };
-
-  const commitToGithub = async (path: string, content: string, message: string, isBase64 = true) => {
-    if (!ghToken) throw new Error("토큰이 없습니다.");
-    const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/public/${path}`;
-    const getRes = await fetch(url, { headers: { 'Authorization': `token ${ghToken}` } });
-    let sha = "";
-    if (getRes.ok) {
-      const data = await getRes.json();
-      sha = data.sha;
-    }
-    const res = await fetch(url, {
-      method: 'PUT',
-      headers: { 'Authorization': `token ${ghToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        content: isBase64 ? content : btoa(unescape(encodeURIComponent(content))),
-        sha: sha || undefined,
-        branch: GITHUB_BRANCH
-      })
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.message);
-    }
-  };
-
   const handlePoemSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsPoemSubmitting(true);
@@ -939,45 +856,12 @@ const AdminPage: React.FC = () => {
           >
             🧩 앱 놀이터/업로드
           </a>
-          <button onClick={() => setShowSettings(true)} className="text-xs md:text-sm font-bold text-gray-400 hover:text-gray-800 transition-colors px-2 py-1">⚙️ 설정</button>
           <button onClick={() => {
             localStorage.removeItem("CHAMNONG_ADMIN_SESSION");
             setIsAuthenticated(false);
           }} className="text-xs md:text-sm font-bold text-red-400 hover:text-red-600 transition-colors px-2 py-1">로그아웃</button>
         </div>
       </header>
-
-      {showSettings && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center p-4 z-50">
-          <div className="bg-white p-8 rounded-[40px] shadow-2xl w-full max-w-md space-y-6 border border-white/20">
-            <div className="flex justify-between items-center">
-              <h3 className="text-xl font-black text-gray-800">GitHub 연동 설정</h3>
-              <button onClick={() => setShowSettings(false)} className="text-gray-300 hover:text-gray-600 text-2xl">✕</button>
-            </div>
-            <div className="space-y-4">
-              <div className="relative">
-                <input
-                  type={showToken ? "text" : "password"}
-                  value={tempToken}
-                  onChange={(e) => setTempToken(e.target.value)}
-                  placeholder="GITHUB TOKEN (ghp_...)"
-                  className="w-full border-2 border-gray-50 rounded-2xl px-6 py-4 pr-14 outline-none focus:border-blue-500 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowToken(!showToken)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors text-xl select-none"
-                  tabIndex={-1}
-                  title={showToken ? "토큰 숨기기" : "토큰 보기"}
-                >
-                  {showToken ? "🙈" : "👁️"}
-                </button>
-              </div>
-              <button onClick={handleSaveToken} className="w-full bg-blue-600 text-white font-black py-4 rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-100">저장하기</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="bg-white/60 backdrop-blur-xl border-b border-gray-100 px-2 md:px-8 py-0 flex overflow-x-auto">
         {(["poem", "diary", "photo", "signboard", "file"] as const).map(tab => (

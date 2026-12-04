@@ -65,9 +65,9 @@ export default function DiariesPage() {
               <h3 style={diaryTitle}>{diary.title}</h3>
 
               {/* 이미지 출력 */}
-              {diary.image && (
+              {(diary.image || (diary.images && diary.images[0])) && (
                 <div style={mediaContainer}>
-                  <img src={webImageUrl(diary.image)} alt={diary.title} style={mediaImage} />
+                  <img src={webImageUrl(diary.image || diary.images[0])} alt={diary.title} style={mediaImage} />
                 </div>
               )}
 
