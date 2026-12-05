@@ -107,11 +107,12 @@ export default function DiariesPage() {
                   </h2>
 
                   {thumb && (
-                    <div className="mt-3.5 rounded-xl overflow-hidden bg-[#f6f1e7]">
+                    <div className="mt-3.5 rounded-xl overflow-hidden bg-[#f6f1e7] flex justify-center">
+                      {/* 사진은 잘라내지 않고 원래 비율 그대로: 세로 사진은 세로로, 가로 사진은 가로로 보입니다. */}
                       <img
                         src={webImageUrl(thumb)}
                         alt={diary.title}
-                        className="w-full aspect-[4/3] object-cover"
+                        className="block w-full h-auto max-h-[560px] object-contain"
                         loading="lazy"
                         decoding="async"
                       />
