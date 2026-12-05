@@ -9,10 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "update-poem": "node --env-file=.env.local scripts/update-poem.js",
-    "update-idiom": "node --env-file=.env.local scripts/generate-daily-idiom.js",
-    "update-wisdom": "node --env-file=.env.local scripts/generate-daily-wisdom.js",
     "update-realestate": "node --env-file=.env.local scripts/update-realestate.js",
-    "update-daily-all": "npm run update-idiom && npm run update-wisdom && npm run update-realestate && node --env-file=.env.local scripts/generate-daily-ai-news.js && node --env-file=.env.local scripts/generate-daily-economy.js && node --env-file=.env.local scripts/generate-daily-books.js && node --env-file=.env.local scripts/generate-daily-stocks.js",
+    "update-daily-all": "npm run update-realestate && node --env-file=.env.local scripts/generate-daily-ai-news.js && node --env-file=.env.local scripts/generate-daily-economy.js && node --env-file=.env.local scripts/generate-daily-books.js && node --env-file=.env.local scripts/generate-daily-stocks.js",
     "fetch-events": "node --env-file=.env.local scripts/fetch-rss-events.js",
     "generate-blog": "node --env-file=.env.local scripts/generate-blog-post.js"
   },
@@ -28,8 +26,7 @@
     "react-dom": "19.2.4",
     "react-leaflet": "^5.0.0",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "xlsx": "^0.18.5"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

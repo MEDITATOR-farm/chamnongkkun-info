@@ -6,8 +6,7 @@ import path from "path";
 import MapLoader from "@/components/MapLoader";
 import SpotMapLoader from "@/components/SpotMapLoader";
 import FarmGallery from "@/components/FarmGallery";
-import DailyIdiomClient from "@/components/DailyIdiomClient";
-import DailyWisdomClient from "@/components/DailyWisdomClient";
+import DailyClassics from "@/components/DailyClassics";
 import DailyPoemClient from "@/components/DailyPoemClient";
 import DailyPhotoClient from "@/components/DailyPhotoClient";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
@@ -32,8 +31,9 @@ export default function Home() {
   
   const poems = readJson(path.join(process.cwd(), "public/data/poems.json"));
   const photos = readJson(path.join(process.cwd(), "public/data/photos.json"));
-  const idioms = readJson(path.join(process.cwd(), "public/data/idioms.json"));
-  const wisdoms = readJson(path.join(process.cwd(), "public/data/wisdom.json"));
+  const idioms365 = readJson(path.join(process.cwd(), "public/data/idioms-365.json"));
+  const analects = readJson(path.join(process.cwd(), "public/data/analects.json"));
+  const daodejing = readJson(path.join(process.cwd(), "public/data/daodejing.json"));
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
@@ -146,14 +146,14 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ③ 오늘의 인사이트 (Wisdom & Poem) */}
+        {/* ③ 오늘의 인사이트 (시 · 사자성어 · 논어 · 도덕경) */}
         <section id="wisdom" className="pt-2 sm:pt-6 scroll-mt-20">
           {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다.
               제목도 같은 가운데 축에 두어 카드 좌측선과 어긋나지 않게 맞춥니다. */}
           <div className="max-w-3xl mx-auto">
             <SectionHeader 
               title="오늘의 인사이트" 
-              subtitle="DAILY WISDOM" 
+              subtitle="DAILY CLASSICS" 
               icon="✨" 
             />
             <div className="space-y-8 reveal-up reveal-delay-3">
@@ -171,15 +171,16 @@ export default function Home() {
                   </GlassCard>
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <GlassCard className="bg-primary/5 border-t-4 border-t-primary">
-                  <DailyIdiomClient idioms={idioms} />
-                </GlassCard>
-                <GlassCard className="bg-primary/5 border-t-4 border-t-primary">
-                  <DailyWisdomClient wisdoms={wisdoms} />
-                </GlassCard>
-              </div>
             </div>
+          </div>
+
+          {/* 고전 세 카드는 세 칸으로 나누어 보여야 해서, 시·사진 카드보다 조금 넓은 축(최대 1024px)을 씁니다. */}
+          <div className="max-w-5xl mx-auto mt-8 reveal-up reveal-delay-3">
+            <DailyClassics idioms={idioms365} analects={analects} daodejing={daodejing} />
+
+            <p className="mt-4 text-center text-[11px] font-semibold tracking-[0.08em] text-foreground/70">
+              사자성어 · 논어 · 도덕경은 매일 새벽 5시에 다음 글로 바뀝니다.
+            </p>
           </div>
         </section>
 
