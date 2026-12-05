@@ -12,7 +12,7 @@
     "name": "KOSDAQ",
     "symbol": "^KQ11",
     "value": "711.39",
-    "change": "2.84%",
+    "change": "5.92%",
     "isUp": false
   },
   {
@@ -35,8 +35,8 @@
     "id": 5,
     "name": "원/달러 환율",
     "symbol": "KRW=X",
-    "value": "1,318.08",
-    "change": "0.56원",
+    "value": "1,322.70",
+    "change": "5.18원",
     "isUp": true
   }
 ]
