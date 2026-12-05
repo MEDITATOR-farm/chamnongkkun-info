@@ -275,7 +275,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
                 {/* 행사 제목 */}
                 <h1
-                  className="text-2xl sm:text-3xl md:text-4xl font-serif font-black text-foreground leading-snug tracking-tight mb-6"
+                  className="text-[22px] sm:text-3xl md:text-4xl font-serif font-black text-foreground leading-snug tracking-tight mb-6"
                   style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
                 >
                   {event.name}
@@ -284,28 +284,28 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 {/* 핵심 정보 표 */}
                 <dl className="divide-y divide-primary/8 rounded-2xl bg-white/75 border border-primary/10 px-4 sm:px-5 mb-6 text-sm">
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-                    <dt className="w-24 shrink-0 text-xs font-bold text-foreground/70">📅 일시</dt>
+                    <dt className="w-24 shrink-0 text-[13px] font-bold text-foreground/70">📅 일시</dt>
                     <dd className="font-bold text-foreground">
                       {formatPeriod(event.startDate, event.endDate)}
                     </dd>
                   </div>
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-                    <dt className="w-24 shrink-0 text-xs font-bold text-foreground/70">📍 장소</dt>
+                    <dt className="w-24 shrink-0 text-[13px] font-bold text-foreground/70">📍 장소</dt>
                     <dd className="font-semibold text-foreground/85">{event.location}</dd>
                   </div>
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-                    <dt className="w-24 shrink-0 text-xs font-bold text-foreground/70">🎟️ 관람료</dt>
+                    <dt className="w-24 shrink-0 text-[13px] font-bold text-foreground/70">🎟️ 관람료</dt>
                     <dd className="font-semibold text-foreground/85">{fee.label}</dd>
                   </div>
                   <div className="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-                    <dt className="w-24 shrink-0 text-xs font-bold text-foreground/70">👥 대상</dt>
+                    <dt className="w-24 shrink-0 text-[13px] font-bold text-foreground/70">👥 대상</dt>
                     <dd className="font-semibold text-foreground/85">
                       {event.target || "거제 시민 · 관광객"}
                     </dd>
                   </div>
                   {event.source && (
                     <div className="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-                      <dt className="w-24 shrink-0 text-xs font-bold text-foreground/70">🏛️ 안내 출처</dt>
+                      <dt className="w-24 shrink-0 text-[13px] font-bold text-foreground/70">🏛️ 안내 출처</dt>
                       <dd className="font-semibold text-foreground/85">{event.source}</dd>
                     </div>
                   )}
@@ -365,7 +365,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 <span>✅</span>
                 <span>방문 전 확인해 두면 좋은 사항</span>
               </h3>
-              <ul className="grid gap-3 sm:grid-cols-3 text-xs sm:text-sm text-foreground/70">
+              <ul className="grid gap-3 sm:grid-cols-3 text-[14px] sm:text-sm text-foreground/70">
                 <li className="rounded-2xl bg-white/75 border border-primary/8 p-4 leading-relaxed">
                   <strong className="block text-foreground mb-1">1. 예매 · 입장 시간</strong>
                   공연 시간과 잔여 좌석, 티켓 수령 방법은 공식 홈페이지에서 출발 전 확인하세요.
@@ -391,7 +391,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 </h2>
                 <Link
                   href="/events"
-                  className="text-xs font-bold text-primary hover:underline inline-flex items-center min-h-[44px]"
+                  className="text-[13px] font-bold text-primary hover:underline inline-flex items-center min-h-[44px]"
                 >
                   전체 보기 →
                 </Link>
@@ -417,13 +417,13 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-bold text-primary">
+                      <span className="text-[12px] font-bold text-primary">
                         {formatShortDate(other.startDate)}
                       </span>
                       <p className="text-sm font-serif font-bold text-foreground line-clamp-2 leading-snug mt-0.5">
                         {other.name}
                       </p>
-                      <p className="text-[11px] text-foreground/70 truncate mt-1">
+                      <p className="text-[12px] text-foreground/70 truncate mt-1">
                         {other.location}
                       </p>
                     </div>

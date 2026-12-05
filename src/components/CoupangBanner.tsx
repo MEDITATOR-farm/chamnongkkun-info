@@ -20,7 +20,7 @@ export default function CoupangBanner() {
             className="rounded-xl border border-neutral-100 shadow-sm"
           ></iframe>
         </div>
-        <p className="text-[10px] text-neutral-400 mt-2 text-center leading-tight">
+        <p className="text-[11px] text-neutral-400 mt-2 text-center leading-tight">
           이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
         </p>
       </div>
@@ -51,7 +51,7 @@ export default function CoupangBanner() {
           </div>
         </div>
       </a>
-      <p className="text-[10px] text-neutral-400 mt-3 text-center leading-tight">
+      <p className="text-[11px] text-neutral-400 mt-3 text-center leading-tight">
         이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
       </p>
     </div>

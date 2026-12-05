@@ -120,11 +120,11 @@ export default function PoemsPage() {
                 position: "relative",
                 border: `1px solid ${bg === "#fdf6ee" ? "#e8d5b7" : "transparent"}`,
               }} onClick={() => setSelectedIndex(index)}>
-                <div style={{ fontSize: 11, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
+                <div style={{ fontSize: 12, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
                   {poem.mood || "오늘의 시집"}
                 </div>
                 <h3 style={{ fontSize: 18, marginBottom: 4, fontWeight: "bold" }}>{poem.title}</h3>
-                {poem.author && <p style={{ fontSize: 13, marginBottom: 16, opacity: 0.7 }}>— {poem.author}</p>}
+                {poem.author && <p style={{ fontSize: 14, marginBottom: 16, opacity: 0.7 }}>— {poem.author}</p>}
 
                 {(poem.type === "image" || poem.imageUrl) ? (
                   <div style={{ width: "100%", marginBottom: 16 }}>
@@ -153,8 +153,8 @@ export default function PoemsPage() {
                 )}
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                  <div style={{ fontSize: 11, opacity: 0.5 }}>{poem.date}</div>
-                  <div style={{ fontSize: 12, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
+                  <div style={{ fontSize: 12, opacity: 0.5 }}>{poem.date}</div>
+                  <div style={{ fontSize: 13, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
                 </div>
               </div>
             );
@@ -346,7 +346,7 @@ export default function PoemsPage() {
 const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "76px 18px 48px", fontFamily: "var(--font-sans), sans-serif" };
 const headerStyle: any = { textAlign: "center", marginBottom: 60 };
 const backLinkStyle: any = { color: "#4b4b4b", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center", minHeight: 44, marginBottom: 8 };
-const titleStyle: any = { fontSize: 32, fontWeight: "bold", color: "#3d3228", marginBottom: 12 };
+const titleStyle: any = { fontSize: 28, fontWeight: "bold", color: "#3d3228", marginBottom: 12 };
 const subtitleStyle: any = { color: "#5a5a5a", fontSize: 16 };
 const gridStyle: any = {
   display: "grid",

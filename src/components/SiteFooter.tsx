@@ -42,9 +42,9 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] uppercase tracking-widest font-bold text-white/75">
+      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[11.5px] uppercase tracking-widest font-bold text-white/75">
         <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
-        <div className="flex items-center gap-4 normal-case tracking-normal text-[11px] font-semibold text-white/70">
+        <div className="flex items-center gap-4 normal-case tracking-normal text-[12px] font-semibold text-white/70">
           <Link href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</Link>
           <span className="text-white/20">·</span>
           <Link href="/terms" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">이용약관</Link>

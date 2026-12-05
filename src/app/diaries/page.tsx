@@ -72,7 +72,7 @@ export default function DiariesPage() {
         <header className="text-center mb-7 sm:mb-10 reveal-up">
           <h1
             className="font-serif font-black text-foreground tracking-tight leading-[1.25]"
-            style={{ fontSize: "clamp(26px, 7vw, 40px)" }}
+            style={{ fontSize: "clamp(28px, 7.5vw, 40px)" }}
           >
             <span className="block text-2xl mb-1" aria-hidden="true">🧑‍🌾</span>
             참농꾼의 농부일기
@@ -100,10 +100,10 @@ export default function DiariesPage() {
                   href={diaryHref(diary)}
                   className="block rounded-2xl bg-white border border-[#f0eee0] shadow-[0_8px_24px_rgba(0,0,0,0.035)] p-[18px] sm:p-7 active:scale-[0.995] transition-transform"
                 >
-                  <div className="text-xs font-sans font-bold tracking-wide text-[#8b5a2b]/80 mb-1.5">
+                  <div className="text-[13px] font-sans font-bold tracking-wide text-[#8b5a2b]/80 mb-1.5">
                     {diary.date}
                   </div>
-                  <h2 className="text-[19px] sm:text-2xl font-serif font-bold text-[#3d3228] leading-snug">
+                  <h2 className="text-[19px] sm:text-2xl font-serif font-bold text-[#3d3228] leading-snug text-balance">
                     {diary.title}
                   </h2>
 
@@ -137,7 +137,7 @@ export default function DiariesPage() {
                     {diary.content}
                   </p>
 
-                  <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-primary">
+                  <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-primary">
                     일기 읽기 <span aria-hidden="true">→</span>
                   </span>
                 </Link>

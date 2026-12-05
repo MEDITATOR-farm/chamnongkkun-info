@@ -43,7 +43,12 @@ function formatKoreanDate(dateStr?: string) {
 function formatPeriod(startDate?: string, endDate?: string) {
   if (!startDate) return "일정 미정";
   if (!endDate || startDate === endDate) return formatKoreanDate(startDate);
-  return `${formatKoreanDate(startDate)} ~ ${formatKoreanDate(endDate)}`;
+  // 같은 해에 끝나면 끝 날짜의 연도를 반복하지 않아 기간이 한 줄에 들어가기 쉽습니다.
+  const end =
+    /^\d{4}-\d{2}-\d{2}$/.test(endDate) && startDate.slice(0, 4) === endDate.slice(0, 4)
+      ? formatKoreanDate(endDate).replace(/^\d{4}\.\s*/, "")
+      : formatKoreanDate(endDate);
+  return `${formatKoreanDate(startDate)} ~ ${end}`;
 }
 
 function getDdayBadge(startDate: string, endDate: string, today: string) {
@@ -101,7 +106,7 @@ export default function EventsPage() {
             GEOJE STAGE &amp; FESTIVALS · 거제 문화 캘린더
           </span>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black tracking-tight mb-4"
+            className="text-[28px] sm:text-5xl font-serif font-black tracking-tight mb-4"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제 행사 · 공연 일정
@@ -179,23 +184,23 @@ export default function EventsPage() {
 
                   {/* 본문 영역 */}
                   <div className="p-6 flex flex-col flex-1">
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="text-[11px] font-bold text-primary bg-primary/8 px-2.5 py-0.5 rounded-full">
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <span className="text-[12px] font-bold text-primary bg-primary/8 px-2.5 py-0.5 rounded-full">
                         {event.source || event.category || "행사"}
                       </span>
-                      <span className="text-[11px] font-semibold text-foreground/70 truncate">
+                      <span className="text-[12px] font-semibold text-foreground/70 leading-snug text-right">
                         {formatPeriod(event.startDate, event.endDate)}
                       </span>
                     </div>
 
-                    <h2 className="text-lg font-serif font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2 mb-4">
+                    <h2 className="text-lg font-serif font-bold text-foreground group-hover:text-primary transition-colors leading-snug text-balance line-clamp-3 mb-4">
                       {event.name}
                     </h2>
 
-                    <div className="space-y-1.5 text-xs text-foreground/70 font-medium mb-5">
+                    <div className="space-y-1.5 text-[13px] text-foreground/70 font-medium mb-5">
                       <div className="flex items-start gap-2">
                         <span className="shrink-0">📍</span>
-                        <span className="line-clamp-1">{event.location}</span>
+                        <span className="line-clamp-2">{event.location}</span>
                       </div>
                       {event.notice && (
                         <div className="flex items-start gap-2 pt-0.5 font-bold text-amber-700">

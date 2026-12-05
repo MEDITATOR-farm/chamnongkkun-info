@@ -87,7 +87,7 @@ export default function MobileNav() {
                   >
                     <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
                     <span className="text-[12px] font-bold text-foreground">{label}</span>
-                    <span className="text-[10px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
+                    <span className="text-[11px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
                   </Link>
                 </li>
               ))}
@@ -128,7 +128,7 @@ export default function MobileNav() {
                   {icon}
                 </span>
                 <span
-                  className={`text-[11px] leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${
+                  className={`text-[12px] leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${
                     isActive ? "text-primary" : "text-foreground/70"
                   }`}
                 >
@@ -151,7 +151,7 @@ export default function MobileNav() {
             >
               ⋯
             </span>
-            <span className="text-[11px] leading-tight font-bold tracking-tight text-foreground/70">
+            <span className="text-[12px] leading-tight font-bold tracking-tight text-foreground/70">
               더보기
             </span>
           </button>

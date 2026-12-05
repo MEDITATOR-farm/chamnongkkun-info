@@ -115,3 +115,9 @@
   line-height: 42px !important;
   font-size: 20px !important;
 }
+
+/* 긴 글 소제목(h2·h3)이 한두 글자만 다음 줄로 떨어지는 고아줄을 막습니다. */
+.prose h2,
+.prose h3 {
+  text-wrap: balance;
+}

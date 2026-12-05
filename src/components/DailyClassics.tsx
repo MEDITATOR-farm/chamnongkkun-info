@@ -92,7 +92,7 @@ function ClassicText({ original, reading }: { original: string; reading: string 
         {original}
       </p>
       <p
-        className={`mt-3 text-[13px] leading-[1.95] text-foreground/70 break-keep ${
+        className={`mt-3 text-[14.5px] leading-[1.85] text-foreground/70 break-keep ${
           isLong && !open ? "line-clamp-3" : ""
         }`}
       >
@@ -192,7 +192,7 @@ export default function DailyClassics({
             <p className="mt-4 font-serif text-base font-medium text-foreground/90 leading-relaxed border-l-2 border-secondary/30 pl-3">
               {idiom.meaning}
             </p>
-            <p className="mt-2 text-[13px] text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
+            <p className="mt-2 text-[14.5px] text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
           </div>
         </CardShell>
       )}
@@ -208,7 +208,7 @@ export default function DailyClassics({
           />
           <ClassicText original={analect.original} reading={analect.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-[13px] leading-relaxed text-foreground/75 border-t border-primary/10 pt-3">
+            <p className="text-[14.5px] leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
               {analect.comment}
             </p>
           </div>
@@ -226,7 +226,7 @@ export default function DailyClassics({
           />
           <ClassicText original={dao.original} reading={dao.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-[13px] leading-relaxed text-foreground/75 border-t border-primary/10 pt-3">
+            <p className="text-[14.5px] leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
               {dao.comment}
             </p>
           </div>

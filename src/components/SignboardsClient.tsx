@@ -191,7 +191,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                 }`}
               >
                 {cat}
-                <span className={`ml-1 text-[11px] ${isActive ? "text-white/80" : "text-foreground/70"}`}>
+                <span className={`ml-1 text-[12px] ${isActive ? "text-white/80" : "text-foreground/70"}`}>
                   {count}
                 </span>
               </button>
@@ -303,7 +303,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                     {/* 여러 장일 때 좌우 넘김 버튼 & 장수 표시 */}
                     {images.length > 1 && (
                       <>
-                        <div className="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-bold px-3 py-1 rounded-full backdrop-blur-sm">
+                        <div className="absolute top-3 right-3 bg-black/60 text-white text-[12px] font-bold px-3 py-1 rounded-full backdrop-blur-sm">
                           {activeIdx + 1} / {images.length}
                         </div>
                         <button
@@ -365,16 +365,16 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                 <div className="p-4 sm:p-8 md:p-10 space-y-4 sm:space-y-5">
                   {/* 상단 배지 & 날짜 */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-[13px] font-bold">
                       🖌️ {item.category || "현판"}
                     </span>
-                    <span className="text-xs font-semibold text-foreground/70">{item.date}</span>
+                    <span className="text-[13px] font-semibold text-foreground/70">{item.date}</span>
                   </div>
 
                   {/* 현판 글씨 / 제목 */}
                   <div>
                     <h2
-                      className="text-xl sm:text-3xl font-serif font-black text-foreground leading-snug tracking-tight"
+                      className="text-xl sm:text-3xl font-serif font-black text-foreground leading-snug tracking-tight text-balance"
                       style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
                     >
                       {item.title}
@@ -392,13 +392,13 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                   </div>
 
                   {/* 상세 설명 및 감상 */}
-                  <div className="text-[15px] sm:text-base text-foreground/80 leading-[1.85] sm:leading-[1.95] whitespace-pre-wrap pt-2 border-t border-primary/5">
+                  <div className="text-[16px] sm:text-base text-foreground/80 leading-[1.85] sm:leading-[1.95] whitespace-pre-wrap pt-2 border-t border-primary/5">
                     {item.content}
                   </div>
 
                   {/* 하단 부가 정보 (장소, 글쓴이) & 카카오톡 공유 버튼 */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-primary/5">
-                    <div className="flex flex-wrap gap-2 text-xs sm:text-sm text-foreground/70 font-medium">
+                    <div className="flex flex-wrap gap-2 text-[13px] sm:text-sm text-foreground/70 font-medium">
                       {item.location && (
                         <span className="inline-flex items-center gap-1.5 bg-primary/5 px-3 py-1.5 rounded-full">
                           <span>📍</span>
@@ -424,7 +424,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                       imageUrl={currentImg}
                       label="이 현판 공유하기"
                       compact
-                      className="self-end sm:self-auto"
+                      className="self-start sm:self-auto"
                     />
                   </div>
                 </div>

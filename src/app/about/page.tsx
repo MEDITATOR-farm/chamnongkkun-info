@@ -44,7 +44,7 @@ export default function AboutPage() {
               </span>
               <h1
                 className="font-serif font-black mb-6 sm:mb-10 leading-[1.15] tracking-tight"
-                style={{ fontSize: "clamp(30px, 8.5vw, 60px)" }}
+                style={{ fontSize: "clamp(28px, 8vw, 60px)" }}
               >
                 거제도 한쪽에서 <br />
                 <span className="text-primary">그냥 살고 있습니다.</span>

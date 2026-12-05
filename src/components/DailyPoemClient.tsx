@@ -66,10 +66,10 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
         />
 
         {/* 날짜 + 출처 (밝은 사진 위에서도 잘 보이도록 반투명 배경 배지 적용) */}
-        <div className="absolute top-3.5 left-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] text-white/90 font-semibold tracking-wider z-10">
+        <div className="absolute top-3.5 left-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white/90 font-semibold tracking-wider z-10">
           {poem.date}
         </div>
-        <div className="absolute top-3.5 right-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] text-white/90 font-semibold tracking-wider z-10 max-w-[58%] truncate">
+        <div className="absolute top-3.5 right-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white/90 font-semibold tracking-wider z-10 max-w-[58%] truncate">
           출처 : {poem.author || "거제의 시인"}
         </div>
 

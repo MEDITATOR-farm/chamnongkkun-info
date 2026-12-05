@@ -121,7 +121,7 @@ function MapMarkers({ spots, L, farmLocation, selectedId }: { spots: Spot[], L: 
                   <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center font-black text-[10px]">📍</span>
                   <h4 className="font-bold text-slate-800 m-0">{spot.name}</h4>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-3 leading-relaxed">{spot.summary}</p>
+                <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">{spot.summary}</p>
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{spot.category}</span>
                   <a href={spot.link} target="_blank" rel="noopener noreferrer" onClick={handleLinkClick}
@@ -224,7 +224,7 @@ export default function SpotMap() {
           <div className="p-4 space-y-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
-              <span className="text-[10px] text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
+              <span className="text-[11px] text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
             </div>
             {filtered.map((spot) => (
               <div 
@@ -235,9 +235,9 @@ export default function SpotMap() {
                 <div className="flex justify-between items-start gap-3">
                   <div>
                     <h4 className="font-bold text-slate-800 text-sm mb-1">{spot.name}</h4>
-                    <p className="text-xs text-slate-500 line-clamp-1">{spot.summary}</p>
+                    <p className="text-[13px] text-slate-500 leading-snug line-clamp-2">{spot.summary}</p>
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[10px] font-bold text-emerald-600 bg-white px-2 py-0.5 rounded-full border border-emerald-100">{spot.category}</span>
+                      <span className="text-[11px] font-bold text-emerald-600 bg-white px-2 py-0.5 rounded-full border border-emerald-100">{spot.category}</span>
                     </div>
                   </div>
                   <a href={spot.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}

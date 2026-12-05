@@ -52,7 +52,7 @@ export default function BlogIndexPage() {
             GEOJE NEWS &amp; STORIES
           </span>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black tracking-tight mb-4"
+            className="text-[28px] sm:text-5xl font-serif font-black tracking-tight mb-4"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제 소식 · 지난 이야기
@@ -91,20 +91,20 @@ export default function BlogIndexPage() {
                       <span className="text-3xl leading-none" aria-hidden="true">
                         {CATEGORY_EMOJI[post.category] || "🌿"}
                       </span>
-                      <span className="text-[11px] font-bold tracking-widest uppercase text-primary/80">
+                      <span className="text-[12px] font-bold tracking-widest uppercase text-primary/80">
                         {post.category}
                       </span>
                     </div>
                   )}
                 </Link>
                 <div className="p-6 flex flex-col flex-1">
-                  <div className="flex items-center gap-2.5 mb-3 text-[11px] font-bold">
+                  <div className="flex items-center gap-2.5 mb-3 text-[12px] font-bold">
                     <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary">
                       {post.category}
                     </span>
                     <time className="text-foreground/70 font-medium">{post.date}</time>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-serif font-bold leading-snug mb-3">
+                  <h2 className="text-lg sm:text-xl font-serif font-bold leading-snug text-balance mb-3">
                     <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors">
                       {post.title}
                     </Link>
@@ -114,7 +114,7 @@ export default function BlogIndexPage() {
                   </p>
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="mt-auto inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-primary/80 hover:text-primary transition-colors"
+                    className="mt-auto inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-bold text-primary/80 hover:text-primary transition-colors"
                   >
                     글 읽기 <span>→</span>
                   </Link>
