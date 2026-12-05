@@ -222,9 +222,9 @@ export default function SpotMap() {
         {/* 3. 리스트 영역 (모바일에서만 하단 스크롤 리스트로 노출) */}
         <div className="flex-1 md:hidden bg-white border-t border-slate-100 overflow-y-auto no-scrollbar">
           <div className="p-4 space-y-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
-              <span className="text-[11px] text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 mb-2">
+              <span className="whitespace-nowrap text-[11px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
+              <span className="text-[11px] leading-snug text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
             </div>
             {filtered.map((spot) => (
               <div 
