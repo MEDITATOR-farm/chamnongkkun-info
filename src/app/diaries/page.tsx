@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { webImageUrl } from "@/lib/webImage";
+import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 // 일기 목록은 날짜(date) 내림차순, 같은 날이면 등록 id 내림차순으로 보여 줍니다.
 function sortDiaries(list: any[]) {
@@ -121,7 +122,14 @@ export default function DiariesPage() {
 
                   {diary.video && (
                     <div className="mt-3.5 rounded-xl overflow-hidden bg-black">
-                      <video src={diary.video} controls playsInline preload="metadata" className="w-full max-h-[420px] object-contain" />
+                      <video
+                        src={videoSrc(diary.video)}
+                        poster={videoPosterUrl(diary.video, diary.poster)}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full max-h-[420px] object-contain"
+                      />
                     </div>
                   )}
 

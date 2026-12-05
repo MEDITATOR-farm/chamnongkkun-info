@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
+import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 export default function ClientPage({
   id: idProp,
@@ -144,7 +145,14 @@ export default function ClientPage({
         {/* 영상이 있을 경우 */}
         {diary.video && (
           <div style={mediaContainer}>
-            <video src={diary.video} controls style={mediaImage} />
+            <video
+              src={videoSrc(diary.video)}
+              poster={videoPosterUrl(diary.video, diary.poster)}
+              controls
+              playsInline
+              preload="metadata"
+              style={mediaImage}
+            />
           </div>
         )}
 

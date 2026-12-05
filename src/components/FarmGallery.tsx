@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
+import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 export default function FarmGallery({
   diaries: initialDiaries,
@@ -121,7 +122,8 @@ export default function FarmGallery({
                       {diary.video ? (
                         <div className="rounded-[24px] overflow-hidden shadow-xl border border-primary/5 mt-4">
                           <video
-                            src={diary.video}
+                            src={videoSrc(diary.video)}
+                            poster={videoPosterUrl(diary.video, diary.poster)}
                             controls
                             playsInline
                             preload="metadata"
