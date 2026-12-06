@@ -29,6 +29,17 @@ interface InfoItem {
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+// 공유·검색 카드에 들어갈 절대 주소의 기준입니다. (OG 이미지는 public/og/ 아래에 있습니다)
+const BASE_URL = "https://www.chamnongkkun.com";
+const EVENT_OG_FALLBACK = `${BASE_URL}/og/og-event.png`;
+
+// 행사 포스터가 상대 경로로 들어와도 공유 카드에서는 절대 주소로 보내야 합니다.
+function toAbsoluteUrl(url?: string) {
+  if (!url) return "";
+  if (/^https?:\/\//.test(url)) return url;
+  return `${BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 function todayKst() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 }
@@ -133,16 +144,33 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const period = formatPlainPeriod(event.startDate, event.endDate);
   const description = `${event.name} · ${period} · ${event.location || "거제"}. 거제에서 열리는 행사의 날짜·장소·관람 정보를 정리한 안내입니다.`;
+  const pageUrl = `${BASE_URL}/events/${event.id}`;
+
+  // 포스터가 없으면 사이트 공통 행사 OG 이미지(1200×630)를 씁니다. 실제 파일은 public/og/og-event.png 입니다.
+  const ogImage = event.image
+    ? { url: toAbsoluteUrl(event.image), alt: `${event.name} 포스터` }
+    : { url: EVENT_OG_FALLBACK, width: 1200, height: 630, alt: `${event.name} · 거제 행사 안내` };
 
   return {
     title: `${event.name} | 거제 행사 · 참농꾼`,
     description,
+    // 종료된 행사는 목록에서 빠지므로 검색 노출은 막아 두되, 공유 링크는 그대로 동작하게 합니다.
     robots: { index: false, follow: true },
+    alternates: { canonical: pageUrl },
     openGraph: {
       title: `${event.name} | 거제 행사 · 참농꾼`,
       description,
+      url: pageUrl,
+      siteName: "참농꾼",
+      locale: "ko_KR",
       type: "article",
-      ...(event.image ? { images: [{ url: event.image, alt: `${event.name} 포스터` }] } : {}),
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${event.name} | 거제 행사 · 참농꾼`,
+      description,
+      images: [ogImage.url],
     },
   };
 }
@@ -330,7 +358,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 title={`[거제 행사] ${event.name}`}
                 text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location}`}
                 url={`/events/${event.id}`}
-                imageUrl={event.image}
+                imageUrl={event.image || "/og/og-event.png"}
                 label="이 행사 공유하기"
                 compact
               />

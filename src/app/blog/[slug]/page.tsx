@@ -8,7 +8,7 @@ import { Metadata } from 'next';
 import AdBanner from '@/components/AdBanner';
 import CoupangBanner from '@/components/CoupangBanner';
 import RecentViewTracker from '@/components/RecentViewTracker';
-import ShareButton from '@/components/ShareButton';
+import KakaoShareButton from '@/components/KakaoShareButton';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import ScrollToTop from '@/components/ScrollToTop';
@@ -37,9 +37,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const postData = await getPostData(slug);
   if (!postData) return {};
 
-  const ogImage = postData.thumbnail
+  const rawImage = postData.thumbnail
     || CATEGORY_OG_IMAGE[postData.category]
     || DEFAULT_OG_IMAGE;
+  // 썸네일이 상대 경로여도 공유 카드에는 절대 주소로 나가야 합니다.
+  const ogImage = /^https?:\/\//.test(rawImage)
+    ? rawImage
+    : `${BASE_URL}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`;
+  // 사이트가 직접 만든 1200×630 카드에만 규격을 적고, 외부 썸네일은 원본 비율을 따릅니다.
+  const isOwnCard = ogImage.startsWith(`${BASE_URL}/og/`);
 
   return {
     title: `${postData.title} | 참농꾼`,
@@ -58,8 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [
         {
           url: ogImage,
-          width: 1200,
-          height: 630,
+          ...(isOwnCard ? { width: 1200, height: 630 } : {}),
           alt: postData.title,
         },
       ],
@@ -161,10 +166,13 @@ export default async function PostPage({ params }: Props) {
           </ReactMarkdown>
         </div>
 
-        <ShareButton 
-          title={postData.title}
+        <KakaoShareButton
+          title={`[거제 소식] ${postData.title}`}
           text={postData.summary}
           url={`/blog/${slug}`}
+          imageUrl={postData.thumbnail || CATEGORY_OG_IMAGE[postData.category] || DEFAULT_OG_IMAGE}
+          label="이 소식 이웃에게 공유하기"
+          className="w-full rounded-2xl"
         />
 
         <div className="mt-8">

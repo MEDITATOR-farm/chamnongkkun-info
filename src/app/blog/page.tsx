@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSortedPostsData } from "@/lib/posts";
 import SiteHeader from "@/components/SiteHeader";
 import ScrollToTop from "@/components/ScrollToTop";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 const BASE_URL = "https://www.chamnongkkun.com";
 
@@ -114,12 +115,22 @@ export default function BlogIndexPage() {
                   <p className="text-sm text-foreground/70 leading-relaxed line-clamp-3 mb-4">
                     {post.summary}
                   </p>
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="mt-auto inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-bold text-primary/80 hover:text-primary transition-colors"
-                  >
-                    글 읽기 <span>→</span>
-                  </Link>
+                  <div className="mt-auto flex items-center justify-between gap-3">
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-bold text-primary/80 hover:text-primary transition-colors"
+                    >
+                      글 읽기 <span>→</span>
+                    </Link>
+                    <KakaoShareButton
+                      title={`[거제 소식] ${post.title}`}
+                      text={post.summary ? post.summary.slice(0, 110) : "거제도 참농꾼이 전하는 거제 소식입니다."}
+                      url={`/blog/${post.slug}`}
+                      imageUrl={post.thumbnail || `${BASE_URL}/og/og-info.png`}
+                      label={`${post.title} 공유하기`}
+                      compact
+                    />
+                  </div>
                 </div>
               </article>
             ))}

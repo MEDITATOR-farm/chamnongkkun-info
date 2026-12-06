@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 export default function PoemsPage() {
   const [poems, setPoems] = useState<any[]>([]);
@@ -43,6 +44,28 @@ export default function PoemsPage() {
 
   // 현재 선택된 시 객체
   const selectedPoem = selectedIndex !== null ? poems[selectedIndex] : null;
+
+  // 카톡 공유용 주소 — /api/poems/share/:id 가 그 시의 그림·작가·날짜로 미리보기 카드를 만들어 줍니다.
+  const shareProps = (poem: any) => ({
+    title: poem.title
+      ? `[오늘의 시] ${poem.title} — ${poem.author || "참농꾼"}`
+      : `[오늘의 시] ${poem.author || "거제의 시인"}`,
+    text: poem.content
+      ? String(poem.content).replace(/\s+/g, " ").slice(0, 110)
+      : `${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`,
+    url: `/api/poems/share/${poem.id}`,
+    imageUrl: poem.imageUrl && !/\.webp(\?|$)/i.test(poem.imageUrl) ? poem.imageUrl : "/og/og-poem.png",
+  });
+
+  // 공유 링크(/poems#poem-:id)로 들어오면 그 시를 바로 펼칩니다.
+  useEffect(() => {
+    if (!poems.length) return;
+    const match = window.location.hash.match(/^#poem-(.+)$/);
+    if (!match) return;
+    const targetId = decodeURIComponent(match[1]);
+    const idx = poems.findIndex((p) => String(p.id) === targetId);
+    if (idx >= 0) setSelectedIndex(idx);
+  }, [poems]);
 
   // 이전 시로 이동
   const goPrev = useCallback(() => {
@@ -152,9 +175,16 @@ export default function PoemsPage() {
                   </p>
                 )}
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 8 }}>
                   <div style={{ fontSize: 12, opacity: 0.5 }}>{poem.date}</div>
-                  <div style={{ fontSize: 13, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <KakaoShareButton
+                      {...shareProps(poem)}
+                      label={`${poem.title || poem.author || "이 시"} 공유하기`}
+                      compact
+                    />
+                    <div style={{ fontSize: 13, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
+                  </div>
                 </div>
               </div>
             );
@@ -319,6 +349,11 @@ export default function PoemsPage() {
               <button onClick={goPrev} className="flex-1 sm:flex-none" style={bottomNavBtn}>
                 ← 이전 시
               </button>
+              <KakaoShareButton
+                {...shareProps(selectedPoem)}
+                label="이 시 공유하기"
+                compact
+              />
               <span className="hidden sm:inline whitespace-nowrap" style={{ fontSize: 12, color: "#ccc", flexShrink: 0 }}>
                 ← → 방향키로도 이동
               </span>

@@ -4,6 +4,7 @@ import path from "path";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
+import KakaoShareButton from "@/components/KakaoShareButton";
 
 interface EventItem {
   id: number;
@@ -184,11 +185,12 @@ export default function EventsPage() {
 
                   {/* 본문 영역 */}
                   <div className="p-6 flex flex-col flex-1">
-                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                    {/* 좁은 화면(360px)에서는 출처 배지와 기간이 한 줄에 다 들어가지 않으므로 기간만 다음 줄로 내립니다. */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2.5">
                       <span className="text-[12px] font-bold text-primary bg-primary/8 px-2.5 py-0.5 rounded-full">
                         {event.source || event.category || "행사"}
                       </span>
-                      <span className="text-[12px] font-semibold text-foreground/70 leading-snug text-right">
+                      <span className="ml-auto text-[12px] font-semibold text-foreground/70 leading-snug text-right">
                         {formatPeriod(event.startDate, event.endDate)}
                       </span>
                     </div>
@@ -210,9 +212,22 @@ export default function EventsPage() {
                       )}
                     </div>
 
-                    <div className="mt-auto pt-4 border-t border-primary/8 flex items-center justify-between text-xs font-bold text-primary">
-                      <span>행사 안내 보기</span>
-                      <span className="transition-transform group-hover:translate-x-1">→</span>
+                    {/* 카드 하단: 상세 보기 안내 + 이 행사만 바로 공유 (공유 버튼은 클릭 시 상세로 넘어가지 않습니다) */}
+                    <div className="mt-auto pt-4 border-t border-primary/8 flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                        행사 안내 보기
+                        <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+                          →
+                        </span>
+                      </span>
+                      <KakaoShareButton
+                        title={`[거제 행사] ${event.name}`}
+                        text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location || "거제"}`}
+                        url={`/events/${event.id}`}
+                        imageUrl={event.image || "/og/og-event.png"}
+                        label={`${event.name} 공유하기`}
+                        compact
+                      />
                     </div>
                   </div>
                 </Link>
