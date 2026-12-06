@@ -5,48 +5,65 @@
 
 ## 지금 쓰는 파일
 
-| 파일 | 서체 | 담긴 글자 | 크기 |
-|---|---|---|---|
-| `chamnong-serif-subset-400/700/800.woff2` | 나눔명조(Nanum Myeongjo) | 한글 2,351자(KS X 1001 + 사이트에 나온 음절), 라틴·문장부호 | 200/231/314KB |
-| `chamnong-hanja-subset.woff2` | Noto Serif KR (가변, 굵기 400~900) | 사이트에 나오는 한자 1,814자 | 654KB |
+| 파일 | 서체 | 담긴 글자 | 크기 | 받는 때 |
+|---|---|---|---|---|
+| `chamnong-serif-400/700/800.woff2` | 나눔명조(Nanum Myeongjo) | 한글 2,351자(KS X 1001 + 사이트에 나온 음절), 라틴·문장부호 | 200/231/314KB | 항상(preload) |
+| `chamnong-hanja-core.woff2` | Noto Serif KR (가변 400~900) | 사이트에 지금 나오는 한자 1,805자 | 669KB | 항상(preload) |
+| `chamnong-hanja-rare-400/700/800.woff2` | Noto Serif CJK KR (400·700·900) | Noto Serif KR에 없는 드문 한자 57자(論語·道德經·현판) | 17KB씩 | 그 글자가 나올 때만 |
+| `chamnong-hanja-ext.woff2` | Noto Serif CJK KR (400) | KS X 1001 한자 중 아직 안 쓰인 2,949자 | 643KB | 그 글자가 처음 나올 때만 |
 
-- `src/app/globals.css`의 `@font-face`에서 불러오고, `--font-serif-stack`이 `"Chamnong Serif", "Chamnong Hanja"` 순서로 이어집니다.
+- `src/app/globals.css`의 `@font-face`에서 불러오고, `--font-serif-stack`이
+  `"Chamnong Serif", "Chamnong Hanja", "Chamnong Hanja Rare", "Chamnong Hanja Ext"` 순서로 이어집니다.
   → 한글은 나눔명조, 한자는 Noto Serif KR로 그려져 한 줄 안에서 같은 명조 흐름이 됩니다.
-- `public/_headers`가 `/fonts/*`를 1년 immutable로 캐시합니다.
+- `public/_headers`가 `/fonts/*`를 1년 immutable로 캐시합니다. **파일 내용을 바꿀 때는 이름도 바꾸세요**
+  (`-2` 등). 이름을 그대로 두면 이미 받아 둔 기기에는 옛 파일이 남습니다.
 - 라이선스: 같은 폴더의 `OFL-NanumMyeongjo.txt`, `OFL-NotoSerifKR.txt` (OFL). 이름을 `Chamnong ...`으로 바꿔 재배포합니다.
 
 ## 새 한자·한글이 사이트에 추가될 때
 
-서브셋에 없는 글자는 기기 기본 글꼴(한자는 고딕)로 떨어집니다. 드물게 보이면 아래 순서로 다시 만들어 올립니다.
+`core`에 없는 한자는 `ext`(KS X 1001 범위)가 받아 주고, 그마저 없으면 기기 기본 글꼴로 떨어집니다.
+새 글자가 자주 보이면 아래처럼 core를 다시 만들어 올립니다.
 
 ```bash
-# 1) 원본 서체 받기 (없을 때만)
+# 1) 원본 서체 받기 (처음 한 번)
 curl -o NanumMyeongjo-Regular.ttf   https://raw.githubusercontent.com/google/fonts/main/ofl/nanummyeongjo/NanumMyeongjo-Regular.ttf
 curl -o NanumMyeongjo-Bold.ttf      https://raw.githubusercontent.com/google/fonts/main/ofl/nanummyeongjo/NanumMyeongjo-Bold.ttf
 curl -o NanumMyeongjo-ExtraBold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanummyeongjo/NanumMyeongjo-ExtraBold.ttf
 curl -o NotoSerifKR-var.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifkr/NotoSerifKR%5Bwght%5D.ttf"
 
-# 2) 사이트에 쓰인 글자 모으기 (src/·public/data/ 전체에서 한자·한글 추출)
+# 2) 사이트에 쓰인 글자 모으기 — 저장소(src·public/data) + 라이브 API(/api/signboards, /api/content/*)
+#    + 화면에 보이는 글자까지 합칩니다. (관리자에서 등록한 현판·시는 저장소 파일에 없습니다)
 python3 - <<'PY'
-import os
+import os, json, urllib.request
 hanja, hangul = set(), set()
 for root in ("src", "public/data"):
     for dp, _, fs in os.walk(root):
         for f in fs:
             if os.path.splitext(f)[1].lower() in {".tsx", ".ts", ".json", ".md", ".css", ".js"}:
-                for ch in open(os.path.join(dp, f), encoding="utf-8", errors="ignore").read():
-                    o = ord(ch)
-                    if 0x4E00 <= o <= 0x9FFF or 0x3400 <= o <= 0x4DBF or 0xF900 <= o <= 0xFAFF: hanja.add(ch)
-                    elif 0xAC00 <= o <= 0xD7A3: hangul.add(ch)
+                blob = open(os.path.join(dp, f), encoding="utf-8", errors="ignore").read()
+                for c in blob:
+                    o = ord(c)
+                    if 0x3400 <= o <= 0x4DBF or 0x4E00 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF: hanja.add(c)
+                    elif 0xAC00 <= o <= 0xD7A3: hangul.add(c)
+for u in ("api/signboards", "api/content/poems", "api/content/diaries", "api/content/photos"):
+    blob = urllib.request.urlopen("https://www.chamnongkkun.com/" + u, timeout=30).read().decode("utf-8", "ignore")
+    for c in blob:
+        o = ord(c)
+        if 0x3400 <= o <= 0x4DBF or 0x4E00 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF: hanja.add(c)
+        elif 0xAC00 <= o <= 0xD7A3: hangul.add(c)
 open("txt-hanja.txt", "w").write("".join(sorted(hanja)))
 open("txt-hangul.txt", "w").write("".join(sorted(hangul)))
 PY
 
-# 3) 한글 서브셋 (KS X 1001 2,350자 + 위 음절 + 라틴·문장부호)
-#    pyftsubset ... --flavor=woff2 --layout-features='' --no-hinting --drop-tables+=DSIG,FFTM
+# 3) 한글: KS X 1001 2,350자 ∪ 위 음절 + 라틴·문장부호
+#    pyftsubset NanumMyeongjo-*.ttf --text-file=txt-hangul.txt --flavor=woff2 \
+#      --layout-features='' --no-hinting --drop-tables+=DSIG,FFTM --output-file=chamnong-serif-400.woff2
 
-# 4) 한자 서브셋은 가변 파일로: pyftsubset 후 fonttools varLib.instancer 로 wght 400:800 클램프
+# 4) 한자 core: Noto Serif KR 가변 파일을 서브셋한 뒤 축을 400~800으로 자릅니다
+#    (Noto Serif KR에 없는 드문 한자는 Noto SerifCJKkr-400/700/900.otf에서 따로 담아 rare 파일로)
+#    pyftsubset NotoSerifKR-var.ttf --text-file=txt-hanja.txt --flavor=woff2 ... --output-file=tmp.woff2
+#    fonttools varLib.instancer tmp.woff2 wght=400:800 -o chamnong-hanja-core-2.woff2
 ```
 
-`pip install fonttools brotli`가 필요합니다. 만든 파일은 이름을 그대로 두고 덮어쓰면 되고,
-기기 캐시를 확실히 비우려면 파일 이름 뒤에 `-2` 같은 버전을 붙이고 `globals.css`·`layout.tsx`(preload) 두 곳을 함께 고칩니다.
+`pip install fonttools brotli`가 필요합니다. 이름을 바꿨다면 `globals.css`와 `layout.tsx`(preload) 두 곳의
+주소를 함께 고치고, `chamnong-hanja-ext.woff2`는 core에 든 글자를 빼고 다시 만듭니다.

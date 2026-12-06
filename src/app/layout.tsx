@@ -13,10 +13,10 @@ const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
 // 명조(한글·한자)는 next/font 대신 public/fonts의 서브셋 파일을 globals.css에서 직접 불러옵니다.
 // (next/font로 나눔명조를 쓰면 페이지마다 쓰지도 않는 한글 조각 188개·3MB를 미리 받았습니다.)
 const PRELOAD_FONTS = [
-  "/fonts/chamnong-serif-subset-400.woff2",
-  "/fonts/chamnong-serif-subset-700.woff2",
-  "/fonts/chamnong-serif-subset-800.woff2",
-  "/fonts/chamnong-hanja-subset.woff2",
+  "/fonts/chamnong-serif-400.woff2",
+  "/fonts/chamnong-serif-700.woff2",
+  "/fonts/chamnong-serif-800.woff2",
+  "/fonts/chamnong-hanja-core.woff2",
 ];
 
 export const viewport: Viewport = {

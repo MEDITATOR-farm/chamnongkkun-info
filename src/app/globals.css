@@ -8,7 +8,7 @@
    파일은 public/fonts/, 라이선스는 같은 폴더의 OFL-*.txt 참고. */
 @font-face {
   font-family: "Chamnong Serif";
-  src: url("/fonts/chamnong-serif-subset-400.woff2") format("woff2");
+  src: url("/fonts/chamnong-serif-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -17,7 +17,7 @@
 }
 @font-face {
   font-family: "Chamnong Serif";
-  src: url("/fonts/chamnong-serif-subset-700.woff2") format("woff2");
+  src: url("/fonts/chamnong-serif-700.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -26,7 +26,7 @@
 }
 @font-face {
   font-family: "Chamnong Serif";
-  src: url("/fonts/chamnong-serif-subset-800.woff2") format("woff2");
+  src: url("/fonts/chamnong-serif-800.woff2") format("woff2");
   font-weight: 800 900;
   font-style: normal;
   font-display: swap;
@@ -35,8 +35,44 @@
 }
 @font-face {
   font-family: "Chamnong Hanja";
-  src: url("/fonts/chamnong-hanja-subset.woff2") format("woff2");
+  src: url("/fonts/chamnong-hanja-core.woff2") format("woff2");
   font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+/* 드문 한자 57자(주로 논어·도덕경·현판)는 Google의 Noto Serif KR에 없어서,
+   Noto Serif CJK KR 원본에서 따로 담았습니다(세 굵기 17KB씩). */
+@font-face {
+  font-family: "Chamnong Hanja Rare";
+  src: url("/fonts/chamnong-hanja-rare-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+@font-face {
+  font-family: "Chamnong Hanja Rare";
+  src: url("/fonts/chamnong-hanja-rare-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+@font-face {
+  font-family: "Chamnong Hanja Rare";
+  src: url("/fonts/chamnong-hanja-rare-800.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+/* 사이트에 아직 쓰이지 않은 한자(KS X 1001 4,620자 중 나머지)는 새 현판·글이 올라올 때만 받습니다.
+   미리 받지 않으므로(preload 없음) 지금 쓰는 한자에는 영향이 없습니다. */
+@font-face {
+  font-family: "Chamnong Hanja Ext";
+  src: url("/fonts/chamnong-hanja-ext.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
   unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
@@ -62,15 +98,15 @@
      (Outfit·Geist에는 한글 글리프가 없어, 한글은 지금까지 기기 기본 고딕으로 그려졌습니다) */
   --font-sans: var(--font-outfit), var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic",
     "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
-  --font-serif: "Chamnong Serif", "Chamnong Hanja", "Noto Serif KR", "Noto Serif CJK KR", serif;
+  --font-serif: "Chamnong Serif", "Chamnong Hanja", "Chamnong Hanja Rare", "Chamnong Hanja Ext", "Noto Serif KR", "Noto Serif CJK KR", serif;
 }
 
 /* 제목 서체는 :root에 리터럴로 한 번 더 둡니다.
    next/font가 넣는 --font-* 변수는 <body>에만 있어 :root에서 풀리지 않기 때문입니다.
    (예전 --font-serif가 빈 값이 되어 h1·h2·h3가 본문 서체로 떨어지던 원인) */
 :root {
-  --font-serif-stack: "Chamnong Serif", "Chamnong Hanja", "Noto Serif KR", "Noto Serif CJK KR", serif;
-  --font-serif: "Chamnong Serif", "Chamnong Hanja", "Noto Serif KR", "Noto Serif CJK KR", serif;
+  --font-serif-stack: "Chamnong Serif", "Chamnong Hanja", "Chamnong Hanja Rare", "Chamnong Hanja Ext", "Noto Serif KR", "Noto Serif CJK KR", serif;
+  --font-serif: "Chamnong Serif", "Chamnong Hanja", "Chamnong Hanja Rare", "Chamnong Hanja Ext", "Noto Serif KR", "Noto Serif CJK KR", serif;
 }
 
 @layer utilities {
