@@ -2,35 +2,35 @@
   "poetry": [
     {
       "rank": 1,
-      "title": "어쩌다 한국인",
+      "title": "내가 요즘 멍하니 있는 이유",
       "author": "나태주"
     },
     {
       "rank": 2,
-      "title": "진흙을 털고 너를 보네",
-      "author": "문태준"
+      "title": "모든 순간이 꽃인 것을",
+      "author": "김제동"
     },
     {
       "rank": 3,
-      "title": "꽃을 보듯 너를 본다",
-      "author": "나태주"
+      "title": "어쩌다 우연히",
+      "author": "류시화"
     }
   ],
   "farming": [
     {
       "rank": 1,
-      "title": "도시농부 아파트 텃밭",
-      "author": "이성근"
+      "title": "시골에서 놀기",
+      "author": "이거성"
     },
     {
       "rank": 2,
-      "title": "귀농 귀촌 정착 매뉴얼",
-      "author": "농민신문사 편집국"
+      "title": "주말농장 텃밭 가이드",
+      "author": "황해수"
     },
     {
       "rank": 3,
-      "title": "내 손으로 키우는 주말농장",
-      "author": "김정호"
+      "title": "귀농사계절",
+      "author": "전국귀농운동본부"
     }
   ]
 }
