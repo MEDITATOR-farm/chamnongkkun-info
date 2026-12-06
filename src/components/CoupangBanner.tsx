@@ -20,7 +20,7 @@ export default function CoupangBanner() {
             className="rounded-xl border border-neutral-100 shadow-sm"
           ></iframe>
         </div>
-        <p className="text-[11px] text-neutral-400 mt-2 text-center leading-tight">
+        <p className="text-[12px] text-neutral-400 mt-2 text-center leading-tight">
           이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
         </p>
       </div>
@@ -43,7 +43,7 @@ export default function CoupangBanner() {
             </div>
             <div className="text-center sm:text-left">
               <h4 className="text-slate-800 font-bold text-base mb-0.5">쿠팡 오늘의 추천 상품</h4>
-              <p className="text-slate-500 text-[11px] font-medium opacity-80">파트너스 활동을 통해 매일 엄선된 특가 상품을 만나보세요!</p>
+              <p className="text-slate-500 text-[12px] font-medium opacity-80">파트너스 활동을 통해 매일 엄선된 특가 상품을 만나보세요!</p>
             </div>
           </div>
           <div className="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold group-hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2">
@@ -51,7 +51,7 @@ export default function CoupangBanner() {
           </div>
         </div>
       </a>
-      <p className="text-[11px] text-neutral-400 mt-3 text-center leading-tight">
+      <p className="text-[12px] text-neutral-400 mt-3 text-center leading-tight">
         이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
       </p>
     </div>

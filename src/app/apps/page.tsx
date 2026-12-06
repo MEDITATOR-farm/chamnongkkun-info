@@ -179,7 +179,7 @@ export default function AppsPage() {
           <div className="flex items-center gap-2 mb-4">
             <span className="text-xl">🌟</span>
             <h2 className="text-lg md:text-xl font-bold font-serif">추천 웹앱</h2>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary uppercase">
+            <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary uppercase">
               Official
             </span>
           </div>
@@ -191,15 +191,15 @@ export default function AppsPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base font-bold text-foreground">해서 → 소전 변환기 (楷書 to 小篆)</h3>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">
+                  <h3 className="text-[17px] font-serif font-bold text-foreground">해서 → 소전 변환기 (楷書 to 小篆)</h3>
+                  <span className="text-[12px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">
                     웹앱 / 설치 지원
                   </span>
                 </div>
-                <p className="text-[13.5px] text-foreground/70 mt-1 leading-relaxed">
+                <p className="text-[14px] text-foreground/70 mt-1 leading-relaxed">
                   해서체 한자를 입력하면 유니코드 소전(小篆) 글자로 변환해주는 유용한 서예·한자 변환기입니다.
                 </p>
-                <div className="text-[11px] text-foreground/70 mt-1.5 font-mono">
+                <div className="text-[12px] text-foreground/70 mt-1.5 font-mono">
                   meditator-farm.github.io/sojeon
                 </div>
               </div>
@@ -213,7 +213,7 @@ export default function AppsPage() {
                 className="px-5 py-2.5 rounded-xl bg-primary text-white text-[13px] font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
               >
                 <span>▶ 바로 실행하기</span>
-                <span className="text-[10px]">↗</span>
+                <span className="text-[12px]">↗</span>
               </a>
               <KakaoShareButton
                 title="[참농꾼 추천 웹앱] 해서 → 소전 변환기 (楷書 to 小篆)"

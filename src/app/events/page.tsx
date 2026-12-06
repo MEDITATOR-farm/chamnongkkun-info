@@ -102,7 +102,7 @@ export default function EventsPage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-32 pb-16">
         {/* 페이지 헤더 */}
         <header className="text-center mb-12 sm:mb-16 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[12px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
             GEOJE STAGE &amp; FESTIVALS · 거제 문화 캘린더
           </span>
           <h1
@@ -167,7 +167,7 @@ export default function EventsPage() {
 
                     {/* 좌상단 D-Day 배지 */}
                     <span
-                      className={`absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide shadow-sm ${dday.tone}`}
+                      className={`absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full text-[13px] font-black tracking-wide shadow-sm ${dday.tone}`}
                     >
                       {dday.label}
                     </span>
@@ -175,7 +175,7 @@ export default function EventsPage() {
                     {/* 우상단 관람료 배지 */}
                     {fee && (
                       <span
-                        className={`absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-sm shadow-sm ${fee.style}`}
+                        className={`absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[13px] font-bold backdrop-blur-sm shadow-sm ${fee.style}`}
                       >
                         {fee.label}
                       </span>
@@ -193,7 +193,7 @@ export default function EventsPage() {
                       </span>
                     </div>
 
-                    <h2 className="text-lg font-serif font-bold text-foreground group-hover:text-primary transition-colors leading-snug text-balance line-clamp-3 mb-4">
+                    <h2 className="text-lg sm:text-xl font-serif font-bold text-foreground group-hover:text-primary transition-colors leading-[1.35] text-balance line-clamp-3 mb-4">
                       {event.name}
                     </h2>
 

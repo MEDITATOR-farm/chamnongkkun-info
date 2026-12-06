@@ -70,7 +70,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
                       decoding="async"
                     />
                     {photo.imageUrls.length > 1 && (
-                      <div className="absolute top-4 right-4 bg-black/60 text-white text-[11px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
+                      <div className="absolute top-4 right-4 bg-black/60 text-white text-[12px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
                         {imgIdx + 1} / {photo.imageUrls.length}
                       </div>
                     )}

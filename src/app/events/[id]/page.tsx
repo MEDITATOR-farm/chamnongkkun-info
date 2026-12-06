@@ -218,7 +218,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
             <span>←</span>
             <span>거제 행사 · 공연 목록</span>
           </Link>
-          <span className="text-[11px] font-bold text-foreground/70 uppercase tracking-widest hidden sm:inline">
+          <span className="text-[12px] font-bold text-foreground/70 uppercase tracking-widest hidden sm:inline">
             EVENT GUIDE
           </span>
         </div>
@@ -276,7 +276,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
                 {/* 행사 제목 */}
                 <h1
-                  className="text-[22px] sm:text-3xl md:text-4xl font-serif font-black text-foreground leading-snug tracking-tight mb-6"
+                  className="text-[24px] sm:text-3xl md:text-4xl font-serif font-black text-foreground leading-[1.3] tracking-tight mb-6"
                   style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
                 >
                   {event.name}
@@ -340,7 +340,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
           {/* ② 행사 소개 및 방문 전 체크 안내 */}
           <section className="glass-nature rounded-[28px] sm:rounded-[32px] p-6 sm:p-9 border border-primary/10 space-y-6">
             <div>
-              <span className="text-[11px] font-black tracking-[0.2em] text-secondary-ink uppercase block mb-1.5">
+              <span className="text-[12px] font-black tracking-[0.2em] text-secondary-ink uppercase block mb-1.5">
                 OVERVIEW
               </span>
               <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -387,7 +387,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
           {otherEvents.length > 0 && (
             <section className="pt-4">
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg sm:text-xl font-serif font-bold text-foreground">
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
                   🎪 다가오는 다른 거제 행사
                 </h2>
                 <Link

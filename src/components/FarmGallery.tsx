@@ -108,7 +108,7 @@ export default function FarmGallery({
                     >
                       <div className="mb-4">
                         <div className="flex items-center justify-between md:block">
-                          <span className="text-secondary-ink font-black tracking-widest text-[11px] uppercase">
+                          <span className="text-secondary-ink font-black tracking-widest text-[12px] uppercase">
                             RECORD No.{diaries.length - globalIndex}
                           </span>
                           <div className="text-foreground/70 font-bold text-xs md:mt-0.5">{diary.date}</div>
@@ -180,7 +180,7 @@ export default function FarmGallery({
                                   decoding="async"
                                 />
                                 {images.length > 1 && (
-                                  <div className="absolute top-4 right-4 bg-black/60 text-white text-[11px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
+                                  <div className="absolute top-4 right-4 bg-black/60 text-white text-[12px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
                                     {idx + 1} / {images.length}
                                   </div>
                                 )}

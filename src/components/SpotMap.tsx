@@ -92,17 +92,17 @@ function MapMarkers({ spots, L, farmLocation, selectedId }: { spots: Spot[], L: 
               <span className="text-xl">🏠</span>
               <h4 className="font-black text-rose-600 m-0 text-lg">CHAMNONGKKUN 농장</h4>
             </div>
-            <p className="text-[11px] text-slate-600 mb-4 leading-relaxed font-medium">
+            <p className="text-[12px] text-slate-600 mb-4 leading-relaxed font-medium">
               거제시 동부면 208-8<br />
               사포닌이 풍부한 이형두릅을 자연과 함께 키우는 게으른 농부의 놀이터
             </p>
             <div className="flex flex-col gap-2">
               <a href="https://naver.me/F6Qmw94p" target="_blank" rel="noopener noreferrer" onClick={handleLinkClick}
-                className="block text-center text-[10px] font-bold text-white bg-rose-500 px-4 py-2 rounded-xl hover:bg-rose-600 transition-colors shadow-lg shadow-rose-100">
+                className="block text-center text-[12px] font-bold text-white bg-rose-500 px-4 py-2 rounded-xl hover:bg-rose-600 transition-colors shadow-lg shadow-rose-100">
                 상세보기 →
               </a>
               <a href="/diaries"
-                className="block text-center text-[10px] font-bold text-rose-600 bg-rose-50 px-4 py-2 rounded-xl hover:bg-rose-100 transition-colors">
+                className="block text-center text-[12px] font-bold text-rose-600 bg-rose-50 px-4 py-2 rounded-xl hover:bg-rose-100 transition-colors">
                 농부 일기 보러가기
               </a>
             </div>
@@ -118,14 +118,14 @@ function MapMarkers({ spots, L, farmLocation, selectedId }: { spots: Spot[], L: 
             <Popup className="custom-popup">
               <div className="p-2 min-w-[200px]">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center font-black text-[10px]">📍</span>
+                  <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center font-black text-[12px]">📍</span>
                   <h4 className="font-bold text-slate-800 m-0">{spot.name}</h4>
                 </div>
                 <p className="text-[13px] text-slate-500 mb-3 leading-relaxed">{spot.summary}</p>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{spot.category}</span>
+                  <span className="text-[12px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{spot.category}</span>
                   <a href={spot.link} target="_blank" rel="noopener noreferrer" onClick={handleLinkClick}
-                    className="text-[10px] font-bold text-white bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-black transition-colors">
+                    className="text-[12px] font-bold text-white bg-slate-800 px-3 py-1.5 rounded-lg hover:bg-black transition-colors">
                     상세보기 →
                   </a>
                 </div>
@@ -223,8 +223,8 @@ export default function SpotMap() {
         <div className="flex-1 md:hidden bg-white border-t border-slate-100 overflow-y-auto no-scrollbar">
           <div className="p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 mb-2">
-              <span className="whitespace-nowrap text-[11px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
-              <span className="text-[11px] leading-snug text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
+              <span className="whitespace-nowrap text-[12px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
+              <span className="text-[12px] leading-snug text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
             </div>
             {filtered.map((spot) => (
               <div 
@@ -234,10 +234,10 @@ export default function SpotMap() {
               >
                 <div className="flex justify-between items-start gap-3">
                   <div>
-                    <h4 className="font-bold text-slate-800 text-sm mb-1">{spot.name}</h4>
+                    <h4 className="font-bold text-slate-800 text-base mb-1">{spot.name}</h4>
                     <p className="text-[13px] text-slate-500 leading-snug line-clamp-2">{spot.summary}</p>
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-emerald-600 bg-white px-2 py-0.5 rounded-full border border-emerald-100">{spot.category}</span>
+                      <span className="text-[12px] font-bold text-emerald-600 bg-white px-2 py-0.5 rounded-full border border-emerald-100">{spot.category}</span>
                     </div>
                   </div>
                   <a href={spot.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
@@ -253,7 +253,7 @@ export default function SpotMap() {
 
       {/* 데스크탑 전용 플로팅 안내 */}
       <div className="hidden md:block absolute bottom-6 left-6 z-10 bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-white/50 max-w-[200px] pointer-events-none">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Interactive Map</p>
+        <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">Interactive Map</p>
         <p className="text-xs font-bold text-slate-700">마커를 클릭하여 명소의 상세 정보를 확인해보세요!</p>
       </div>
     </div>

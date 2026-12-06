@@ -53,7 +53,7 @@ export default function SignboardsPage() {
       <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-20 sm:pt-28 pb-16">
         {/* 페이지 헤더 */}
         <header className="text-center mb-8 sm:mb-12 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-3 sm:mb-5 uppercase">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[12px] sm:text-xs font-bold tracking-widest mb-3 sm:mb-5 uppercase">
             SIGNBOARD &amp; CALLIGRAPHY · 먹향의 기록
           </span>
           <h1

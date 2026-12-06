@@ -7,7 +7,7 @@ export default function SiteFooter() {
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
         <div className="max-w-sm mx-auto md:mx-0">
           <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
-          <p className="text-white/80 leading-relaxed font-serif italic text-base md:text-lg">
+          <p className="text-white/80 leading-relaxed font-serif text-base md:text-lg">
             "자연과 함께 숨 쉬고, <br />
             정직한 땀방울로 거제의 삶을 기록합니다."
           </p>
@@ -42,7 +42,7 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[11.5px] uppercase tracking-widest font-bold text-white/75">
+      <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[12px] uppercase tracking-widest font-bold text-white/75">
         <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
         <div className="flex items-center gap-4 normal-case tracking-normal text-[12px] font-semibold text-white/70">
           <Link href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</Link>

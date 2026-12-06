@@ -43,7 +43,7 @@ export default function AboutPage() {
                 Our Story · 게으른 농부의 이야기
               </span>
               <h1
-                className="font-serif font-black mb-6 sm:mb-10 leading-[1.15] tracking-tight"
+                className="font-serif font-black mb-6 sm:mb-10 leading-[1.3] tracking-tight"
                 style={{ fontSize: "clamp(28px, 8vw, 60px)" }}
               >
                 거제도 한쪽에서 <br />
@@ -89,7 +89,7 @@ export default function AboutPage() {
               <div className="w-14 h-14 bg-primary/5 rounded-[16px] flex items-center justify-center mb-5 sm:mb-8">
                 <span className="text-3xl">{icon}</span>
               </div>
-              <h3 className="text-xl font-serif font-bold text-foreground mb-2.5 sm:mb-4">{title}</h3>
+              <h3 className="text-2xl font-serif font-bold text-foreground mb-2.5 sm:mb-4">{title}</h3>
               <p className="text-foreground/70 leading-relaxed">{desc}</p>
             </div>
           ))}

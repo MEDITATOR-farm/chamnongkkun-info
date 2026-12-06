@@ -50,7 +50,7 @@ export function WeatherWidgetCompact() {
     <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-full border border-primary/10 bg-primary/5 hover:bg-primary/10 transition-colors">
       <span className="text-base leading-none">{icon}</span>
       <div className="flex flex-col leading-none">
-        <span className="text-[9px] font-black text-primary/40 tracking-widest uppercase">거제도</span>
+        <span className="text-[12px] font-black text-primary/40 tracking-wider uppercase">거제도</span>
         <span className="text-sm font-black text-foreground/70">{temp}°C</span>
       </div>
     </div>
@@ -99,13 +99,13 @@ export default function WeatherWidget() {
       <div className="flex items-center gap-3">
         <span className="text-3xl">{icon}</span>
         <div>
-          <div className="text-[10px] font-black text-primary/40 tracking-widest uppercase">Geoje · 거제도</div>
+          <div className="text-[12px] font-black text-primary/40 tracking-wider uppercase">Geoje · 거제도</div>
           <div className="text-base font-bold text-foreground/70">{text}</div>
         </div>
       </div>
       <div className="text-right border-l border-primary/10 pl-4">
         <div className="text-2xl font-black text-foreground">{temp}°C</div>
-        <div className="text-[10px] text-foreground/70 font-bold">바람 {wind}m/s</div>
+        <div className="text-[12px] text-foreground/70 font-bold">바람 {wind}m/s</div>
       </div>
     </div>
   );

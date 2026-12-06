@@ -137,15 +137,15 @@ export default async function PostPage({ params }: Props) {
             </span>
             <time className="text-sm text-neutral-500">최종 업데이트: {postData.date}</time>
           </div>
-          <h1 className="text-[clamp(1.375rem,5.6vw,2.25rem)] md:text-5xl font-extrabold text-neutral-900 leading-tight mb-6">
+          <h1 className="text-[24px] sm:text-[32px] md:text-5xl font-serif font-extrabold text-neutral-900 leading-[1.3] mb-5 sm:mb-6">
             {postData.title}
           </h1>
-          <p className="text-xl text-neutral-500 italic border-l-4 border-accent pl-4">
+          <p className="text-[17px] sm:text-lg text-neutral-500 border-l-4 border-accent pl-4 leading-relaxed">
             {postData.summary}
           </p>
         </header>
 
-        <div className="prose prose-base lg:prose-lg max-w-none prose-neutral mb-16">
+        <div className="prose prose-base lg:prose-lg max-w-none prose-neutral mb-16 prose-headings:font-serif">
           <ReactMarkdown
             remarkPlugins={[remarkGfm, remarkFixLooseStrong]}
             components={{
@@ -173,7 +173,7 @@ export default async function PostPage({ params }: Props) {
         </div>
 
         <footer className="space-y-8 pt-8 border-t border-neutral-100">
-          <div className="italic text-neutral-400">
+          <div className="text-neutral-400">
             태그: {postData.tags.join(', ')}
           </div>
 

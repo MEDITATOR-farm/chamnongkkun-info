@@ -74,7 +74,7 @@ export default function PoemsPage() {
     <main style={containerStyle}>
       <header style={headerStyle}>
         <Link href="/" style={backLinkStyle}>← 홈으로 돌아가기</Link>
-        <h1 style={titleStyle}>지난 시 모음</h1>
+        <h1 className="text-[28px] sm:text-5xl font-serif font-black" style={{ color: "#3d3228", marginBottom: 12 }}>지난 시 모음</h1>
         <p style={subtitleStyle}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
         {/* 관리자 시 등록 페이지 바로가기 */}
@@ -249,7 +249,7 @@ export default function PoemsPage() {
             <div className="px-4 sm:px-10" style={{ flex: 1, overflowY: "auto", paddingTop: 16, paddingBottom: 24 }}>
               {/* 제목 */}
               <h2 className="text-[1.3rem] sm:text-[1.6rem]" style={{
-                fontFamily: "'Noto Serif KR', serif",
+                fontFamily: "var(--font-serif-stack)",
                 fontWeight: "bold",
                 color: "#3d3228",
                 textAlign: "center",
@@ -283,7 +283,7 @@ export default function PoemsPage() {
                 <div style={{ padding: "0 8px" }}>
                   {(selectedPoem.content || "").split("\n").map((line: string, idx: number) => (
                     <p key={idx} style={{
-                      fontFamily: "'Noto Serif KR', serif",
+                      fontFamily: "var(--font-serif-stack)",
                       color: "#4a3f35",
                       lineHeight: 2,
                       fontSize: "1rem",
@@ -299,7 +299,7 @@ export default function PoemsPage() {
 
               {/* 작가 & 날짜 */}
               <div style={{ marginTop: 32, textAlign: "right" }}>
-                <p style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: "bold", color: "#5a4a3a", fontSize: "1rem" }}>
+                <p style={{ fontFamily: "var(--font-serif-stack)", fontWeight: "bold", color: "#5a4a3a", fontSize: "1rem" }}>
                   — {selectedPoem.author || "거제의 시인"}
                 </p>
                 {selectedPoem.date && (
@@ -345,10 +345,9 @@ export default function PoemsPage() {
   );
 }
 
-const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "76px 18px 48px", fontFamily: "var(--font-sans), sans-serif" };
+const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "76px 18px 48px", fontFamily: "var(--font-sans-stack)" };
 const headerStyle: any = { textAlign: "center", marginBottom: 60 };
 const backLinkStyle: any = { color: "#4b4b4b", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center", minHeight: 44, marginBottom: 8 };
-const titleStyle: any = { fontSize: 28, fontWeight: "bold", color: "#3d3228", marginBottom: 12 };
 const subtitleStyle: any = { color: "#5a5a5a", fontSize: 16 };
 const gridStyle: any = {
   display: "grid",
@@ -363,7 +362,7 @@ const cardStyle: any = {
   height: "380px",       /* ← 모든 카드 고정 높이 */
   display: "flex",
   flexDirection: "column",
-  fontFamily: "'Noto Serif KR', serif",
+  fontFamily: "var(--font-serif-stack)",
   transition: "transform 0.2s, box-shadow 0.2s",
   cursor: "pointer",
   overflow: "hidden",
@@ -391,7 +390,7 @@ const bottomNavBtn: any = {
   cursor: "pointer",
   fontSize: 13,
   color: "#8a6a4a",
-  fontFamily: "'Pretendard', sans-serif",
+  fontFamily: "var(--font-sans-stack)",
   transition: "background 0.2s, color 0.2s",
   whiteSpace: "nowrap",   /* 좁은 화면에서 '이\n전\n시'처럼 세로로 갈라지지 않게 */
   minHeight: 40,

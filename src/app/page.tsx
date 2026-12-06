@@ -76,7 +76,7 @@ export default function Home() {
 
           {/* 메인 타이틀: 나눔명조체 감성 폰트 */}
           <h1 className="font-serif mb-6 leading-[1.3] tracking-tight">
-            <span className="block text-[clamp(17px,5.4vw,48px)] text-foreground/65 font-normal mb-2"
+            <span className="block text-[clamp(17px,5vw,44px)] text-foreground/65 font-normal mb-2"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.05em" }}
             >
               자급자족을 꿈꾸는
@@ -86,8 +86,8 @@ export default function Home() {
             >
               "게으른 농부"의{" "}
             </span>
-            <span className="block text-[clamp(19px,5.2vw,30px)] text-primary font-normal mt-3"
-              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", fontStyle: "italic" }}
+            <span className="block text-[clamp(20px,5.9vw,32px)] text-primary font-normal mt-3"
+              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.03em" }}
             >
               삶의 이야기
             </span>
@@ -178,7 +178,7 @@ export default function Home() {
           <div className="max-w-5xl mx-auto mt-8 reveal-up reveal-delay-3">
             <DailyClassics idioms={idioms365} analects={analects} daodejing={daodejing} />
 
-            <p className="mt-4 text-center text-[11px] font-semibold tracking-[0.08em] text-foreground/70">
+            <p className="mt-4 text-center text-[12px] font-semibold tracking-[0.08em] text-foreground/70">
               사자성어 · 논어 · 도덕경은 매일 새벽 5시에 다음 글로 바뀝니다.
             </p>
           </div>
@@ -192,7 +192,7 @@ export default function Home() {
           
           <div className="max-w-sm mx-auto md:mx-0">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
-            <p className="text-white/80 leading-relaxed font-serif italic text-base md:text-lg">
+            <p className="text-white/80 leading-relaxed font-serif text-base md:text-lg">
               "자연과 함께 숨 쉬고, <br />
               정직한 땀방울로 거제의 삶을 기록합니다."
             </p>
@@ -228,7 +228,7 @@ export default function Home() {
           
         </div>
         
-        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[11.5px] uppercase tracking-widest font-bold text-white/75">
+        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[12px] uppercase tracking-widest font-bold text-white/75">
           <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
           <div className="flex items-center gap-4 normal-case tracking-normal text-[12px] font-semibold text-white/70">
             <a href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</a>

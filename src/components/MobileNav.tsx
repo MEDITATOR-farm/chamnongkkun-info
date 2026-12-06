@@ -87,7 +87,7 @@ export default function MobileNav() {
                   >
                     <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
                     <span className="text-[12px] font-bold text-foreground">{label}</span>
-                    <span className="text-[11px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
+                    <span className="text-[12px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
                   </Link>
                 </li>
               ))}

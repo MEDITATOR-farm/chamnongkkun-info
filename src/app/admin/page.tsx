@@ -470,9 +470,9 @@ const AdminPage: React.FC = () => {
       const totalHeight = lines.length * lineHeight;
       let startY = (canvas.height - totalHeight) / 2;
 
-      let fontName = "Noto Serif KR, serif";
-      if (poemForm.fontFamily?.includes("nanum-myeongjo")) fontName = "Nanum Myeongjo, serif";
-      else if (poemForm.fontFamily?.includes("geist-sans") || poemForm.fontFamily?.includes("sans-serif")) fontName = "sans-serif";
+      // 캔버스는 CSS 변수를 읽지 못하므로 실제 서체 이름을 적습니다. (사이트 명조 = Chamnong Serif)
+      let fontName = '"Chamnong Serif", "Noto Serif KR", serif';
+      if (poemForm.fontFamily?.includes("geist-sans") || poemForm.fontFamily?.includes("system-ui")) fontName = "sans-serif";
 
       ctx.font = `500 ${fontSize}px ${fontName}`;
       lines.forEach((line, i) => {
@@ -481,7 +481,7 @@ const AdminPage: React.FC = () => {
 
       // 4. 작가 정보 (하단)
       if (poemForm.author) {
-        ctx.font = `300 24px "Noto Serif KR", serif`;
+        ctx.font = `400 24px ${fontName}`;
         ctx.fillText(`${poemForm.author}`, canvas.width / 2, canvas.height - 100);
       }
 
@@ -1338,7 +1338,7 @@ const AdminPage: React.FC = () => {
 
               <div 
                 className="bg-white p-8 md:p-10 rounded-[32px] shadow-2xl border border-[#f0eee0] relative font-serif"
-                style={{ fontFamily: "'Noto Serif KR', serif" }}
+                style={{ fontFamily: "var(--font-serif-stack)" }}
               >
                 <div className="text-[14px] text-[#8b4513] opacity-60 mb-3">
                   {diaryForm.date

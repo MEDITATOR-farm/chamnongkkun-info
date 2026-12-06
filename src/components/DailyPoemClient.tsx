@@ -26,7 +26,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
   if (!poems || poems.length === 0) {
     return (
       <div className="flex items-center justify-center py-20">
-        <p className="text-foreground/70 font-serif italic text-lg">소중한 시가 준비 중입니다.</p>
+        <p className="text-foreground/70 font-serif text-lg">소중한 시가 준비 중입니다.</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
             ◀ 이전 시
           </button>
 
-          <span className="text-[11px] font-bold text-foreground/70 whitespace-nowrap px-1">
+          <span className="text-[12px] font-bold text-foreground/70 whitespace-nowrap px-1">
             {currentIndex + 1} / {poems.length}
           </span>
 

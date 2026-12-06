@@ -48,7 +48,7 @@ export default function BlogIndexPage() {
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-20 sm:pt-32 pb-16">
         <header className="text-center mb-12 sm:mb-16 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[12px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
             GEOJE NEWS &amp; STORIES
           </span>
           <h1
@@ -67,7 +67,7 @@ export default function BlogIndexPage() {
         </header>
 
         {posts.length === 0 ? (
-          <p className="text-center text-foreground/70 font-serif italic py-20">
+          <p className="text-center text-foreground/70 font-serif py-20">
             아직 정리된 이야기가 없습니다.
           </p>
         ) : (

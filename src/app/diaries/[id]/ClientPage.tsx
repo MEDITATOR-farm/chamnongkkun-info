@@ -175,7 +175,7 @@ export default function ClientPage({
 }
 
 // 스타일 정의
-const containerStyle: any = { maxWidth: 800, margin: "0 auto", padding: "60px 24px", fontFamily: "'Pretendard', sans-serif" };
+const containerStyle: any = { maxWidth: 800, margin: "0 auto", padding: "60px 24px", fontFamily: "var(--font-sans-stack)" };
 const headerStyle: any = { marginBottom: 30 };
 const backLinkStyle: any = { 
   display: "inline-block", padding: "10px 18px", background: "#f5f5f5", color: "#555", 
@@ -185,7 +185,7 @@ const backLinkStyle: any = {
 const diaryCard: any = { 
   background: "#fff", padding: "40px", borderRadius: 20,
   boxShadow: "0 10px 40px rgba(0,0,0,0.05)", border: "1px solid #f0eee0",
-  fontFamily: "'Noto Serif KR', serif"
+  fontFamily: "var(--font-serif-stack)"
 };
 const dateStyle: any = { fontSize: 13, color: "#8b4513", opacity: 0.6, marginBottom: 15, letterSpacing: 1 };
 const diaryTitle: any = { fontSize: 26, fontWeight: "900", color: "#2d241e", marginBottom: 30 };

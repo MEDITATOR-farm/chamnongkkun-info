@@ -1,19 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Nanum_Myeongjo, Outfit } from "next/font/google";
+import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import CursorEffect from "@/components/CursorEffect";
 import MobileNav from "@/components/MobileNav";
 // import RecentViewsDrawer from "@/components/RecentViewsDrawer"; ← 나중에 활성화 예정
 import Script from "next/script";
+import { preload } from "react-dom";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
-const nanumMyeongjo = Nanum_Myeongjo({
-  weight: ["400", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-nanum-myeongjo",
-});
+// 명조(한글·한자)는 next/font 대신 public/fonts의 서브셋 파일을 globals.css에서 직접 불러옵니다.
+// (next/font로 나눔명조를 쓰면 페이지마다 쓰지도 않는 한글 조각 188개·3MB를 미리 받았습니다.)
+const PRELOAD_FONTS = [
+  "/fonts/chamnong-serif-subset-400.woff2",
+  "/fonts/chamnong-serif-subset-700.woff2",
+  "/fonts/chamnong-serif-subset-800.woff2",
+  "/fonts/chamnong-hanja-subset.woff2",
+];
 
 export const viewport: Viewport = {
   themeColor: "#0d3528",
@@ -58,6 +62,10 @@ export const metadata: Metadata = {
 // import ChatBot from "@/components/ChatBot"; // 나중에 활성화 예정
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // 첫 화면에서 제목·본문 서체가 바뀌어 보이지 않도록 명조 서브셋을 먼저 받아 둡니다.
+  // (React 19의 preload는 <head>에 한 번만 찍힙니다 — <link>를 직접 그리면 같은 태그가 두 번 나옵니다)
+  PRELOAD_FONTS.forEach((href) => preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" }));
+
   return (
     <html lang="ko">
       <head>
@@ -70,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         ) : null}
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${nanumMyeongjo.variable} ${outfit.variable} antialiased font-sans pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased font-sans pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
         <CursorEffect />
         {children}
         {/* <RecentViewsDrawer /> ← 나중에 활성화 예정 */}
