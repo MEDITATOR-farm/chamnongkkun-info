@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 const categoryColor: Record<string, string> = {
   주거: "#e37400", 일자리: "#e37400", 자산형성: "#e37400",
@@ -16,7 +17,8 @@ export default function YouthSupportPage() {
   const supports = data?.supports || [];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#fff9f2", padding: "2rem 1rem" }}>
+    <div className="min-h-screen bg-[#fff9f2] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
           <Link href="/" style={{ textDecoration: "none", color: "#e37400", fontWeight: "bold", fontSize: "0.9rem" }}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 export default function ReturnFarmPage() {
   const supports = [
@@ -45,7 +46,8 @@ export default function ReturnFarmPage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9f6f0", padding: "2rem 1rem" }}>
+    <div className="min-h-screen bg-[#f9f6f0] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
           <Link href="/" style={{ textDecoration: "none", color: "#795548", fontWeight: "bold", fontSize: "0.9rem" }}>

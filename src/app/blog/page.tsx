@@ -87,12 +87,14 @@ export default function BlogIndexPage() {
                       className="w-full aspect-[16/9] object-cover"
                     />
                   ) : (
-                    <div className="w-full h-20 bg-primary/[0.06] border-b border-primary/5 flex items-center gap-3 px-5">
-                      <span className="text-3xl leading-none" aria-hidden="true">
+                    /* 썸네일이 없는 글: 카테고리는 아래 메타 줄 배지에서 한 번만 보여 주고,
+                       상단 띠는 이모지만 둔 장식용으로 비워 둡니다(같은 카테고리 두 번 표시 방지). */
+                    <div
+                      className="w-full h-20 border-b border-primary/5 flex items-center justify-center"
+                      style={{ background: "linear-gradient(135deg, rgba(45,90,76,0.10) 0%, rgba(45,90,76,0.04) 55%, rgba(232,203,171,0.16) 100%)" }}
+                    >
+                      <span className="text-[32px] leading-none" aria-hidden="true">
                         {CATEGORY_EMOJI[post.category] || "🌿"}
-                      </span>
-                      <span className="text-[12px] font-bold tracking-widest uppercase text-primary/80">
-                        {post.category}
                       </span>
                     </div>
                   )}

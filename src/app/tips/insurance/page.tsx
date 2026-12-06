@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 export default function InsurancePage() {
   const tips = [
@@ -53,7 +54,8 @@ export default function InsurancePage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f0f7ff", padding: "2rem 1rem" }}>
+    <div className="min-h-screen bg-[#f0f7ff] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
           <Link href="/" style={{ textDecoration: "none", color: "#0277bd", fontWeight: "bold", fontSize: "0.9rem" }}>

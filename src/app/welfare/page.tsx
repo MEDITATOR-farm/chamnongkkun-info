@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 import fs from "fs";
 import path from "path";
 
@@ -54,7 +55,8 @@ export default function WelfarePage() {
     : DEFAULT_WELFARE_ITEMS;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fdf9", padding: "2rem 1rem" }}>
+    <div className="min-h-screen bg-[#f8fdf9] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         {/* 헤더 */}
         <div style={{ marginBottom: "2rem" }}>

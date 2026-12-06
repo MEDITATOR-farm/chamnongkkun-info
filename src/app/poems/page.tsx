@@ -173,7 +173,7 @@ export default function PoemsPage() {
       {selectedPoem && (
         <div
           style={{
-            position: "fixed", inset: 0, zIndex: 100,
+            position: "fixed", inset: 0, zIndex: 120, /* 하단 탭바(z-100)·더보기 시트(z-110)보다 위에 두어 팝업이 가려지지 않게 */
             display: "flex", alignItems: "center", justifyContent: "center",
             background: "rgba(0,0,0,0.6)",
             backdropFilter: "blur(4px)",

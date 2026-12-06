@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 
 const categories = [
   {
@@ -60,7 +61,8 @@ const categories = [
 
 export default function TipsHubPage() {
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fbff", padding: "3rem 1rem" }}>
+    <div className="min-h-screen bg-[#f8fbff] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         {/* 헤더 */}
         <div style={{ textAlign: "center", marginBottom: "4rem" }}>

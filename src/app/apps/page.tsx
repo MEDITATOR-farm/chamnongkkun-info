@@ -133,8 +133,10 @@ export default function AppsPage() {
       <nav className="fixed top-0 inset-x-0 z-50 h-16 sm:h-20 px-4 sm:px-6 md:px-12 flex items-center justify-between bg-background/90 backdrop-blur-xl border-b border-primary/5">
         <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
           <img
-            src="/logo.png"
+            src="/logo-128.webp"
             alt="참농꾼 로고"
+            width={128}
+            height={128}
             className="h-8 sm:h-10 w-auto object-contain transition-transform group-hover:scale-110 duration-300"
           />
           <span className="text-lg sm:text-xl font-serif font-black tracking-tighter text-foreground group-hover:text-primary transition-colors">

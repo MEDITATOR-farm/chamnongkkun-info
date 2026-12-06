@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 import fs from "fs"; import path from "path";
 const tagColors: any = { 직불금:"bg-green-100 text-green-700", 귀농:"bg-lime-100 text-lime-700", 귀촌:"bg-teal-100 text-teal-700", 시설:"bg-orange-100 text-orange-700", 교육:"bg-yellow-100 text-yellow-700" };
 export default function Page() {
@@ -6,7 +7,8 @@ export default function Page() {
   try { data = JSON.parse(fs.readFileSync(path.join(process.cwd(),"public/data/farm-support.json"),"utf-8")); } catch(e) {}
   if (!data) return <div className="p-8 text-center text-slate-400">데이터 준비 중입니다...</div>;
   return (
-    <div className="min-h-screen bg-[#f8fbff] py-12 px-4">
+    <div className="min-h-screen bg-[#f8fbff] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+      <SiteHeader />
       <div className="max-w-3xl mx-auto">
         <div style={{ marginBottom: "1.5rem" }}>
   <Link href="/" style={{ textDecoration: "none", color: "#2e7d32", fontWeight: "bold", fontSize: "0.9rem" }}>
