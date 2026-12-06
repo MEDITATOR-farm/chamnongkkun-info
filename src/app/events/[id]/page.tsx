@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkFixLooseStrong from "@/lib/remark-fix-loose-strong";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -349,7 +350,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
             {event.detailContent ? (
               <div className="prose prose-slate max-w-none prose-headings:font-serif prose-headings:font-bold prose-p:leading-relaxed prose-img:rounded-2xl">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                <ReactMarkdown remarkPlugins={[remarkGfm, remarkFixLooseStrong]}>
                   {event.detailContent}
                 </ReactMarkdown>
               </div>

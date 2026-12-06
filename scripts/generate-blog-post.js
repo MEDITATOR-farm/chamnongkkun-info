@@ -1,6 +1,22 @@
 const fs = require('fs').promises;
 const path = require('path');
 
+// AI가 만든 글에서 닫히지 않은 ** 가 남는지 검사한다.
+// (예: `**〈고고다이노 곤충탐험대〉**가` — CommonMark 는 문장부호 뒤·한글 앞의 닫는 ** 를 강조로 보지 않는다.)
+// 화면은 remark-fix-loose-strong 플러그인이 보정하지만, 원본 마크다운도 깨끗하게 남도록 경고를 찍는다.
+const LOOSE_STRONG = /\*\*(?![ \t])([^\n]*?[^ \t])\*\*[^\s\p{P}\p{S}]/gu;
+
+function warnLooseEmphasis(content, label) {
+  const hits = String(content || '').match(LOOSE_STRONG) || [];
+  if (hits.length > 0) {
+    console.warn(`[경고] ${label}: 닫는 ** 뒤에 한글이 바로 붙은 강조 ${hits.length}곳 — 화면에서는 플러그인이 보정합니다.`);
+    hits.slice(0, 3).forEach((h) => console.warn(`        ${h.slice(0, 60)}`));
+  }
+}
+
+const EMPHASIS_RULE =
+  '※ 굵게 표시는 **내용** 처럼 별표 두 개로 감싸고, 닫는 ** 바로 뒤에 한글 조사를 붙이지 마. (예: "**〈공연명〉**가" 대신 "**〈공연명〉** 공연이" 처럼 띄어 쓰거나, 조사가 붙는 자리에는 굵게 쓰지 않기)';
+
 // 종료일이 오늘(한국)보다 이전인 항목은 이미 지난 소식이므로 블로그 소재로 쓰지 않는다.
 function kstToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
@@ -115,7 +131,8 @@ ${originalPost}
 2. 단, 'date:' 부분을 오늘 날짜인 ${today}로 변경해줘. 이를 통해 목록의 최상단에 올라가게 해야 해.
 3. 원래 글에서 이제는 필요 없어진 낡은 부분은 교체하고, 새로운 정보가 자연스럽게 녹아들게 본문을 정리해.
 4. 블로그 포스팅 형태(친근한 말투)를 계속 띄어야 해.
-5. 마크다운 본문과 메타데이터만 완벽하게 출력하고, 다른 안내말이나 이상한 기호는 절대 출력하지 마.`;
+5. 마크다운 본문과 메타데이터만 완벽하게 출력하고, 다른 안내말이나 이상한 기호는 절대 출력하지 마.
+${EMPHASIS_RULE}`;
 
         const updateResponse = await fetch(geminiUrl, {
           method: 'POST',
@@ -139,6 +156,8 @@ ${originalPost}
         } else if (finalContent.startsWith('```')) {
           finalContent = finalContent.replace(/^```\n/, '').replace(/\n```$/, '');
         }
+
+        warnLooseEmphasis(finalContent, checkResult);
 
         // 새 파일명 생성: 기존 파일의 날짜 부분을 오늘 날짜로 변경
         let newFilename = checkResult;
@@ -188,6 +207,8 @@ source_link: ${latestItem.link}
 
 (본문: 800자 이상, 친근한 블로그 말투, 추천 이유 3가지 포함, 행사의 경우 신청 방법 안내)
 
+${EMPHASIS_RULE}
+
 마지막 줄에 FILENAME: ${today}-keyword 형식으로 파일명을 꼭 출력해줘. 키워드는 영문 소문자와 하이픈(-) 조합으로 써.`;
 
     const geminiResponse = await fetch(geminiUrl, {
@@ -231,6 +252,7 @@ source_link: ${latestItem.link}
     }
     
     const postContent = lines.slice(0, filenameLineIndex).join('\n').trim();
+    warnLooseEmphasis(postContent, filename);
 
     await fs.writeFile(path.join(POSTS_DIR, filename), postContent, 'utf-8');
     console.log(`생성 완료: ${filename}`);

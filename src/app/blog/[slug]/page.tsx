@@ -1,6 +1,7 @@
 import { getSortedPostsData, getPostData } from '@/lib/posts';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkFixLooseStrong from '@/lib/remark-fix-loose-strong';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
@@ -146,7 +147,7 @@ export default async function PostPage({ params }: Props) {
 
         <div className="prose prose-base lg:prose-lg max-w-none prose-neutral mb-16">
           <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
+            remarkPlugins={[remarkGfm, remarkFixLooseStrong]}
             components={{
               // 모바일 390px에서 표(시간·관람료·신청기한 등)가 잘리지 않도록 가로 스크롤 영역으로 감쌈
               table: ({ node: _node, ...props }) => (

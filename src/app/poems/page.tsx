@@ -181,11 +181,13 @@ export default function PoemsPage() {
           }}
           onClick={() => setSelectedIndex(null)}
         >
-          {/* 이전 버튼 */}
+          {/* 이전 버튼 — 모바일에서는 화면 폭을 차지하지 않도록 숨기고 하단 버튼만 쓴다 */}
           <button
             onClick={(e) => { e.stopPropagation(); goPrev(); }}
+            className="hidden sm:flex"
             style={navBtnStyle}
             title="이전 시"
+            aria-label="이전 시"
           >
             ‹
           </button>
@@ -243,11 +245,10 @@ export default function PoemsPage() {
               {selectedIndex! + 1} / {poems.length}
             </div>
 
-            {/* 스크롤 가능한 본문 영역 */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "16px 40px 24px" }}>
+            {/* 스크롤 가능한 본문 영역 — 모바일은 좌우 여백을 줄여 그림이 화면 폭에 맞게 크게 보이도록 */}
+            <div className="px-4 sm:px-10" style={{ flex: 1, overflowY: "auto", paddingTop: 16, paddingBottom: 24 }}>
               {/* 제목 */}
-              <h2 style={{
-                fontSize: "1.6rem",
+              <h2 className="text-[1.3rem] sm:text-[1.6rem]" style={{
                 fontFamily: "'Noto Serif KR', serif",
                 fontWeight: "bold",
                 color: "#3d3228",
@@ -307,32 +308,33 @@ export default function PoemsPage() {
               </div>
             </div>
 
-            {/* 하단 이전/다음 버튼 바 */}
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "12px 24px",
-              borderTop: "1px solid #f5e8d8",
-              background: "#fdf6ee",
-            }}>
-              <button onClick={goPrev} style={bottomNavBtn}>
+            {/* 하단 이전/다음 버튼 바 — 모바일에서는 두 버튼이 나란히 폭을 나눠 쓰고, 키보드 안내는 숨긴다 */}
+            <div
+              className="flex items-center justify-between gap-2 px-3 py-3 sm:px-6"
+              style={{
+                borderTop: "1px solid #f5e8d8",
+                background: "#fdf6ee",
+              }}
+            >
+              <button onClick={goPrev} className="flex-1 sm:flex-none" style={bottomNavBtn}>
                 ← 이전 시
               </button>
-              <span style={{ fontSize: 12, color: "#ccc" }}>
+              <span className="hidden sm:inline whitespace-nowrap" style={{ fontSize: 12, color: "#ccc", flexShrink: 0 }}>
                 ← → 방향키로도 이동
               </span>
-              <button onClick={goNext} style={bottomNavBtn}>
+              <button onClick={goNext} className="flex-1 sm:flex-none" style={bottomNavBtn}>
                 다음 시 →
               </button>
             </div>
           </div>
 
-          {/* 다음 버튼 */}
+          {/* 다음 버튼 — 모바일에서는 숨김 */}
           <button
             onClick={(e) => { e.stopPropagation(); goNext(); }}
+            className="hidden sm:flex"
             style={navBtnStyle}
             title="다음 시"
+            aria-label="다음 시"
           >
             ›
           </button>
@@ -374,7 +376,8 @@ const navBtnStyle: any = {
   width: 56, height: 56,
   borderRadius: "50%",
   cursor: "pointer",
-  display: "flex", alignItems: "center", justifyContent: "center",
+  /* display 는 className(hidden sm:flex)으로 제어한다 */
+  alignItems: "center", justifyContent: "center",
   flexShrink: 0,
   margin: "0 8px",
   transition: "background 0.2s",
@@ -384,10 +387,12 @@ const bottomNavBtn: any = {
   background: "none",
   border: "1px solid #e8d5b7",
   borderRadius: 30,
-  padding: "8px 20px",
+  padding: "10px 14px",
   cursor: "pointer",
   fontSize: 13,
   color: "#8a6a4a",
   fontFamily: "'Pretendard', sans-serif",
   transition: "background 0.2s, color 0.2s",
+  whiteSpace: "nowrap",   /* 좁은 화면에서 '이\n전\n시'처럼 세로로 갈라지지 않게 */
+  minHeight: 40,
 };
