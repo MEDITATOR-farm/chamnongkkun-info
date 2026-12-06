@@ -28,6 +28,12 @@ export const metadata: Metadata = {
       },
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "거제 소식 · 지난 이야기 | 참농꾼",
+    description: "거제도 참농꾼이 전하는 거제 소식과 지난 이야기를 모았습니다.",
+    images: [`${BASE_URL}/og/og-home.jpg`],
+  },
 };
 
 const CATEGORY_EMOJI: Record<string, string> = {

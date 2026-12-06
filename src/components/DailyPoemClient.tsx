@@ -135,20 +135,15 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
 
         <div className="flex justify-end">
           <KakaoShareButton
-            title={
-              poem.title
-                ? `[오늘의 시] ${poem.title} — ${poem.author || "참농꾼"}`
-                : `[오늘의 시] ${poem.author || "거제의 시인"}`
-            }
+            title={poem.title ? `[오늘의 시] ${poem.title}` : `[오늘의 시] ${poem.author || "거제의 시인"}`}
             text={
               poem.content
-                ? String(poem.content).replace(/\s+/g, " ").slice(0, 110)
-                : `${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`
+                ? String(poem.content).replace(/\s+/g, " ").slice(0, 90)
+                : `${poem.author || "참농꾼"} · ${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`
             }
             url={`/api/poems/share/${poem.id}`}
             imageUrl={hasBg && !/\.webp(\?|$)/i.test(poem.imageUrl) ? poem.imageUrl : "/og/og-poem.png"}
             label="이 시 공유하기"
-            compact
           />
         </div>
       </div>

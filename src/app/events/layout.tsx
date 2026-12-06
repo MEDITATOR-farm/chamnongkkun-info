@@ -26,6 +26,13 @@ export const metadata: Metadata = {
       },
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "거제 행사 · 공연 일정 | 참농꾼",
+    description:
+      "거제에서 열리는 공연·축제·문화 행사 일정을 날짜·장소와 함께 정리했습니다.",
+    images: ["/og/og-event.png"],
+  },
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

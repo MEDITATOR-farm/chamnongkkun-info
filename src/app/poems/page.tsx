@@ -47,12 +47,10 @@ export default function PoemsPage() {
 
   // 카톡 공유용 주소 — /api/poems/share/:id 가 그 시의 그림·작가·날짜로 미리보기 카드를 만들어 줍니다.
   const shareProps = (poem: any) => ({
-    title: poem.title
-      ? `[오늘의 시] ${poem.title} — ${poem.author || "참농꾼"}`
-      : `[오늘의 시] ${poem.author || "거제의 시인"}`,
+    title: poem.title ? `[오늘의 시] ${poem.title}` : `[오늘의 시] ${poem.author || "거제의 시인"}`,
     text: poem.content
-      ? String(poem.content).replace(/\s+/g, " ").slice(0, 110)
-      : `${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`,
+      ? String(poem.content).replace(/\s+/g, " ").slice(0, 90)
+      : `${poem.author || "참농꾼"} · ${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`,
     url: `/api/poems/share/${poem.id}`,
     imageUrl: poem.imageUrl && !/\.webp(\?|$)/i.test(poem.imageUrl) ? poem.imageUrl : "/og/og-poem.png",
   });

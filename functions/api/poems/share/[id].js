@@ -67,15 +67,15 @@ export async function onRequestGet({ request, env, params }) {
         const author = String(poem.author || '거제의 시인').trim();
         const poemTitle = String(poem.title || '').trim();
 
-        title = poemTitle
-          ? `${poemTitle} — ${author} | 참농꾼 오늘의 시`
-          : `${author}의 시 · 오늘의 시 | 참농꾼`;
+        // 제목에 이미 작가 이름이 들어 있는 경우가 많아 작가를 제목에 또 붙이지 않습니다.
+        title = poemTitle ? `${poemTitle} · 오늘의 시 | 참농꾼` : `오늘의 시 · ${author} | 참농꾼`;
 
         const body = String(poem.content || '').replace(/\s+/g, ' ').trim();
         const descParts = [];
-        if (body) descParts.push(body.slice(0, 110));
-        if (poem.date) descParts.push(`🖋 ${poem.date}`);
-        descParts.push('참농꾼이 전하는 오늘의 시');
+        if (body) descParts.push(body.slice(0, 90));
+        descParts.push(author);
+        if (poem.date) descParts.push(poem.date);
+        if (!body) descParts.push('참농꾼이 전하는 시 한 편');
         description = descParts.join(' · ').slice(0, 160);
 
         // 시 그림(완성 이미지). 업로드 이미지는 /api/media/.. 로 JPEG로 내려갑니다.
