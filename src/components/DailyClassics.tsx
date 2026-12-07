@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
 /**
@@ -193,6 +194,15 @@ export default function DailyClassics({
               {idiom.meaning}
             </p>
             <p className="mt-2 text-[15px] text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
+          </div>
+          <div className="mt-4 pt-3 border-t border-primary/10">
+            <Link
+              href={`/sojeon-idiom#no-${idiom.no}`}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/18 text-[#9c2f24] text-xs font-bold transition-colors"
+            >
+              <span>🧩</span>
+              <span>소전체로 거꾸로 맞춰보기 →</span>
+            </Link>
           </div>
         </CardShell>
       )}

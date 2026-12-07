@@ -206,6 +206,8 @@ export default function Home() {
                 <li><a href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제지도</a></li>
                 <li><a href="/#wisdom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
                 <li><a href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
+                <li><a href="/haru-sojeon" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">하루소전 · 소전체 81자</a></li>
+                <li><a href="/sojeon-idiom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거꾸로 소전 사자성어</a></li>
                 <li><a href="/blog" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
                 <li><a href="/events" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
               </ul>

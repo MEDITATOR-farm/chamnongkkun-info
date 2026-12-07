@@ -17,6 +17,7 @@ const MORE_ITEMS = [
   { href: "/#map",         icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
   { href: "/signboards",   icon: "🖌️", label: "현판",      desc: "현판과 글씨 이야기" },
   { href: "/haru-sojeon",  icon: "篆", label: "하루소전",  desc: "소전체 81자 공부" },
+  { href: "/sojeon-idiom", icon: "四", label: "소전성어",  desc: "거꾸로 사자성어 퀴즈" },
   { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 사자성어 · 논어 · 도덕경" },
   { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
   { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },

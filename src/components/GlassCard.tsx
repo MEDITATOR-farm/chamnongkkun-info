@@ -19,6 +19,7 @@ export function NavLinks() {
     { name: "오늘의시", href: "/#wisdom" },
     { name: "현판이야기", href: "/signboards" },
     { name: "하루소전", href: "/haru-sojeon" },
+    { name: "소전성어", href: "/sojeon-idiom" },
     { name: "블로그", href: "/blog" },
     { name: "행사", href: "/events" },
     { name: "생활정보", href: "/tips", desktopOnly: true },
@@ -27,12 +28,12 @@ export function NavLinks() {
   ];
 
   return (
-    <div className="hidden md:flex gap-6 lg:gap-8 items-center">
+    <div className="hidden md:flex gap-4 lg:gap-6 items-center">
       {links.map((link) => (
         <Link
           key={link.name}
           href={link.href}
-          className={`text-sm font-semibold text-foreground/70 hover:text-primary transition-colors relative group ${
+          className={`text-sm font-semibold text-foreground/70 hover:text-primary transition-colors relative group whitespace-nowrap ${
             // 「생활정보」는 메뉴가 늘어나 768px에서 겹치지 않도록 넓은 화면에서만 보입니다. (푸터·모바일 더보기에는 항상 있음)
             "desktopOnly" in link && link.desktopOnly ? "hidden lg:inline" : ""
           }`}
