@@ -203,6 +203,7 @@ export default function Home() {
               <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Menu</h4>
               <ul className="space-y-0.5 text-sm font-medium">
                 <li><a href="/" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">홈</a></li>
+                <li><a href="/farming" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">실질농사 · 매주 할 일</a></li>
                 <li><a href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제지도</a></li>
                 <li><a href="/#wisdom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
                 <li><a href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>

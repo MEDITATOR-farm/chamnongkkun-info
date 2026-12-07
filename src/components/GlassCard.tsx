@@ -15,6 +15,7 @@ export function GlassCard({ children, className = "" }: { children: ReactNode; c
 export function NavLinks() {
   const links = [
     { name: "기록", href: "/" },
+    { name: "실질농사", href: "/farming" },
     { name: "거제지도", href: "/#map" },
     { name: "오늘의시", href: "/#wisdom" },
     { name: "현판이야기", href: "/signboards" },

@@ -14,6 +14,7 @@ const MAIN_TABS = [
 ];
 
 const MORE_ITEMS = [
+  { href: "/farming",      icon: "🌱", label: "실질농사",  desc: "매주 할 일 · 시나리오" },
   { href: "/#map",         icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
   { href: "/signboards",   icon: "🖌️", label: "현판",      desc: "현판과 글씨 이야기" },
   { href: "/haru-sojeon",  icon: "篆", label: "하루소전",  desc: "소전체 81자 공부" },
