@@ -125,6 +125,19 @@
       ]
     },
     {
+      "id": 1600000000019,
+      "name": "오페라 <사랑의 묘약>",
+      "category": "행사",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-15",
+      "location": "거제문화예술회관 소극장",
+      "target": "거제 시민·관광객",
+      "summary": "2026-12-15 거제문화예술회관 소극장 (관람료: 무료) 공연입니다.",
+      "link": "https://www.geojeart.or.kr/program/program_1.asp",
+      "image": "https://www.geojeart.or.kr/Z80_UPFILES/ticketbox/d20_event_thumbnail/2002576.jpg",
+      "source": "거제시문화예술재단"
+    },
+    {
       "id": 1600000000007,
       "name": "2026년 송년음악회: 세향국악오케스트라&김덕수",
       "category": "행사",
