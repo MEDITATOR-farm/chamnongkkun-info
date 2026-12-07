@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import type { Metadata } from "next";
 import ClientPage from "./ClientPage";
+import { ogImageUrl } from "@/lib/ogImage";
 
 const BASE_URL = "https://www.chamnongkkun.com";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/og/og-farm.png`;
@@ -32,6 +33,11 @@ function absoluteImage(image?: string) {
   return `${BASE_URL}${image.startsWith("/") ? "" : "/"}${image}`;
 }
 
+// 카카오톡 미리보기는 WebP를 그리지 못하므로, 사진은 JPEG 사본(public/images/og1200)을 먼저 씁니다.
+function previewImage(image?: string) {
+  return absoluteImage(ogImageUrl(image));
+}
+
 // 카카오톡·검색 미리보기용: 해당 일기의 제목과 본문 요약을 그대로 메타데이터로 사용합니다.
 export async function generateMetadata({
   params,
@@ -52,7 +58,7 @@ export async function generateMetadata({
   const title = `${diary.title || "농부 일기"} | 참농꾼의 농부 일기`;
   const raw = String(diary.content || "").replace(/\s+/g, " ").trim();
   const description = raw.length > 130 ? `${raw.slice(0, 130)}…` : raw || "거제도 참농꾼의 농부 일기입니다.";
-  const image = absoluteImage(diary.images?.[0] || diary.image);
+  const image = previewImage(diary.images?.[0] || diary.image);
 
   return {
     title,

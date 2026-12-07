@@ -89,7 +89,7 @@ export default function AboutPage() {
               <div className="w-14 h-14 bg-primary/5 rounded-[16px] flex items-center justify-center mb-5 sm:mb-8">
                 <span className="text-3xl">{icon}</span>
               </div>
-              <h3 className="text-2xl font-serif font-bold text-foreground mb-2.5 sm:mb-4">{title}</h3>
+              <h2 className="text-2xl font-serif font-bold text-foreground mb-2.5 sm:mb-4">{title}</h2>
               <p className="text-foreground/70 leading-relaxed">{desc}</p>
             </div>
           ))}
@@ -100,7 +100,7 @@ export default function AboutPage() {
           <div className="absolute -top-20 -right-20 w-80 h-80 bg-white/5 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10">
             <span className="text-[#e8cbab] font-black tracking-[0.3em] text-xs uppercase mb-4 block">Our Promise</span>
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black mb-7 sm:mb-12 tracking-tight">참농꾼의 약속 🤝</h3>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black mb-7 sm:mb-12 tracking-tight">참농꾼의 약속 🤝</h2>
             <ul className="space-y-6 sm:space-y-10">
               {[
                 "매일 직접 기록하는 정직한 농부의 일상을 공유합니다.",

@@ -19,6 +19,7 @@ const MORE_ITEMS = [
   { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 사자성어 · 논어 · 도덕경" },
   { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
   { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },
+  { href: "/tips",        icon: "💡", label: "생활정보", desc: "보험·복지·지원금" },
   { href: "/apps",         icon: "🧩", label: "놀이터",    desc: "작은 앱 모음" },
   { href: "/about",        icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
 ];

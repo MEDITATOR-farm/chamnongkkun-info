@@ -20,6 +20,7 @@ export function NavLinks() {
     { name: "현판이야기", href: "/signboards" },
     { name: "블로그", href: "/blog" },
     { name: "행사", href: "/events" },
+    { name: "생활정보", href: "/tips", desktopOnly: true },
     { name: "앱 놀이터", href: "/apps" },
     { name: "소개", href: "/about" },
   ];
@@ -30,7 +31,10 @@ export function NavLinks() {
         <Link
           key={link.name}
           href={link.href}
-          className="text-sm font-semibold text-foreground/70 hover:text-primary transition-colors relative group"
+          className={`text-sm font-semibold text-foreground/70 hover:text-primary transition-colors relative group ${
+            // 「생활정보」는 메뉴가 늘어나 768px에서 겹치지 않도록 넓은 화면에서만 보입니다. (푸터·모바일 더보기에는 항상 있음)
+            "desktopOnly" in link && link.desktopOnly ? "hidden lg:inline" : ""
+          }`}
         >
           {link.name}
           <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>

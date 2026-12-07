@@ -6,15 +6,14 @@ import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
+import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 export default function ClientPage({
   id: idProp,
-  sharePath,
 }: {
   // 정적 상세(/diaries/[id])에서는 주소의 id를, 공용 상세(/diaries/view?id=...)에서는 넘겨받은 id를 씁니다.
   id?: string;
-  sharePath?: string;
 } = {}) {
   const params = useParams();
   const id = idProp ?? (params as { id?: string } | null)?.id;
@@ -162,8 +161,9 @@ export default function ClientPage({
           <KakaoShareButton
             title={`[참농꾼 일기] ${diary.title}`}
             text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
-            url={sharePath || `/diaries/${diary.id}`}
-            imageUrl={webImageUrl((diary.images && diary.images[0]) || diary.image)}
+            /* 공유 주소는 일기별 OG 셸입니다. 카톡 카드에 제목·사진이 뜨고, 누르면 이 일기로 이동합니다. */
+            url={`/api/diaries/share/${diary.id}`}
+            imageUrl={ogImageUrl((diary.images && diary.images[0]) || diary.image)}
             label="이 일기 공유하기"
             className="w-auto"
           />

@@ -16,6 +16,13 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// '2026. 12. 01.' → '12월 1일'. 그림 시는 제목이 없어 카드 제목이 모두 같아지므로 날짜로 구분합니다.
+function shortDate(value) {
+  const m = String(value || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (!m) return String(value || '').trim();
+  return `${Number(m[2])}월 ${Number(m[3])}일`;
+}
+
 function toAbsolute(origin, url) {
   const raw = String(url || '').trim();
   if (!raw || raw.startsWith('data:')) return '';
@@ -68,7 +75,10 @@ export async function onRequestGet({ request, env, params }) {
         const poemTitle = String(poem.title || '').trim();
 
         // 제목에 이미 작가 이름이 들어 있는 경우가 많아 작가를 제목에 또 붙이지 않습니다.
-        title = poemTitle ? `${poemTitle} · 오늘의 시 | 참농꾼` : `오늘의 시 · ${author} | 참농꾼`;
+        const when = shortDate(poem.date);
+        title = poemTitle
+          ? `${poemTitle} · 오늘의 시 | 참농꾼`
+          : `오늘의 시 · ${author}${when ? ` · ${when}` : ''} | 참농꾼`;
 
         const body = String(poem.content || '').replace(/\s+/g, ' ').trim();
         const descParts = [];

@@ -23,6 +23,7 @@ export default function SiteFooter() {
               <li><Link href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
               <li><Link href="/blog" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
               <li><Link href="/events" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
+              <li><Link href="/tips" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">생활정보 센터</Link></li>
             </ul>
           </div>
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">

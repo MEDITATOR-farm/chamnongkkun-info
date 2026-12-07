@@ -46,8 +46,18 @@ export default function PoemsPage() {
   const selectedPoem = selectedIndex !== null ? poems[selectedIndex] : null;
 
   // 카톡 공유용 주소 — /api/poems/share/:id 가 그 시의 그림·작가·날짜로 미리보기 카드를 만들어 줍니다.
+  // 그림 시는 제목 없이 '박노해 시인'만 있어 카드 제목이 모두 같아지므로, 날짜를 붙여 구분합니다.
+  const shortDate = (date?: string) => {
+    const raw = String(date || "").trim();
+    const m = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (!m) return raw;
+    return `${Number(m[2])}월 ${Number(m[3])}일`;
+  };
+
   const shareProps = (poem: any) => ({
-    title: poem.title ? `[오늘의 시] ${poem.title}` : `[오늘의 시] ${poem.author || "거제의 시인"}`,
+    title: poem.title
+      ? `[오늘의 시] ${poem.title}`
+      : `[오늘의 시] ${poem.author || "거제의 시인"} · ${shortDate(poem.date) || "오늘"}`,
     text: poem.content
       ? String(poem.content).replace(/\s+/g, " ").slice(0, 90)
       : `${poem.author || "참농꾼"} · ${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`,
@@ -144,7 +154,7 @@ export default function PoemsPage() {
                 <div style={{ fontSize: 12, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
                   {poem.mood || "오늘의 시집"}
                 </div>
-                <h3 style={{ fontSize: 18, marginBottom: 4, fontWeight: "bold" }}>{poem.title}</h3>
+                <h2 style={{ fontSize: 18, marginBottom: 4, fontWeight: "bold" }}>{poem.title}</h2>
                 {poem.author && <p style={{ fontSize: 14, marginBottom: 16, opacity: 0.7 }}>— {poem.author}</p>}
 
                 {(poem.type === "image" || poem.imageUrl) ? (

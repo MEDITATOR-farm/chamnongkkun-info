@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
+import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 export default function FarmGallery({
@@ -207,8 +208,8 @@ export default function FarmGallery({
                         <KakaoShareButton
                           title={`[참농꾼 일기] ${diary.title}`}
                           text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
-                          url={diaryHref(diary)}
-                          imageUrl={webImageUrl(images[0])}
+                          url={`/api/diaries/share/${diary.id}`}
+                          imageUrl={ogImageUrl(images[0])}
                           label="이 일기 공유하기"
                           compact
                         />

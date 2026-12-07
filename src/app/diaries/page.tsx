@@ -3,7 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
+import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 // 일기 목록은 날짜(date) 내림차순, 같은 날이면 등록 id 내림차순으로 보여 줍니다.
@@ -137,9 +139,20 @@ export default function DiariesPage() {
                     {diary.content}
                   </p>
 
-                  <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-primary">
-                    일기 읽기 <span aria-hidden="true">→</span>
-                  </span>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-bold text-primary">
+                      일기 읽기 <span aria-hidden="true">→</span>
+                    </span>
+                    {/* 이 일기만 바로 공유 — 공유 버튼은 클릭해도 상세로 넘어가지 않습니다. */}
+                    <KakaoShareButton
+                      title={`[참농꾼 일기] ${diary.title}`}
+                      text={`${diary.date || ""}${diary.date ? " · " : ""}${String(diary.content || "").slice(0, 60)}`}
+                      url={`/api/diaries/share/${diary.id}`}
+                      imageUrl={ogImageUrl(thumb)}
+                      label={`${diary.title} 공유하기`}
+                      compact
+                    />
+                  </div>
                 </Link>
               );
             })}
