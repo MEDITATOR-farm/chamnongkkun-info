@@ -16,10 +16,11 @@ const MAIN_TABS = [
 const MORE_ITEMS = [
   { href: "/#map",         icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
   { href: "/signboards",   icon: "🖌️", label: "현판",      desc: "현판과 글씨 이야기" },
+  { href: "/haru-sojeon",  icon: "篆", label: "하루소전",  desc: "소전체 81자 공부" },
   { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 사자성어 · 논어 · 도덕경" },
   { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
   { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },
-  { href: "/tips",        icon: "💡", label: "생활정보", desc: "보험·복지·지원금" },
+  { href: "/tips",         icon: "💡", label: "생활정보",  desc: "보험·복지·지원금" },
   { href: "/apps",         icon: "🧩", label: "놀이터",    desc: "작은 앱 모음" },
   { href: "/about",        icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
 ];

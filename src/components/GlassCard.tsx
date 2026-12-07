@@ -18,6 +18,7 @@ export function NavLinks() {
     { name: "거제지도", href: "/#map" },
     { name: "오늘의시", href: "/#wisdom" },
     { name: "현판이야기", href: "/signboards" },
+    { name: "하루소전", href: "/haru-sojeon" },
     { name: "블로그", href: "/blog" },
     { name: "행사", href: "/events" },
     { name: "생활정보", href: "/tips", desktopOnly: true },
