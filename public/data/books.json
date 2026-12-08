@@ -8,29 +8,29 @@
     {
       "rank": 2,
       "title": "내가 사랑하는 시간",
-      "author": "허민"
+      "author": "정호승"
     },
     {
       "rank": 3,
-      "title": "너에게로 가는 길",
-      "author": "이해인"
+      "title": "모든 순간이 꽃이었다",
+      "author": "허민"
     }
   ],
   "farming": [
     {
       "rank": 1,
-      "title": "귀농 귀촌 교과서",
-      "author": "농민신문사"
+      "title": "주말농부 텃밭 가이드",
+      "author": "황대지"
     },
     {
       "rank": 2,
-      "title": "도시농부 아파트 텃밭",
-      "author": "이성근"
+      "title": "시골에서 행복하게 사는 법",
+      "author": "김귀농"
     },
     {
       "rank": 3,
-      "title": "귀농해서 뭐 하고 먹고살까",
-      "author": "김성훈"
+      "title": "유기농 채소 재배 기술",
+      "author": "이한농"
     }
   ]
 }

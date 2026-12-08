@@ -82,10 +82,18 @@
   {
     "type": "data",
     "category": "events",
+    "title": "송년합창제 POPULAR MUSIC",
+    "summary": "2026-12-16 거제문화예술회관 소극장 (관람료: 무료) 공연입니다.",
+    "content": "",
+    "link": "/events/1600000000007"
+  },
+  {
+    "type": "data",
+    "category": "events",
     "title": "2026년 송년음악회: 세향국악오케스트라&김덕수",
     "summary": "2026-12-19 거제문화예술회관 대극장 (관람료: 유료) 공연입니다.",
     "content": "",
-    "link": "/events/1600000000007"
+    "link": "/events/1600000000020"
   },
   {
     "type": "data",
