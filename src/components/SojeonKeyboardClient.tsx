@@ -46,6 +46,7 @@ type ViewMode = "seal" | "both" | "kaishu";
 type PaperBg = "hanji" | "white" | "transparent";
 type InkTone = "ink" | "seal-red";
 type WritingDir = "horizontal" | "vertical";
+type ExportSize = "compact" | "medium" | "large";
 
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const KAIYUAN_BASES = [
@@ -251,6 +252,7 @@ export default function SojeonKeyboardClient() {
   const [paperBg, setPaperBg] = useState<PaperBg>("hanji");
   const [inkTone, setInkTone] = useState<InkTone>("ink");
   const [glyphSize, setGlyphSize] = useState<number>(52);
+  const [exportSize, setExportSize] = useState<ExportSize>("compact"); // 기본: 카톡에 딱 알맞은 아담한 크기
 
   // 선택한 글자 공부 팝업
   const [inspectedChar, setInspectedChar] = useState<string | null>(null);
@@ -598,20 +600,27 @@ export default function SojeonKeyboardClient() {
     copyTextHelper(out, "공부용 '해서(훈음)' 형식으로 복사되었습니다!");
   };
 
-  // HTML5 Canvas로 고화질 PNG 생성 (카카오톡 공유 · 이미지 복사 · 다운로드 공통)
+  // HTML5 Canvas로 PNG 생성 (카카오톡 공유 · 이미지 복사 · 다운로드 공통)
   const renderDocumentToPngBlob = useCallback(async (): Promise<Blob | null> => {
     if (!text.trim()) {
       showToast("먼저 내용을 입력해 주세요.");
       return null;
     }
 
-    const scale = 2; // 고해상도(레티나) 출력
-    const cell = Math.max(44, glyphSize);
-    const captionH = viewMode === "both" ? Math.round(cell * 0.36) : 0;
-    const lineGap = Math.round(cell * 0.38);
-    const charGap = Math.round(cell * 0.14);
-    const padX = Math.round(cell * 0.85);
-    const padY = Math.round(cell * 0.85);
+    // 카톡용(작게) / 문서용(보통) / 고화질(크게) 크기 계산
+    const scale = exportSize === "large" ? 2 : 1;
+    const cell =
+      exportSize === "compact"
+        ? Math.round(Math.max(26, Math.min(44, glyphSize * 0.62)))
+        : exportSize === "medium"
+          ? Math.round(Math.max(36, Math.min(64, glyphSize * 0.9)))
+          : Math.max(44, glyphSize);
+
+    const captionH = viewMode === "both" ? Math.round(cell * 0.38) : 0;
+    const lineGap = Math.round(cell * (exportSize === "compact" ? 0.24 : 0.32));
+    const charGap = Math.round(cell * (exportSize === "compact" ? 0.08 : 0.12));
+    const padX = Math.round(cell * (exportSize === "compact" ? 0.48 : 0.62));
+    const padY = Math.round(cell * (exportSize === "compact" ? 0.44 : 0.58));
     const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
 
     // 줄 단위 분리 + 자동 줄바꿈(한 줄 최대 12자 기준)
@@ -645,8 +654,10 @@ export default function SojeonKeyboardClient() {
       logicalH = padY * 2 + maxCharsInLine * (cell + charGap) - charGap;
     }
 
-    logicalW = Math.max(320, Math.min(2000, logicalW));
-    logicalH = Math.max(200, Math.min(2400, logicalH));
+    const minW = exportSize === "compact" ? 110 : 180;
+    const minH = exportSize === "compact" ? 64 : 100;
+    logicalW = Math.max(minW, Math.min(1800, logicalW));
+    logicalH = Math.max(minH, Math.min(2200, logicalH));
 
     // 필요한 소전 스프라이트 / SVG 미리 불러오기
     const neededSprites = new Set<number>();
@@ -689,19 +700,30 @@ export default function SojeonKeyboardClient() {
     ctx.scale(scale, scale);
 
     // 1) 배경 그리기
+    const borderInset = exportSize === "compact" ? 6 : 12;
     if (paperBg === "hanji") {
       ctx.fillStyle = "#faf6ee";
       ctx.fillRect(0, 0, logicalW, logicalH);
       // 은은한 전통 테두리선
       ctx.strokeStyle = "rgba(184, 58, 45, 0.22)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(14, 14, logicalW - 28, logicalH - 28);
+      ctx.lineWidth = exportSize === "compact" ? 1 : 1.5;
+      ctx.strokeRect(
+        borderInset,
+        borderInset,
+        logicalW - borderInset * 2,
+        logicalH - borderInset * 2
+      );
     } else if (paperBg === "white") {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, logicalW, logicalH);
       ctx.strokeStyle = "rgba(28, 25, 23, 0.08)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(10, 10, logicalW - 20, logicalH - 20);
+      ctx.strokeRect(
+        borderInset,
+        borderInset,
+        logicalW - borderInset * 2,
+        logicalH - borderInset * 2
+      );
     }
 
     // 색 입힌 소전 도장/글자 그리기 보조 캔버스 (iOS Safari 완벽 호환!)
@@ -806,9 +828,9 @@ export default function SojeonKeyboardClient() {
     } catch {
       return null;
     }
-  }, [text, glyphSize, viewMode, inkTone, writingDir, paperBg, dict, showToast]);
+  }, [text, glyphSize, exportSize, viewMode, inkTone, writingDir, paperBg, dict, showToast]);
 
-  const currentRenderKey = `${text}|${glyphSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -890,7 +912,19 @@ export default function SojeonKeyboardClient() {
         return;
       }
       if (result === "canceled") return;
-      // 파일 공유가 막힌 브라우저(PC, 카톡 인앱 브라우저 등): 완성 이미지 모달 열기
+      // 파일 공유가 막힌 브라우저(PC, 카톡 인앱 브라우저 등): PC에서는 자동 복사까지 실행 + 완성 이미지 모달 열기
+      let autoCopied = false;
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": prepared.blob })]);
+          autoCopied = true;
+        } catch {
+          /* 무시 */
+        }
+      }
+      if (autoCopied) {
+        showToast("이미지 자동 복사 완료! PC 카톡에서 Ctrl+V로 붙여넣으세요.");
+      }
       const canNativeFileShare =
         typeof nav.share === "function" &&
         (typeof nav.canShare !== "function" || nav.canShare({ files: [prepared.file] }));
@@ -1410,6 +1444,31 @@ export default function SojeonKeyboardClient() {
                 <span>💾</span>
                 <span>PNG 저장</span>
               </button>
+
+              {/* 복사·저장 이미지 크기 선택 */}
+              <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-[11px]">
+                <span className="px-2 font-bold text-foreground/55">크기</span>
+                {(
+                  [
+                    { id: "compact", label: "카톡(작게)" },
+                    { id: "medium", label: "문서(보통)" },
+                    { id: "large", label: "고화질(크게)" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setExportSize(opt.id)}
+                    className={`px-2.5 py-1 rounded-full font-bold transition-all cursor-pointer ${
+                      exportSize === opt.id
+                        ? "bg-foreground text-white shadow-xs"
+                        : "text-foreground/65 hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
