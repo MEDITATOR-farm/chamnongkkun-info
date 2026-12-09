@@ -265,6 +265,8 @@ export default function SojeonKeyboardClient() {
   // 알림 토스트 & 내보내기 진행 상태 + 미리보기 공유 모달
   const [toast, setToast] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [justCopiedImg, setJustCopiedImg] = useState(false);
+  const [textCopyMenuOpen, setTextCopyMenuOpen] = useState(false);
   const [shareModal, setShareModal] = useState<{
     url: string;
     blob: Blob;
@@ -277,6 +279,7 @@ export default function SojeonKeyboardClient() {
     file: File;
   } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -899,56 +902,90 @@ export default function SojeonKeyboardClient() {
     }
   };
 
-  // 1) 카카오톡 / 모바일 이미지 공유 (즉시 공유 우선 + 미지원/지연 시 이미지 카드 모달 제공)
+  const flashCopiedButton = useCallback(() => {
+    setJustCopiedImg(true);
+    if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = window.setTimeout(() => setJustCopiedImg(false), 2600);
+  }, []);
+
+  // 1) 대표 버튼 「💬 카톡 이미지 공유」
+  // - PC: 클릭 한 번으로 보고 있는 이미지를 즉시 복사 (팝업 없이 바로 카톡에 Ctrl+V!)
+  // - 스마트폰: 즉시 카톡 공유 시트 실행 (인앱 브라우저 등 차단 시에만 미리보기 모달 열기)
   const handleShareImage = async () => {
     if (!text.trim()) {
       showToast("먼저 내용을 입력해 주세요.");
       return;
     }
 
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
     const nav = navigator as Navigator & {
       canShare?: (data: ShareData) => boolean;
     };
 
-    // (1순위) 이미 백그라운드에서 만들어 둔 PNG가 있으면 기다림 없이 0ms 즉시 카톡 공유 시트 실행!
     const prepared = preparedShareRef.current;
-    if (prepared && prepared.key === currentRenderKey) {
-      const result = await tryNativeFileShare(prepared.file);
+    const hasPrepared = !!(prepared && prepared.key === currentRenderKey);
+
+    // [PC 환경] 팝업이나 윈도우 공유창 띄우지 않고, 보고 있는 이미지를 바로 클립보드에 복사!
+    if (!isMobile) {
+      setExporting(!hasPrepared);
+      try {
+        const blob = hasPrepared
+          ? prepared!.blob
+          : await renderDocumentToPngBlob({ opaqueFallback: true });
+        if (!blob) {
+          showToast("이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          return;
+        }
+        if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            flashCopiedButton();
+            showToast(
+              paperBg === "transparent"
+                ? "복사됨! (검은 바탕 방지로 흰 배경 보정) 카톡에서 Ctrl+V 하세요."
+                : "이미지 복사 완료! 카카오톡 입력창에서 Ctrl+V로 바로 붙여넣으세요."
+            );
+            return;
+          } catch {
+            /* 클립보드 차단 시 저장으로 전환 */
+          }
+        }
+        downloadBlob(blob);
+        showToast("이 브라우저는 자동 복사를 막아 PNG 파일로 저장했습니다.");
+      } finally {
+        setExporting(false);
+      }
+      return;
+    }
+
+    // [모바일 환경] 1순위: 미리 준비된 PNG로 0ms 즉시 카톡 공유 시트 실행
+    if (hasPrepared) {
+      const result = await tryNativeFileShare(prepared!.file);
       if (result === "shared") {
         showToast("이미지를 공유했습니다!");
         return;
       }
       if (result === "canceled") return;
-      // 파일 공유가 막힌 브라우저(PC, 카톡 인앱 브라우저 등): PC에서는 자동 복사까지 실행 + 완성 이미지 모달 열기
-      let autoCopied = false;
-      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": prepared.blob })]);
-          autoCopied = true;
-        } catch {
-          /* 무시 */
-        }
-      }
-      if (autoCopied) {
-        showToast("이미지 자동 복사 완료! PC 카톡에서 Ctrl+V로 붙여넣으세요.");
-      }
+      // 카톡 인앱 브라우저 등 파일 공유 미지원 시 미리보기 모달 표시
       const canNativeFileShare =
         typeof nav.share === "function" &&
-        (typeof nav.canShare !== "function" || nav.canShare({ files: [prepared.file] }));
+        (typeof nav.canShare !== "function" || nav.canShare({ files: [prepared!.file] }));
       setShareModal((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);
         return {
-          url: URL.createObjectURL(prepared.blob),
-          blob: prepared.blob,
-          file: prepared.file,
+          url: URL.createObjectURL(prepared!.blob),
+          blob: prepared!.blob,
+          file: prepared!.file,
           canNativeFileShare,
         };
       });
       return;
     }
 
-    // (2순위) 아직 준비 중이었으면 지금 PNG를 생성해서 미리보기 공유 모달을 띄움
-    // (모달 안에서 노란 버튼을 누르면 0ms 즉시 새 클릭 권한으로 카톡 공유가 100% 작동!)
+    // [모바일 환경] 아직 준비 중이었으면 생성 후 미리보기 모달에서 바로 공유
     setExporting(true);
     try {
       const blob = await renderDocumentToPngBlob({ opaqueFallback: true });
@@ -1009,37 +1046,7 @@ export default function SojeonKeyboardClient() {
     copyTextHelper(`${text}\n${shareUrl}`, "글과 주소를 복사했습니다! 카톡에 붙여넣어 주세요.");
   };
 
-  // 2) 클립보드에 이미지 복사 (PC 카톡·워드·한글·노션에 Ctrl+V!)
-  const handleCopyImage = async () => {
-    setExporting(true);
-    try {
-      const prepared = preparedShareRef.current;
-      const blob =
-        prepared && prepared.key === currentRenderKey
-          ? prepared.blob
-          : await renderDocumentToPngBlob({ opaqueFallback: true });
-      if (!blob) return;
-      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          showToast(
-            paperBg === "transparent"
-              ? "카톡 검은 바탕 방지를 위해 흰 배경으로 복사됨! (진짜 투명 파일은 'PNG 저장' 이용)"
-              : "이미지 복사 완료! 카톡·문서에 붙여넣기(Ctrl+V) 하세요."
-          );
-          return;
-        } catch {
-          /* 권한 미지원 시 다운로드로 전환 */
-        }
-      }
-      downloadBlob(blob);
-      showToast("이 브라우저는 이미지 복사를 막아 PNG 파일로 저장했습니다.");
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  // 3) PNG 바로 저장 (투명 배경 선택 시 진짜 투명 PNG 그대로 저장!)
+  // 2) PNG 바로 저장 (투명 배경 선택 시 진짜 투명 PNG 그대로 저장!)
   const handleDownloadImage = async () => {
     setExporting(true);
     try {
@@ -1427,89 +1434,109 @@ export default function SojeonKeyboardClient() {
             </div>
           )}
 
-          {/* 카톡 공유 · 이미지 복사 · 텍스트 복사 액션 바 */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={handleShareImage}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] text-xs sm:text-sm font-black shadow-sm border border-[#E5CE00]/60 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <span>💬</span>
-                <span>{exporting ? "이미지 만드는 중…" : "카톡 · 이미지 공유"}</span>
-              </button>
+          {/* 심플 액션 바: 카톡 이미지 공유(즉시 복사) + PNG 저장 + 크기 + 텍스트 복사 토글 */}
+          <div className="mt-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={handleShareImage}
+                  className={`inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full text-xs sm:text-sm font-black shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50 ${
+                    justCopiedImg
+                      ? "bg-emerald-600 text-white border border-emerald-700/40"
+                      : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] border border-[#E5CE00]/60"
+                  }`}
+                >
+                  <span>{justCopiedImg ? "✅" : "💬"}</span>
+                  <span>
+                    {exporting
+                      ? "준비 중…"
+                      : justCopiedImg
+                        ? "복사됨! 카톡에 Ctrl+V"
+                        : "카톡 이미지 공유"}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={handleCopyImage}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <span>📋</span>
-                <span>이미지 복사 (붙여넣기)</span>
-              </button>
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={handleDownloadImage}
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                  title="고화질 PNG 파일 저장 (투명 배경 지원)"
+                >
+                  <span>💾</span>
+                  <span>PNG 저장</span>
+                </button>
+              </div>
 
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={handleDownloadImage}
-                className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <span>💾</span>
-                <span>PNG 저장</span>
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* 출력 이미지 크기 (콤팩트) */}
+                <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-[11px]">
+                  {(
+                    [
+                      { id: "compact", label: "소", title: "카톡용 (작게)" },
+                      { id: "medium", label: "중", title: "문서용 (보통)" },
+                      { id: "large", label: "대", title: "고화질 (크게)" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      title={opt.title}
+                      onClick={() => setExportSize(opt.id)}
+                      className={`px-2.5 py-1 rounded-full font-bold transition-all cursor-pointer ${
+                        exportSize === opt.id
+                          ? "bg-foreground text-white shadow-xs"
+                          : "text-foreground/60 hover:text-foreground"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
 
-              {/* 복사·저장 이미지 크기 선택 */}
-              <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-[11px]">
-                <span className="px-2 font-bold text-foreground/55">크기</span>
-                {(
-                  [
-                    { id: "compact", label: "카톡(작게)" },
-                    { id: "medium", label: "문서(보통)" },
-                    { id: "large", label: "고화질(크게)" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setExportSize(opt.id)}
-                    className={`px-2.5 py-1 rounded-full font-bold transition-all cursor-pointer ${
-                      exportSize === opt.id
-                        ? "bg-foreground text-white shadow-xs"
-                        : "text-foreground/65 hover:text-foreground"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                {/* 텍스트 복사 접기/펼치기 */}
+                <button
+                  type="button"
+                  onClick={() => setTextCopyMenuOpen((v) => !v)}
+                  className={`px-3 min-h-[36px] rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                    textCopyMenuOpen
+                      ? "bg-primary text-white border-primary"
+                      : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
+                  }`}
+                >
+                  글자 복사 {textCopyMenuOpen ? "▲" : "▾"}
+                </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCopyUnicodeSeal}
-                className="px-3 min-h-[38px] rounded-full bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold cursor-pointer"
-                title="유니코드 18.0 실제 소전 문자 복사"
-              >
-                篆 소전코드 복사
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyKaishu}
-                className="px-3 min-h-[38px] rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
-              >
-                漢 해서 복사
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyStudyFormat}
-                className="px-3 min-h-[38px] rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
-              >
-                📖 훈음 병기 복사
-              </button>
-            </div>
+            {textCopyMenuOpen && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopyUnicodeSeal}
+                  className="px-3 py-1.5 rounded-full bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold cursor-pointer"
+                  title="유니코드 18.0 실제 소전 문자 복사"
+                >
+                  篆 소전코드 복사
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyKaishu}
+                  className="px-3 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+                >
+                  漢 해서 복사
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyStudyFormat}
+                  className="px-3 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+                >
+                  📖 훈음 병기 복사
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 상태 표시줄 */}
