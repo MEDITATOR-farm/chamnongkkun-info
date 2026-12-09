@@ -21,6 +21,7 @@ export function NavLinks() {
     { name: "현판이야기", href: "/signboards" },
     { name: "하루소전", href: "/haru-sojeon" },
     { name: "소전성어", href: "/sojeon-idiom" },
+    { name: "소전자판", href: "/sojeon-keyboard" },
     { name: "블로그", href: "/blog" },
     { name: "행사", href: "/events" },
     { name: "생활정보", href: "/tips", desktopOnly: true },

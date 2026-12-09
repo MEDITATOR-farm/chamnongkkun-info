@@ -1,0 +1,1682 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+
+// [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX(예:"3D003") 또는 null, 교육용1800 여부(1), 이체자/본자 메모]
+type CharTuple = [string, [number, number] | null, string | null, number?, string?];
+
+interface KeyboardDict {
+  meta: {
+    title: string;
+    totalChars: number;
+    withSealCount: number;
+    withSwCount: number;
+    withCodeCount: number;
+    totalYins: number;
+    totalWords: number;
+    updatedAt: string;
+  };
+  c: Record<string, CharTuple>;
+  y: Record<string, string>;
+  w: Record<string, Array<[string, string]>>;
+}
+
+interface CandidateItem {
+  kind: "word" | "char";
+  hanja: string;
+  reading: string;
+  hun: string;
+  replaceLen: number;
+  hasSeal: boolean;
+  isEdu: boolean;
+  sw: [number, number] | null;
+  code: string | null;
+  note?: string;
+}
+
+interface SavedNote {
+  id: string;
+  title: string;
+  text: string;
+  updatedAt: string;
+}
+
+type ViewMode = "seal" | "both" | "kaishu";
+type PaperBg = "hanji" | "white" | "transparent";
+type InkTone = "ink" | "seal-red";
+type WritingDir = "horizontal" | "vertical";
+
+const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
+const KAIYUAN_BASES = [
+  "https://cdn.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
+  "https://fastly.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
+];
+
+const DRAFT_STORAGE_KEY = "sojeon-keyboard-draft-v1";
+const NOTES_STORAGE_KEY = "sojeon-keyboard-notes-v1";
+const RECENT_STORAGE_KEY = "sojeon-keyboard-recent-v1";
+
+const QUICK_SYMBOLS = ["·", "「", "」", "『", "』", "，", "。", "—", " ", "\n"];
+
+const QUICK_SAMPLES = [
+  { label: "인사 카드", text: "溫故知新\n옛것을 익혀 새것을 알다" },
+  { label: "하루 공부", text: "오늘 배운 글자는 天과 地,\n그리고 日과 月입니다." },
+  { label: "덕담", text: "萬事亨通\n모든 일이 막힘없이 통하기를" },
+];
+
+const SIZE_OPTIONS = [
+  { label: "작게", px: 38 },
+  { label: "보통", px: 52 },
+  { label: "크게", px: 68 },
+  { label: "특대", px: 88 },
+];
+
+// 한글 완성형 음절인지 확인
+function isHangulSyllable(ch: string): boolean {
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  return code >= 0xac00 && code <= 0xd7a3;
+}
+
+// 한자(CJK)인지 확인
+function isHanjaChar(ch: string): boolean {
+  if (!ch) return false;
+  const cp = ch.codePointAt(0) || 0;
+  return (
+    (cp >= 0x3400 && cp <= 0x4dbf) ||
+    (cp >= 0x4e00 && cp <= 0x9fff) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0x20000 && cp <= 0x2fa1f)
+  );
+}
+
+// "3D003" -> 실제 유니코드 18.0 소전 문자
+function hexToSealUnicode(hex: string): string {
+  try {
+    return String.fromCodePoint(parseInt(hex, 16));
+  } catch {
+    return "";
+  }
+}
+
+// 소전 한 글자 렌더러 (說文 원본 1순위, 開元小篆 SVG 2순위)
+function InlineSealGlyph({
+  ch,
+  sw,
+  code,
+  size,
+  tone,
+}: {
+  ch: string;
+  sw: [number, number] | null;
+  code: string | null;
+  size: number;
+  tone: InkTone;
+}) {
+  const [svgIdx, setSvgIdx] = useState(0);
+  const [svgFailed, setSvgFailed] = useState(false);
+
+  const filterStyle =
+    tone === "seal-red"
+      ? "invert(22%) sepia(72%) saturate(2600%) hue-rotate(348deg) brightness(86%) contrast(96%)"
+      : "none";
+
+  if (sw) {
+    const [p, k] = sw;
+    const pageStr = String(p).padStart(3, "0");
+    const col = k % 10;
+    const row = Math.floor(k / 10);
+    return (
+      <span
+        role="img"
+        aria-label={`${ch} 소전체`}
+        className="inline-block shrink-0 select-none align-middle"
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          backgroundImage: `url(${SHUOWEN_BASE}p${pageStr}.png)`,
+          backgroundRepeat: "no-repeat",
+          backgroundSize: `${size * 10}px auto`,
+          backgroundPosition: `${-col * size}px ${-row * size}px`,
+          filter: filterStyle,
+        }}
+      />
+    );
+  }
+
+  if (code && !svgFailed) {
+    const src = `${KAIYUAN_BASES[svgIdx]}${code.toUpperCase()}.svg`;
+    return (
+      <img
+        src={src}
+        alt={`${ch} 소전체`}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        onError={() => {
+          if (svgIdx + 1 < KAIYUAN_BASES.length) {
+            setSvgIdx(svgIdx + 1);
+          } else {
+            setSvgFailed(true);
+          }
+        }}
+        className="inline-block shrink-0 object-contain select-none align-middle"
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          filter: filterStyle,
+        }}
+      />
+    );
+  }
+
+  // 소전 자형이 없는 드문 한자는 해서체로 부드럽게 표시
+  return (
+    <span
+      className="inline-flex items-center justify-center font-serif font-bold align-middle"
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        fontSize: `${Math.round(size * 0.72)}px`,
+        color: tone === "seal-red" ? "#9c2f24" : "#1c1917",
+        fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+      }}
+    >
+      {ch}
+    </span>
+  );
+}
+
+// 이미지 캐시 (PNG 내보내기 속도 향상)
+const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
+  const cached = imageCache.get(url);
+  if (cached) return cached;
+  const p = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  imageCache.set(url, p);
+  return p;
+}
+
+export default function SojeonKeyboardClient() {
+  const [dict, setDict] = useState<KeyboardDict | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  // 문서 입력 상태
+  const [text, setText] = useState("오늘 배운 글자는 天과 地입니다.");
+  const [cursorPos, setCursorPos] = useState<number>(17);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // 한자 키보드 상태 (Sino Korean Keyboard 방식)
+  const [hanjaOpen, setHanjaOpen] = useState(false);
+  const [autoSuggest, setAutoSuggest] = useState(false); // 기본 OFF: 한자키를 눌러 여는 방식
+  const [onlyWithSeal, setOnlyWithSeal] = useState(true);
+  const [showSealInCandidates, setShowSealInCandidates] = useState(false); // 기본 OFF: 해서체만 보이고 선택 시 소전 입력
+  const [showAllCandidates, setShowAllCandidates] = useState(false);
+  const [recentChars, setRecentChars] = useState<string[]>(["天", "地", "日", "月", "人", "木", "心", "道"]);
+
+  // 문서 보기 & 스타일 옵션
+  const [viewMode, setViewMode] = useState<ViewMode>("seal");
+  const [writingDir, setWritingDir] = useState<WritingDir>("horizontal");
+  const [paperBg, setPaperBg] = useState<PaperBg>("hanji");
+  const [inkTone, setInkTone] = useState<InkTone>("ink");
+  const [glyphSize, setGlyphSize] = useState<number>(52);
+
+  // 선택한 글자 공부 팝업
+  const [inspectedChar, setInspectedChar] = useState<string | null>(null);
+
+  // 저장된 필기 노트
+  const [savedNotes, setSavedNotes] = useState<SavedNote[]>([]);
+  const [notesPanelOpen, setNotesPanelOpen] = useState(false);
+  const [noteTitle, setNoteTitle] = useState("");
+
+  // 알림 토스트 & 내보내기 진행 상태
+  const [toast, setToast] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
+  }, []);
+
+  // 사전 불러오기
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/data/sojeon-keyboard-dict.json", { cache: "force-cache" })
+      .then((res) => {
+        if (!res.ok) throw new Error("사전 파일을 불러오지 못했습니다.");
+        return res.json();
+      })
+      .then((data: KeyboardDict) => {
+        if (!cancelled) {
+          setDict(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "사전을 불러오지 못했습니다.");
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 로컬 스토리지 복원 (임시 저장 글, 필기 노트, 최근 한자)
+  useEffect(() => {
+    try {
+      const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (savedDraft !== null && savedDraft.length > 0) {
+        setText(savedDraft);
+        setCursorPos(savedDraft.length);
+      }
+      const rawNotes = localStorage.getItem(NOTES_STORAGE_KEY);
+      if (rawNotes) {
+        const parsed = JSON.parse(rawNotes);
+        if (Array.isArray(parsed)) setSavedNotes(parsed);
+      }
+      const rawRecent = localStorage.getItem(RECENT_STORAGE_KEY);
+      if (rawRecent) {
+        const parsed = JSON.parse(rawRecent);
+        if (Array.isArray(parsed) && parsed.length > 0) setRecentChars(parsed);
+      }
+    } catch {
+      /* 브라우저 저장소 접근 불가 환경 무시 */
+    }
+  }, []);
+
+  // 작성 중인 글 자동 저장
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, text);
+    } catch {
+      /* 무시 */
+    }
+  }, [text]);
+
+  // 커서 바로 앞의 한글(단어 + 1음절)로 해서체 후보 찾기
+  const lookupResult = useMemo(() => {
+    if (!dict) return { targetReading: "", items: [] as CandidateItem[] };
+    const pos = Math.max(0, Math.min(cursorPos, text.length));
+    const before = text.slice(0, pos);
+    const charsBefore = Array.from(before);
+    if (charsBefore.length === 0) return { targetReading: "", items: [] as CandidateItem[] };
+
+    const lastChar = charsBefore[charsBefore.length - 1];
+    if (!isHangulSyllable(lastChar)) {
+      return { targetReading: "", items: [] as CandidateItem[] };
+    }
+
+    const items: CandidateItem[] = [];
+
+    // 1) 커서 앞 4글자 -> 3글자 -> 2글자 단어(사자성어/낱말) 먼저 찾기
+    for (let len = 4; len >= 2; len--) {
+      if (charsBefore.length < len) continue;
+      const chunk = charsBefore.slice(charsBefore.length - len).join("");
+      const wordMatches = dict.w[chunk];
+      if (wordMatches) {
+        for (const [hanjaWord, meaning] of wordMatches) {
+          const wChars = Array.from(hanjaWord);
+          const allHaveSeal = wChars.every((c) => {
+            const info = dict.c[c];
+            return !!(info && (info[1] || info[2]));
+          });
+          items.push({
+            kind: "word",
+            hanja: hanjaWord,
+            reading: chunk,
+            hun: meaning,
+            replaceLen: chunk.length,
+            hasSeal: allHaveSeal,
+            isEdu: true,
+            sw: null,
+            code: null,
+          });
+        }
+      }
+    }
+
+    // 2) 커서 바로 앞 1글자 한글 음절에 해당하는 해서체 한자 후보
+    const singleStr = dict.y[lastChar];
+    if (singleStr) {
+      for (const ch of Array.from(singleStr)) {
+        const info = dict.c[ch];
+        const hun = info ? info[0] : "";
+        const sw = info ? info[1] : null;
+        const code = info ? info[2] : null;
+        const isEdu = info ? info[3] === 1 : false;
+        const note = info ? info[4] : undefined;
+        const hasSeal = !!(sw || code);
+        if (onlyWithSeal && !hasSeal) continue;
+        items.push({
+          kind: "char",
+          hanja: ch,
+          reading: lastChar,
+          hun,
+          replaceLen: lastChar.length,
+          hasSeal,
+          isEdu,
+          sw,
+          code,
+          note,
+        });
+      }
+    }
+
+    return {
+      targetReading: lastChar,
+      items,
+    };
+  }, [dict, text, cursorPos, onlyWithSeal]);
+
+  // 후보 선택: 커서 앞의 한글을 선택된 한자로 바꾸기 (화면에는 소전체로 표시됨!)
+  const applyCandidate = useCallback(
+    (item: CandidateItem) => {
+      const pos = Math.max(0, Math.min(cursorPos, text.length));
+      const start = Math.max(0, pos - item.replaceLen);
+      const nextText = text.slice(0, start) + item.hanja + text.slice(pos);
+      const nextPos = start + item.hanja.length;
+
+      setText(nextText);
+      setCursorPos(nextPos);
+      setShowAllCandidates(false);
+      if (!autoSuggest) setHanjaOpen(false);
+
+      // 최근 사용한 한자 기록
+      const insertedChars = Array.from(item.hanja).filter(isHanjaChar);
+      if (insertedChars.length > 0) {
+        setRecentChars((prev) => {
+          const merged = [...insertedChars, ...prev.filter((c) => !insertedChars.includes(c))].slice(0, 18);
+          try {
+            localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            /* 무시 */
+          }
+          return merged;
+        });
+      }
+
+      // 입력창 커서 복원
+      window.requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextPos, nextPos);
+        }
+      });
+
+      showToast(
+        item.hasSeal
+          ? `「${item.hanja}」 소전체로 입력되었습니다`
+          : `「${item.hanja}」 입력됨 (소전 자형 없음)`
+      );
+    },
+    [cursorPos, text, autoSuggest, showToast]
+  );
+
+  // 현재 커서에 글자/부호 직접 삽입 (최근 한자, 문장부호 등)
+  const insertAtCursor = useCallback(
+    (str: string) => {
+      const pos = Math.max(0, Math.min(cursorPos, text.length));
+      const nextText = text.slice(0, pos) + str + text.slice(pos);
+      const nextPos = pos + str.length;
+      setText(nextText);
+      setCursorPos(nextPos);
+      window.requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextPos, nextPos);
+        }
+      });
+    },
+    [cursorPos, text]
+  );
+
+  // 지우기(백스페이스)
+  const handleBackspace = useCallback(() => {
+    const pos = Math.max(0, Math.min(cursorPos, text.length));
+    if (pos === 0) return;
+    const beforeArr = Array.from(text.slice(0, pos));
+    const removed = beforeArr.pop() || "";
+    const nextPos = pos - removed.length;
+    const nextText = text.slice(0, nextPos) + text.slice(pos);
+    setText(nextText);
+    setCursorPos(nextPos);
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  }, [cursorPos, text]);
+
+  // 한자(漢) 키 클릭 / 단축키
+  const handleHanjaKey = useCallback(() => {
+    if (!lookupResult.targetReading) {
+      showToast("커서 바로 앞에 한글을 먼저 입력해 주세요 (예: 천, 일, 도)");
+      textareaRef.current?.focus();
+      return;
+    }
+    if (lookupResult.items.length === 0) {
+      showToast(`'${lookupResult.targetReading}' 음에 해당하는 한자가 없습니다`);
+      return;
+    }
+    setHanjaOpen(true);
+    setShowAllCandidates(false);
+  }, [lookupResult, showToast]);
+
+  // 커서 위치 동기화
+  const syncCursor = (el: HTMLTextAreaElement) => {
+    setCursorPos(el.selectionStart ?? el.value.length);
+  };
+
+  // 문서 내 한자 통계
+  const docStats = useMemo(() => {
+    const chars = Array.from(text);
+    let hanjaCount = 0;
+    let sealCount = 0;
+    let unicodeCount = 0;
+    for (const ch of chars) {
+      if (isHanjaChar(ch)) {
+        hanjaCount++;
+        const info = dict?.c[ch];
+        if (info && (info[1] || info[2])) sealCount++;
+        if (info && info[2]) unicodeCount++;
+      }
+    }
+    return { total: chars.length, hanjaCount, sealCount, unicodeCount };
+  }, [text, dict]);
+
+  // 텍스트 복사 3종
+  const copyTextHelper = async (value: string, successMsg: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        showToast(successMsg);
+        return;
+      }
+    } catch {
+      /* fallback */
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    } catch {
+      window.prompt("아래 내용을 복사해 주세요:", value);
+    }
+  };
+
+  const handleCopyUnicodeSeal = () => {
+    if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
+    let converted = 0;
+    const out = Array.from(text)
+      .map((ch) => {
+        const info = dict?.c[ch];
+        if (info && info[2]) {
+          converted++;
+          return hexToSealUnicode(info[2]);
+        }
+        return ch;
+      })
+      .join("");
+    copyTextHelper(
+      out,
+      `소전 유니코드 ${converted}자 복사 완료! (폰트 없는 앱에서는 □로 보일 수 있어요)`
+    );
+  };
+
+  const handleCopyKaishu = () => {
+    if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
+    copyTextHelper(text, "해서체 원문이 복사되었습니다!");
+  };
+
+  const handleCopyStudyFormat = () => {
+    if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
+    const out = Array.from(text)
+      .map((ch) => {
+        const info = dict?.c[ch];
+        if (isHanjaChar(ch) && info && info[0]) {
+          return `${ch}(${info[0]})`;
+        }
+        return ch;
+      })
+      .join("");
+    copyTextHelper(out, "공부용 '해서(훈음)' 형식으로 복사되었습니다!");
+  };
+
+  // HTML5 Canvas로 고화질 PNG 생성 (카카오톡 공유 · 이미지 복사 · 다운로드 공통)
+  const renderDocumentToPngBlob = useCallback(async (): Promise<Blob | null> => {
+    if (!text.trim()) {
+      showToast("먼저 내용을 입력해 주세요.");
+      return null;
+    }
+
+    const scale = 2; // 고해상도(레티나) 출력
+    const cell = Math.max(44, glyphSize);
+    const captionH = viewMode === "both" ? Math.round(cell * 0.36) : 0;
+    const lineGap = Math.round(cell * 0.38);
+    const charGap = Math.round(cell * 0.14);
+    const padX = Math.round(cell * 0.85);
+    const padY = Math.round(cell * 0.85);
+    const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
+
+    // 줄 단위 분리 + 자동 줄바꿈(한 줄 최대 12자 기준)
+    const maxPerLine = writingDir === "vertical" ? 10 : 12;
+    const rawLines = text.split("\n");
+    const lines: string[][] = [];
+    for (const raw of rawLines) {
+      const arr = Array.from(raw);
+      if (arr.length === 0) {
+        lines.push([]);
+        continue;
+      }
+      for (let i = 0; i < arr.length; i += maxPerLine) {
+        lines.push(arr.slice(i, i + maxPerLine));
+      }
+    }
+
+    const maxCharsInLine = Math.max(1, ...lines.map((l) => l.length));
+    const lineCount = Math.max(1, lines.length);
+
+    let logicalW = 0;
+    let logicalH = 0;
+
+    if (writingDir === "horizontal") {
+      logicalW = padX * 2 + maxCharsInLine * (cell + charGap) - charGap;
+      logicalH = padY * 2 + lineCount * (cell + captionH + lineGap) - lineGap;
+    } else {
+      // 세로쓰기: 오른쪽 열부터 왼쪽 열로 진행
+      const colW = cell + (viewMode === "both" ? Math.round(cell * 0.34) : 0);
+      logicalW = padX * 2 + lineCount * (colW + lineGap) - lineGap;
+      logicalH = padY * 2 + maxCharsInLine * (cell + charGap) - charGap;
+    }
+
+    logicalW = Math.max(320, Math.min(2000, logicalW));
+    logicalH = Math.max(200, Math.min(2400, logicalH));
+
+    // 필요한 소전 스프라이트 / SVG 미리 불러오기
+    const neededSprites = new Set<number>();
+    const neededSvgs = new Set<string>();
+    if (viewMode !== "kaishu" && dict) {
+      for (const line of lines) {
+        for (const ch of line) {
+          const info = dict.c[ch];
+          if (!info) continue;
+          if (info[1]) neededSprites.add(info[1][0]);
+          else if (info[2]) neededSvgs.add(info[2]);
+        }
+      }
+    }
+
+    const spriteMap = new Map<number, HTMLImageElement | null>();
+    await Promise.all(
+      Array.from(neededSprites).map(async (p) => {
+        const url = `${SHUOWEN_BASE}p${String(p).padStart(3, "0")}.png`;
+        spriteMap.set(p, await loadCorsImage(url));
+      })
+    );
+
+    const svgMap = new Map<string, HTMLImageElement | null>();
+    await Promise.all(
+      Array.from(neededSvgs).map(async (hex) => {
+        const url = `${KAIYUAN_BASES[0]}${hex.toUpperCase()}.svg`;
+        svgMap.set(hex, await loadCorsImage(url));
+      })
+    );
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(logicalW * scale);
+    canvas.height = Math.round(logicalH * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.scale(scale, scale);
+
+    // 1) 배경 그리기
+    if (paperBg === "hanji") {
+      ctx.fillStyle = "#faf6ee";
+      ctx.fillRect(0, 0, logicalW, logicalH);
+      // 은은한 전통 테두리선
+      ctx.strokeStyle = "rgba(184, 58, 45, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, 14, logicalW - 28, logicalH - 28);
+    } else if (paperBg === "white") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, logicalW, logicalH);
+      ctx.strokeStyle = "rgba(28, 25, 23, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(10, 10, logicalW - 20, logicalH - 20);
+    }
+
+    // 색 입힌 소전 도장/글자 그리기 보조 캔버스 (iOS Safari 완벽 호환!)
+    const tintCanvas = document.createElement("canvas");
+    const tintSize = Math.round(cell * scale);
+    tintCanvas.width = tintSize;
+    tintCanvas.height = tintSize;
+    const tCtx = tintCanvas.getContext("2d");
+
+    const drawTintedGlyph = (
+      drawSource: (c: CanvasRenderingContext2D, s: number) => void,
+      x: number,
+      y: number
+    ) => {
+      if (!tCtx) return;
+      tCtx.clearRect(0, 0, tintSize, tintSize);
+      tCtx.globalCompositeOperation = "source-over";
+      drawSource(tCtx, tintSize);
+      tCtx.globalCompositeOperation = "source-in";
+      tCtx.fillStyle = inkHex;
+      tCtx.fillRect(0, 0, tintSize, tintSize);
+      tCtx.globalCompositeOperation = "source-over";
+      ctx.drawImage(tintCanvas, 0, 0, tintSize, tintSize, x, y, cell, cell);
+    };
+
+    const serifFont = '"Nanum Myeongjo", "Chamnong Serif", "Batang", serif';
+
+    // 2) 글자 하나씩 그리기
+    const colW = cell + (viewMode === "both" ? Math.round(cell * 0.34) : 0);
+
+    lines.forEach((line, li) => {
+      line.forEach((ch, ci) => {
+        if (ch === " ") return;
+        const x =
+          writingDir === "horizontal"
+            ? padX + ci * (cell + charGap)
+            : logicalW - padX - (li + 1) * colW - li * lineGap;
+        const y =
+          writingDir === "horizontal"
+            ? padY + li * (cell + captionH + lineGap)
+            : padY + ci * (cell + charGap);
+
+        const info = dict?.c[ch];
+        const sw = info ? info[1] : null;
+        const code = info ? info[2] : null;
+        const shouldDrawSeal = viewMode !== "kaishu" && isHanjaChar(ch) && !!(sw || code);
+
+        let drawn = false;
+        if (shouldDrawSeal && sw) {
+          const img = spriteMap.get(sw[0]);
+          if (img && img.naturalWidth > 0) {
+            const tile = img.naturalWidth / 10;
+            const col = sw[1] % 10;
+            const row = Math.floor(sw[1] / 10);
+            drawTintedGlyph((c, s) => {
+              c.drawImage(img, col * tile, row * tile, tile, tile, 0, 0, s, s);
+            }, x, y);
+            drawn = true;
+          }
+        } else if (shouldDrawSeal && code) {
+          const img = svgMap.get(code);
+          if (img && img.naturalWidth > 0) {
+            drawTintedGlyph((c, s) => {
+              c.drawImage(img, 0, 0, s, s);
+            }, x, y);
+            drawn = true;
+          }
+        }
+
+        if (!drawn) {
+          ctx.fillStyle = inkHex;
+          ctx.font = `700 ${Math.round(cell * 0.72)}px ${serifFont}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ch, x + cell / 2, y + cell / 2 + 2);
+        }
+
+        // 병기 모드: 한자 옆/아래에 해서체 표시
+        if (viewMode === "both" && isHanjaChar(ch)) {
+          ctx.fillStyle = "rgba(28, 25, 23, 0.58)";
+          ctx.font = `600 ${Math.max(11, Math.round(cell * 0.24))}px ${serifFont}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (writingDir === "horizontal") {
+            ctx.fillText(ch, x + cell / 2, y + cell + captionH / 2);
+          } else {
+            ctx.fillText(ch, x + cell + Math.round(cell * 0.17), y + cell / 2);
+          }
+        }
+      });
+    });
+
+    return await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), "image/png");
+    });
+  }, [text, glyphSize, viewMode, inkTone, writingDir, paperBg, dict, showToast]);
+
+  // PNG 파일 다운로드 보조
+  const downloadBlob = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.download = `sojeon-note-${stamp}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  // 1) 카카오톡 / 모바일 이미지 바로 공유
+  const handleShareImage = async () => {
+    setExporting(true);
+    try {
+      const blob = await renderDocumentToPngBlob();
+      if (!blob) return;
+      const file = new File([blob], "sojeon-note.png", { type: "image/png" });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        try {
+          await nav.share({
+            files: [file],
+            title: "소전체 글씨",
+            text: "소전 한자 키보드로 작성한 글씨입니다.",
+          });
+          showToast("이미지를 공유했습니다!");
+          return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
+        }
+      }
+      // PC 등 파일 공유 미지원 브라우저: PNG 바로 저장
+      downloadBlob(blob);
+      showToast("PNG 이미지를 저장했습니다! 카카오톡에 바로 올려보세요.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // 2) 클립보드에 이미지 복사 (PC 카톡·워드·한글·노션에 Ctrl+V!)
+  const handleCopyImage = async () => {
+    setExporting(true);
+    try {
+      const blob = await renderDocumentToPngBlob();
+      if (!blob) return;
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          showToast("이미지 복사 완료! 카톡·문서에 붙여넣기(Ctrl+V) 하세요.");
+          return;
+        } catch {
+          /* 권한 미지원 시 다운로드로 전환 */
+        }
+      }
+      downloadBlob(blob);
+      showToast("이 브라우저는 이미지 복사를 막아 PNG 파일로 저장했습니다.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // 3) PNG 바로 저장
+  const handleDownloadImage = async () => {
+    setExporting(true);
+    try {
+      const blob = await renderDocumentToPngBlob();
+      if (!blob) return;
+      downloadBlob(blob);
+      showToast("고화질 PNG 이미지를 저장했습니다!");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // 필기장 노트 저장
+  const handleSaveNote = () => {
+    if (!text.trim()) return showToast("저장할 내용이 없습니다.");
+    const autoTitle =
+      noteTitle.trim() ||
+      Array.from(text.replace(/\s+/g, " ").trim()).slice(0, 14).join("");
+    const newNote: SavedNote = {
+      id: String(Date.now()),
+      title: autoTitle,
+      text,
+      updatedAt: new Date().toLocaleDateString("ko-KR", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+    const next = [newNote, ...savedNotes].slice(0, 30);
+    setSavedNotes(next);
+    setNoteTitle("");
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* 무시 */
+    }
+    showToast(`「${autoTitle}」 필기장에 저장되었습니다!`);
+  };
+
+  const handleDeleteNote = (id: string) => {
+    const next = savedNotes.filter((n) => n.id !== id);
+    setSavedNotes(next);
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* 무시 */
+    }
+  };
+
+  // 후보 바 표시 여부
+  const shouldShowCandidateBar =
+    (hanjaOpen || autoSuggest) && lookupResult.items.length > 0;
+
+  const visibleCandidates = showAllCandidates
+    ? lookupResult.items
+    : lookupResult.items.slice(0, 14);
+
+  const inspectedInfo = inspectedChar && dict ? dict.c[inspectedChar] : null;
+
+  if (loading) {
+    return (
+      <div className="rounded-3xl bg-white/80 border border-primary/10 p-10 text-center shadow-sm">
+        <div className="inline-block w-8 h-8 rounded-full border-3 border-[#b83a2d]/25 border-t-[#b83a2d] animate-spin mb-3" />
+        <p className="text-sm font-bold text-foreground/70">
+          소전체 6,000여 자 · 한자 훈음 사전을 불러오는 중입니다…
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError || !dict) {
+    return (
+      <div className="rounded-3xl bg-red-50 border border-red-200 p-8 text-center">
+        <p className="text-sm font-bold text-red-700 mb-2">
+          사전을 불러오지 못했습니다.
+        </p>
+        <p className="text-xs text-red-600/80">{loadError}</p>
+      </div>
+    );
+  }
+
+  const paperClass =
+    paperBg === "hanji"
+      ? "bg-[#faf6ee] border-[#b83a2d]/20"
+      : paperBg === "white"
+        ? "bg-white border-foreground/15"
+        : "border-dashed border-foreground/25 bg-[repeating-conic-gradient(#f3f4f6_0%_25%,transparent_0%_50%)_50%/16px_16px]";
+
+  return (
+    <div className="space-y-5">
+      {/* 토스트 알림 */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-foreground text-background text-xs sm:text-sm font-bold shadow-xl max-w-[92vw] text-center"
+        >
+          {toast}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* 1. 실시간 소전체 문서(필기장) 영역                                      */}
+      {/* ================================================================= */}
+      <section className="rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
+        {/* 상단 컨트롤 바 */}
+        <div className="px-4 sm:px-5 py-3 bg-primary/[0.03] border-b border-primary/10 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { id: "seal", label: "篆 소전" },
+                { id: "both", label: "篆+漢 병기" },
+                { id: "kaishu", label: "漢 해서" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setViewMode(m.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === m.id
+                    ? "bg-[#b83a2d] text-white shadow-sm"
+                    : "bg-white text-foreground/70 border border-primary/10 hover:border-[#b83a2d]/40"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() =>
+                setWritingDir((d) => (d === "horizontal" ? "vertical" : "horizontal"))
+              }
+              className="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-foreground/75 border border-primary/10 hover:border-primary/40 cursor-pointer"
+              title="가로쓰기 / 세로쓰기 전환"
+            >
+              {writingDir === "horizontal" ? "↔ 가로" : "↕ 세로"}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {/* 배경 선택 */}
+            {(
+              [
+                { id: "hanji", label: "한지" },
+                { id: "white", label: "백지" },
+                { id: "transparent", label: "투명" },
+              ] as const
+            ).map((bg) => (
+              <button
+                key={bg.id}
+                type="button"
+                onClick={() => setPaperBg(bg.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  paperBg === bg.id
+                    ? "bg-foreground text-white"
+                    : "bg-white text-foreground/65 border border-foreground/10"
+                }`}
+              >
+                {bg.label}
+              </button>
+            ))}
+
+            {/* 먹색 / 인주빛 */}
+            <button
+              type="button"
+              onClick={() => setInkTone((t) => (t === "ink" ? "seal-red" : "ink"))}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer border ${
+                inkTone === "seal-red"
+                  ? "bg-[#b83a2d]/10 text-[#9c2f24] border-[#b83a2d]/30"
+                  : "bg-stone-900/5 text-stone-800 border-stone-300"
+              }`}
+            >
+              {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹색"}
+            </button>
+
+            {/* 글자 크기 */}
+            <div className="flex items-center rounded-lg border border-foreground/10 bg-white overflow-hidden">
+              {SIZE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.px}
+                  type="button"
+                  onClick={() => setGlyphSize(opt.px)}
+                  className={`px-2 py-1 text-[11px] font-bold cursor-pointer ${
+                    glyphSize === opt.px
+                      ? "bg-primary text-white"
+                      : "text-foreground/60 hover:bg-primary/5"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* 실제 소전체 출력 문서 캔버스 */}
+        <div className="p-4 sm:p-6">
+          <div
+            className={`min-h-[168px] rounded-2xl border p-5 sm:p-7 transition-colors overflow-x-auto ${paperClass}`}
+          >
+            {text.trim().length === 0 ? (
+              <div className="h-[120px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
+                <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
+                <p className="text-xs">
+                  해서체 한자를 고르면 이곳에 소전체 글자가 바로 찍힙니다.
+                </p>
+              </div>
+            ) : (
+              <div
+                className={
+                  writingDir === "vertical"
+                    ? "flex flex-row-reverse gap-4 items-start min-h-[180px] py-1"
+                    : "space-y-3"
+                }
+              >
+                {text.split("\n").map((line, lineIdx) => (
+                  <div
+                    key={lineIdx}
+                    className={
+                      writingDir === "vertical"
+                        ? "flex flex-col items-center gap-1.5"
+                        : "flex flex-wrap items-end gap-x-1 gap-y-2.5 min-h-[1.6em]"
+                    }
+                  >
+                    {Array.from(line).map((ch, ci) => {
+                      if (ch === " ") {
+                        return (
+                          <span
+                            key={ci}
+                            style={{
+                              width: `${Math.round(glyphSize * 0.4)}px`,
+                              height: `${Math.round(glyphSize * 0.4)}px`,
+                            }}
+                            className="inline-block shrink-0"
+                          />
+                        );
+                      }
+
+                      const info = dict.c[ch];
+                      const sw = info ? info[1] : null;
+                      const code = info ? info[2] : null;
+                      const isSealable = isHanjaChar(ch) && !!(sw || code);
+
+                      if (isHanjaChar(ch)) {
+                        const isSelected = inspectedChar === ch;
+                        return (
+                          <button
+                            key={ci}
+                            type="button"
+                            onClick={() =>
+                              setInspectedChar((prev) => (prev === ch ? null : ch))
+                            }
+                            title={`${ch}${info?.[0] ? ` (${info[0]})` : ""} — 눌러서 자세히 보기`}
+                            className={`inline-flex flex-col items-center justify-end rounded-xl px-0.5 py-0.5 transition-all cursor-pointer ${
+                              isSelected
+                                ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10"
+                                : "hover:bg-[#b83a2d]/10"
+                            }`}
+                          >
+                            {viewMode === "kaishu" || !isSealable ? (
+                              <span
+                                className="inline-flex items-center justify-center font-serif font-bold leading-none"
+                                style={{
+                                  width: `${glyphSize}px`,
+                                  height: `${glyphSize}px`,
+                                  fontSize: `${Math.round(glyphSize * 0.78)}px`,
+                                  color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
+                                  fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                                }}
+                              >
+                                {ch}
+                              </span>
+                            ) : (
+                              <InlineSealGlyph
+                                ch={ch}
+                                sw={sw}
+                                code={code}
+                                size={glyphSize}
+                                tone={inkTone}
+                              />
+                            )}
+                            {viewMode === "both" && (
+                              <span className="mt-0.5 text-[11px] font-serif font-bold text-foreground/65 leading-tight">
+                                {ch}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      }
+
+                      // 한글·숫자·부호
+                      return (
+                        <span
+                          key={ci}
+                          className="inline-flex items-center justify-center font-serif font-bold leading-none select-text"
+                          style={{
+                            minWidth: `${Math.round(glyphSize * 0.65)}px`,
+                            height: `${glyphSize}px`,
+                            fontSize: `${Math.round(glyphSize * 0.56)}px`,
+                            color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
+                            fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                            marginBottom: viewMode === "both" ? "16px" : "0px",
+                          }}
+                        >
+                          {ch}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 클릭한 한자 상세 공부 카드 */}
+          {inspectedChar && (
+            <div className="mt-3 p-3.5 sm:p-4 rounded-2xl bg-[#faf6ee] border border-[#b83a2d]/20 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-xl bg-white border border-[#b83a2d]/15 flex items-center justify-center">
+                  <InlineSealGlyph
+                    ch={inspectedChar}
+                    sw={inspectedInfo ? inspectedInfo[1] : null}
+                    code={inspectedInfo ? inspectedInfo[2] : null}
+                    size={46}
+                    tone="ink"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xl font-serif font-black text-foreground">
+                      {inspectedChar}
+                    </span>
+                    <span className="text-sm font-bold text-[#9c2f24]">
+                      {inspectedInfo?.[0] || "훈음 정보 없음"}
+                    </span>
+                    {inspectedInfo?.[4] && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">
+                        소전 출처: {inspectedInfo[4]}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-foreground/60 mt-0.5 flex items-center gap-2 flex-wrap">
+                    <span>
+                      유니코드 18.0 소전:{" "}
+                      <strong className="font-mono">
+                        {inspectedInfo?.[2] ? `U+${inspectedInfo[2]}` : "미등록(說文 그림 사용)"}
+                      </strong>
+                    </span>
+                    {inspectedInfo?.[1] && (
+                      <span>· 說文解字 p.{inspectedInfo[1][0]}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {inspectedInfo?.[2] && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyTextHelper(
+                        hexToSealUnicode(inspectedInfo[2]!),
+                        `「${inspectedChar}」 소전 유니코드(U+${inspectedInfo[2]}) 복사 완료!`
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-xs font-bold hover:bg-[#b83a2d]/5 cursor-pointer"
+                  >
+                    篆 코드 복사
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setInspectedChar(null)}
+                  className="w-8 h-8 rounded-full bg-white/80 text-foreground/60 hover:text-foreground text-xs font-bold cursor-pointer"
+                  aria-label="글자 정보 닫기"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 카톡 공유 · 이미지 복사 · 텍스트 복사 액션 바 */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleShareImage}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] text-xs sm:text-sm font-black shadow-sm border border-[#E5CE00]/60 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <span>💬</span>
+                <span>{exporting ? "이미지 만드는 중…" : "카톡 · 이미지 공유"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleCopyImage}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <span>📋</span>
+                <span>이미지 복사 (붙여넣기)</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleDownloadImage}
+                className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <span>💾</span>
+                <span>PNG 저장</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleCopyUnicodeSeal}
+                className="px-3 min-h-[38px] rounded-full bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold cursor-pointer"
+                title="유니코드 18.0 실제 소전 문자 복사"
+              >
+                篆 소전코드 복사
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyKaishu}
+                className="px-3 min-h-[38px] rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+              >
+                漢 해서 복사
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyStudyFormat}
+                className="px-3 min-h-[38px] rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+              >
+                📖 훈음 병기 복사
+              </button>
+            </div>
+          </div>
+
+          {/* 상태 표시줄 */}
+          <div className="mt-3 pt-2.5 border-t border-primary/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/55">
+            <span>
+              전체 <strong>{docStats.total}</strong>자 · 한자{" "}
+              <strong>{docStats.hanjaCount}</strong>자 중 소전{" "}
+              <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자 변환됨
+              (유니코드 18.0: {docStats.unicodeCount}자) · 소전체 글자를 누르면 뜻을 볼 수 있어요
+            </span>
+            <div className="flex items-center gap-1.5">
+              {QUICK_SAMPLES.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => {
+                    setText(s.text);
+                    setCursorPos(s.text.length);
+                    setHanjaOpen(false);
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-primary/5 hover:bg-primary/10 text-primary font-bold cursor-pointer"
+                >
+                  예시: {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 2. Sino Korean Keyboard 방식 하이브리드 입력 영역                      */}
+      {/* ================================================================= */}
+      <section className="rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden">
+        {/* (A) 해서체 한자 후보 선택 바 — 한자 키를 누르면 열림 */}
+        <div className="px-4 py-3 bg-[#faf6ee] border-b border-[#b83a2d]/15">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-black">
+                漢 해서체 후보
+              </span>
+              {lookupResult.targetReading ? (
+                <span className="text-xs font-bold text-foreground/75">
+                  ‘<strong className="text-[#9c2f24]">{lookupResult.targetReading}</strong>’
+                  에 맞는 한자 {lookupResult.items.length}개
+                  {!shouldShowCandidateBar && " — 아래 「漢 한자」 키를 누르세요"}
+                </span>
+              ) : (
+                <span className="text-xs text-foreground/55">
+                  한글을 입력한 뒤 「漢 한자」 키(또는 F9)를 누르면 해서체 후보가 뜹니다
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap text-[11px]">
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+                <input
+                  type="checkbox"
+                  checked={autoSuggest}
+                  onChange={(e) => setAutoSuggest(e.target.checked)}
+                  className="accent-[#b83a2d]"
+                />
+                자동 후보 열기
+              </label>
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+                <input
+                  type="checkbox"
+                  checked={onlyWithSeal}
+                  onChange={(e) => setOnlyWithSeal(e.target.checked)}
+                  className="accent-[#b83a2d]"
+                />
+                소전 있는 글자만
+              </label>
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+                <input
+                  type="checkbox"
+                  checked={showSealInCandidates}
+                  onChange={(e) => setShowSealInCandidates(e.target.checked)}
+                  className="accent-[#b83a2d]"
+                />
+                후보에 소전 미리보기
+              </label>
+            </div>
+          </div>
+
+          {shouldShowCandidateBar ? (
+            <div>
+              <div className="flex flex-wrap gap-1.5">
+                {visibleCandidates.map((item, idx) => (
+                  <button
+                    key={`${item.kind}-${item.hanja}-${idx}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyCandidate(item)}
+                    className={`group flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all active:scale-95 cursor-pointer ${
+                      item.kind === "word"
+                        ? "bg-amber-50 border-amber-300 hover:bg-amber-100 min-w-[116px]"
+                        : "bg-white border-primary/15 hover:border-[#b83a2d] hover:bg-[#b83a2d]/[0.04] min-w-[66px]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`font-serif font-black text-foreground leading-none ${
+                          item.kind === "word" ? "text-lg" : "text-2xl"
+                        }`}
+                        style={{
+                          fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                        }}
+                      >
+                        {item.hanja}
+                      </span>
+                      {showSealInCandidates && item.kind === "char" && item.hasSeal && (
+                        <InlineSealGlyph
+                          ch={item.hanja}
+                          sw={item.sw}
+                          code={item.code}
+                          size={24}
+                          tone="seal-red"
+                        />
+                      )}
+                    </div>
+                    <span className="mt-1 text-[10px] font-bold text-foreground/65 max-w-[120px] truncate">
+                      {item.hun || item.reading}
+                    </span>
+                    {item.kind === "word" ? (
+                      <span className="mt-0.5 text-[9px] font-black text-amber-800">
+                        단어 · {Array.from(item.hanja).length}자
+                      </span>
+                    ) : (
+                      item.isEdu && (
+                        <span className="mt-0.5 text-[9px] font-bold text-[#9c2f24]/75">
+                          기초
+                        </span>
+                      )
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {lookupResult.items.length > 14 && (
+                <div className="mt-2 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setShowAllCandidates((v) => !v)}
+                    className="text-xs font-bold text-[#9c2f24] hover:underline cursor-pointer"
+                  >
+                    {showAllCandidates
+                      ? "후보 접기 ▲"
+                      : `나머지 ${lookupResult.items.length - 14}개 한자 더 보기 ▼`}
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setHanjaOpen(false)}
+                    className="text-xs font-bold text-foreground/55 hover:text-foreground cursor-pointer"
+                  >
+                    닫기 (ESC)
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="py-1.5 text-xs text-foreground/55 flex items-center justify-between flex-wrap gap-2">
+              <span>
+                💡 예시: 아래 칸에 <strong>천</strong>을 적고 <strong>「漢 한자」</strong>를 누르면 <strong>天·千·川·泉</strong> 해서체가 뜨고, 누르면 위 문서에 <strong>소전체</strong>가 입력됩니다!
+              </span>
+              {lookupResult.targetReading && lookupResult.items.length > 0 && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleHanjaKey}
+                  className="px-3 py-1 rounded-full bg-[#b83a2d] text-white text-xs font-black cursor-pointer animate-pulse"
+                >
+                  ‘{lookupResult.targetReading}’ 한자 {lookupResult.items.length}개 보기 →
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* (B) 입력창 + 큰 「漢 한자」 변환 키 */}
+        <div className="p-4 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2.5 items-stretch">
+            <textarea
+              ref={textareaRef}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                syncCursor(e.target);
+                if (!autoSuggest) setHanjaOpen(false);
+              }}
+              onClick={(e) => syncCursor(e.currentTarget)}
+              onKeyUp={(e) => syncCursor(e.currentTarget)}
+              onSelect={(e) => syncCursor(e.currentTarget)}
+              onKeyDown={(e) => {
+                // PC 단축키: F9 / Ctrl+Space / 한국어 키보드 한자키
+                if (
+                  e.key === "F9" ||
+                  e.key === "HanjaMode" ||
+                  e.key === "Convert" ||
+                  (e.ctrlKey && e.code === "Space")
+                ) {
+                  e.preventDefault();
+                  handleHanjaKey();
+                } else if (e.key === "Escape" && hanjaOpen) {
+                  e.preventDefault();
+                  setHanjaOpen(false);
+                }
+              }}
+              rows={3}
+              placeholder="여기에 한글을 입력하세요 (예: 천, 일, 온고지신) → 「漢 한자」 키를 눌러 해서체를 선택하세요!"
+              className="flex-1 rounded-2xl border border-primary/20 bg-background/60 px-4 py-3 text-base sm:text-lg font-serif text-foreground placeholder:text-foreground/35 focus:outline-none focus:ring-2 focus:ring-[#b83a2d]/40 focus:border-[#b83a2d] resize-y"
+              style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+            />
+
+            {/* Sino Korean Keyboard 스타일 대형 한자(漢) 변환 키 */}
+            <div className="flex sm:flex-col gap-2 sm:w-36 shrink-0">
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleHanjaKey}
+                className="flex-1 min-h-[54px] rounded-2xl bg-[#b83a2d] hover:bg-[#9c2f24] active:scale-95 text-white font-black shadow-md shadow-[#b83a2d]/20 flex flex-col items-center justify-center transition-all cursor-pointer"
+              >
+                <span className="text-xl leading-none">漢 한자</span>
+                <span className="text-[10px] font-medium text-white/80 mt-1">
+                  {lookupResult.targetReading
+                    ? `‘${lookupResult.targetReading}’ 변환 (F9)`
+                    : "한자 변환 (F9)"}
+                </span>
+              </button>
+
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleBackspace}
+                  className="flex-1 min-h-[42px] rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+                  title="한 글자 지우기"
+                >
+                  ⌫ 지움
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!text) return;
+                    setText("");
+                    setCursorPos(0);
+                    setHanjaOpen(false);
+                    setInspectedChar(null);
+                    textareaRef.current?.focus();
+                  }}
+                  className="flex-1 min-h-[42px] rounded-xl bg-foreground/5 hover:bg-red-50 hover:text-red-700 text-foreground/65 text-xs font-bold cursor-pointer"
+                >
+                  비우기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* (C) 최근 사용한 한자 빠른 입력 줄 + 문장부호 보조 키 */}
+          <div className="pt-2 border-t border-primary/10 space-y-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <span className="text-[11px] font-bold text-foreground/50 shrink-0 mr-1">
+                최근 한자:
+              </span>
+              {recentChars.map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => insertAtCursor(ch)}
+                  title={`${ch}${dict.c[ch]?.[0] ? ` (${dict.c[ch][0]})` : ""}`}
+                  className="w-9 h-9 rounded-xl bg-[#faf6ee] hover:bg-[#b83a2d]/10 border border-[#b83a2d]/15 text-base font-serif font-bold text-foreground shrink-0 cursor-pointer active:scale-95"
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              <span className="text-[11px] font-bold text-foreground/50 shrink-0 mr-1">
+                보조 키:
+              </span>
+              {QUICK_SYMBOLS.map((sym, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => insertAtCursor(sym)}
+                  className="px-2.5 h-8 rounded-lg bg-foreground/5 hover:bg-primary/10 text-xs font-bold text-foreground/75 shrink-0 cursor-pointer"
+                >
+                  {sym === " " ? "띄어쓰기" : sym === "\n" ? "↵ 줄바꿈" : sym}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 3. 개인 공부 · 필기장 (브라우저 저장)                                 */}
+      {/* ================================================================= */}
+      <section className="rounded-[24px] bg-white/80 border border-primary/10 p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setNotesPanelOpen((v) => !v)}
+            className="text-sm font-black text-foreground flex items-center gap-2 cursor-pointer"
+          >
+            <span>📒 내 소전 필기장 ({savedNotes.length})</span>
+            <span className="text-xs font-bold text-foreground/45">
+              {notesPanelOpen ? "접기 ▲" : "펼치기 ▼"}
+            </span>
+          </button>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <input
+              type="text"
+              value={noteTitle}
+              onChange={(e) => setNoteTitle(e.target.value)}
+              placeholder="필기 제목 (비워도 자동 입력)"
+              className="px-3 py-1.5 rounded-full border border-primary/15 bg-background text-xs w-44 sm:w-52 focus:outline-none focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={handleSaveNote}
+              className="px-3.5 py-1.5 rounded-full bg-primary text-white text-xs font-bold hover:opacity-95 active:scale-95 cursor-pointer"
+            >
+              + 지금 글 저장
+            </button>
+          </div>
+        </div>
+
+        {notesPanelOpen && (
+          <div className="mt-3 pt-3 border-t border-primary/10">
+            {savedNotes.length === 0 ? (
+              <p className="text-xs text-foreground/50 py-3 text-center">
+                아직 저장된 필기가 없습니다. 공부한 소전 글귀를 저장해 두고 언제든 다시 열어보세요!
+              </p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {savedNotes.map((note) => (
+                  <div
+                    key={note.id}
+                    className="rounded-2xl bg-[#faf6ee]/80 border border-primary/10 p-3 flex items-start justify-between gap-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setText(note.text);
+                        setCursorPos(note.text.length);
+                        showToast(`「${note.title}」 불러옴`);
+                      }}
+                      className="text-left flex-1 min-w-0 cursor-pointer"
+                    >
+                      <div className="text-xs font-black text-foreground truncate">
+                        {note.title}
+                      </div>
+                      <div className="text-[11px] text-foreground/60 truncate mt-0.5 font-serif">
+                        {note.text}
+                      </div>
+                      <div className="text-[10px] text-foreground/40 mt-1">
+                        {note.updatedAt}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteNote(note.id)}
+                      className="text-[11px] text-foreground/40 hover:text-red-600 px-1.5 py-0.5 cursor-pointer"
+                      aria-label="필기 삭제"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ================================================================= */}
+      {/* 4. 사용 안내 및 출처                                                 */}
+      {/* ================================================================= */}
+      <section className="p-5 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[11px] sm:text-xs text-foreground/60 leading-relaxed space-y-2">
+        <div className="font-bold text-foreground/80 flex items-center justify-between flex-wrap gap-2">
+          <span>💡 소전 한자 키보드(하이브리드) 활용 팁</span>
+          <div className="flex items-center gap-3">
+            <Link href="/haru-sojeon" className="text-[#9c2f24] hover:underline font-bold">
+              篆 하루소전 81자 →
+            </Link>
+            <Link href="/sojeon-idiom" className="text-primary hover:underline font-bold">
+              四 소전 사자성어 →
+            </Link>
+          </div>
+        </div>
+        <p>
+          • <strong>카카오톡·문서 보내기:</strong> 일반 스마트폰에는 아직 유니코드 18.0 소전체 글꼴이 기본 깔려 있지 않아 글자 그대로 보내면 네모(□)로 깨질 수 있습니다. <strong>「💬 카톡 · 이미지 공유」</strong> 또는 <strong>「📋 이미지 복사」</strong>를 쓰면 어떤 폰·문서에서도 선명한 소전체로 그대로 보입니다.
+        </p>
+        <p>
+          • <strong>사전 규모 및 출처:</strong> 한자 {dict.meta.totalChars.toLocaleString()}자(소전 지원{" "}
+          {dict.meta.withSealCount.toLocaleString()}자 · 사자성어/낱말{" "}
+          {dict.meta.totalWords.toLocaleString()}개) — 崇羲篆體(《說文解字》, 中央研究院 小學堂, CC BY-ND 3.0 TW), 開元小篆(SIL OFL 1.1), libhangul 한자 사전(BSD-3-Clause), Unicode 18.0 Seal/Unihan.
+        </p>
+      </section>
+    </div>
+  );
+}
