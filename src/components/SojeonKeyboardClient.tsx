@@ -49,6 +49,8 @@ type WritingDir = "horizontal" | "vertical";
 type ExportSize = "compact" | "medium" | "large";
 
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
+const SEAL_WEBFONT_NAME = "KaiyuanSmallSealWeb";
+const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2";
 const KAIYUAN_BASES = [
   "https://cdn.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
   "https://fastly.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
@@ -101,19 +103,21 @@ function hexToSealUnicode(hex: string): string {
   }
 }
 
-// 소전 한 글자 렌더러 (說文 원본 1순위, 開元小篆 SVG 2순위)
+// 소전 한 글자 렌더러 (1순위: 내장 유니코드 18.0 개원소전 벡터 웹폰트, 2순위: 說文 원본 스프라이트, 3순위: 開元小篆 SVG)
 function InlineSealGlyph({
   ch,
   sw,
   code,
   size,
   tone,
+  useVectorFont = false,
 }: {
   ch: string;
   sw: [number, number] | null;
   code: string | null;
   size: number;
   tone: InkTone;
+  useVectorFont?: boolean;
 }) {
   const [svgIdx, setSvgIdx] = useState(0);
   const [svgFailed, setSvgFailed] = useState(false);
@@ -122,6 +126,29 @@ function InlineSealGlyph({
     tone === "seal-red"
       ? "invert(22%) sepia(72%) saturate(2600%) hue-rotate(348deg) brightness(86%) contrast(96%)"
       : "none";
+
+  // 1순위: 유니코드 18.0 개원소전 벡터 웹폰트 (모바일/PC 어디서나 1픽셀도 안 깨짐!)
+  if (useVectorFont && code) {
+    const sealChar = hexToSealUnicode(code);
+    if (sealChar) {
+      return (
+        <span
+          role="img"
+          aria-label={`${ch} 소전체`}
+          className="inline-flex items-center justify-center shrink-0 leading-none select-text align-middle"
+          style={{
+            width: `${size}px`,
+            height: `${size}px`,
+            fontSize: `${Math.round(size * 0.88)}px`,
+            color: tone === "seal-red" ? "#9c2f24" : "#1c1917",
+            fontFamily: `"${SEAL_WEBFONT_NAME}", serif`,
+          }}
+        >
+          {sealChar}
+        </span>
+      );
+    }
+  }
 
   if (sw) {
     const [p, k] = sw;
@@ -232,6 +259,7 @@ export default function SojeonKeyboardClient() {
   const [dict, setDict] = useState<KeyboardDict | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [sealFontReady, setSealFontReady] = useState(false);
 
   // 문서 입력 상태
   const [text, setText] = useState("오늘 배운 글자는 天과 地입니다.");
@@ -306,6 +334,29 @@ export default function SojeonKeyboardClient() {
           setLoadError(err instanceof Error ? err.message : "사전을 불러오지 못했습니다.");
           setLoading(false);
         }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 유니코드 18.0 개원소전 벡터 웹폰트 동적 로드 (이 페이지에서만 불러와 홈 속도에 영향 없음!)
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof FontFace === "undefined") return;
+    let cancelled = false;
+    const face = new FontFace(
+      SEAL_WEBFONT_NAME,
+      `url("${SEAL_WEBFONT_URL}") format("woff2")`,
+      { unicodeRange: "U+3D000-3FC3F", display: "swap" }
+    );
+    face
+      .load()
+      .then((loaded) => {
+        document.fonts.add(loaded);
+        if (!cancelled) setSealFontReady(true);
+      })
+      .catch(() => {
+        /* 웹폰트 로드 실패 시 說文 스프라이트로 자동 유지 */
       });
     return () => {
       cancelled = true;
@@ -604,7 +655,8 @@ export default function SojeonKeyboardClient() {
   };
 
   // HTML5 Canvas로 PNG 생성 (카카오톡 공유 · 이미지 복사 · 다운로드 공통)
-  // opaqueFallback: true이면 '투명' 배경 선택 시에도 카톡/윈도우 클립보드 검은 바탕 깨짐을 막기 위해 흰 배경으로 자동 보정
+  // - 1순위: 내장 개원소전 벡터 웹폰트 (픽셀 깨짐 ZERO, CORS 오류 ZERO!)
+  // - 1~4글자 자동 창 크기 최적화 + 카톡 대화창 양옆 잘림 방지(가로:세로 1.70:1 자동 보정)
   const renderDocumentToPngBlob = useCallback(
     async (options?: { opaqueFallback?: boolean }): Promise<Blob | null> => {
       const opaqueFallback = options?.opaqueFallback ?? false;
@@ -613,234 +665,259 @@ export default function SojeonKeyboardClient() {
         return null;
       }
 
-    // 카톡용(작게) / 문서용(보통) / 고화질(크게) 크기 계산
-    const scale = exportSize === "large" ? 2 : 1;
-    const cell =
-      exportSize === "compact"
-        ? Math.round(Math.max(26, Math.min(44, glyphSize * 0.62)))
-        : exportSize === "medium"
-          ? Math.round(Math.max(36, Math.min(64, glyphSize * 0.9)))
-          : Math.max(44, glyphSize);
-
-    const captionH = viewMode === "both" ? Math.round(cell * 0.38) : 0;
-    const lineGap = Math.round(cell * (exportSize === "compact" ? 0.24 : 0.32));
-    const charGap = Math.round(cell * (exportSize === "compact" ? 0.08 : 0.12));
-    const padX = Math.round(cell * (exportSize === "compact" ? 0.48 : 0.62));
-    const padY = Math.round(cell * (exportSize === "compact" ? 0.44 : 0.58));
-    const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
-
-    // 줄 단위 분리 + 자동 줄바꿈(한 줄 최대 12자 기준)
-    const maxPerLine = writingDir === "vertical" ? 10 : 12;
-    const rawLines = text.split("\n");
-    const lines: string[][] = [];
-    for (const raw of rawLines) {
-      const arr = Array.from(raw);
-      if (arr.length === 0) {
-        lines.push([]);
-        continue;
-      }
-      for (let i = 0; i < arr.length; i += maxPerLine) {
-        lines.push(arr.slice(i, i + maxPerLine));
-      }
-    }
-
-    const maxCharsInLine = Math.max(1, ...lines.map((l) => l.length));
-    const lineCount = Math.max(1, lines.length);
-
-    let logicalW = 0;
-    let logicalH = 0;
-
-    if (writingDir === "horizontal") {
-      logicalW = padX * 2 + maxCharsInLine * (cell + charGap) - charGap;
-      logicalH = padY * 2 + lineCount * (cell + captionH + lineGap) - lineGap;
-    } else {
-      // 세로쓰기: 오른쪽 열부터 왼쪽 열로 진행
-      const colW = cell + (viewMode === "both" ? Math.round(cell * 0.34) : 0);
-      logicalW = padX * 2 + lineCount * (colW + lineGap) - lineGap;
-      logicalH = padY * 2 + maxCharsInLine * (cell + charGap) - charGap;
-    }
-
-    const minW = exportSize === "compact" ? 110 : 180;
-    const minH = exportSize === "compact" ? 64 : 100;
-    logicalW = Math.max(minW, Math.min(1800, logicalW));
-    logicalH = Math.max(minH, Math.min(2200, logicalH));
-
-    // 필요한 소전 스프라이트 / SVG 미리 불러오기
-    const neededSprites = new Set<number>();
-    const neededSvgs = new Set<string>();
-    if (viewMode !== "kaishu" && dict) {
-      for (const line of lines) {
-        for (const ch of line) {
-          const info = dict.c[ch];
-          if (!info) continue;
-          if (info[1]) neededSprites.add(info[1][0]);
-          else if (info[2]) neededSvgs.add(info[2]);
+      // 줄 단위 분리 + 자동 줄바꿈(모바일 카톡에서 글자가 작아지지 않도록 가로 최대 8자)
+      const maxPerLine = writingDir === "vertical" ? 8 : 8;
+      const rawLines = text.split("\n");
+      const lines: string[][] = [];
+      for (const raw of rawLines) {
+        const arr = Array.from(raw);
+        if (arr.length === 0) {
+          lines.push([]);
+          continue;
+        }
+        for (let i = 0; i < arr.length; i += maxPerLine) {
+          lines.push(arr.slice(i, i + maxPerLine));
         }
       }
-    }
 
-    const spriteMap = new Map<number, HTMLImageElement | null>();
-    await Promise.all(
-      Array.from(neededSprites).map(async (p) => {
-        const url = `${SHUOWEN_BASE}p${String(p).padStart(3, "0")}.png`;
-        spriteMap.set(p, await loadCorsImage(url));
-      })
-    );
+      const maxCharsInLine = Math.max(1, ...lines.map((l) => l.length));
+      const lineCount = Math.max(1, lines.length);
 
-    const svgMap = new Map<string, HTMLImageElement | null>();
-    await Promise.all(
-      Array.from(neededSvgs).map(async (hex) => {
-        let img = await loadCorsImage(`${KAIYUAN_BASES[0]}${hex.toUpperCase()}.svg`);
-        if (!img && KAIYUAN_BASES[1]) {
-          img = await loadCorsImage(`${KAIYUAN_BASES[1]}${hex.toUpperCase()}.svg`);
+      // 1글자 / 2글자 / 3글자 / 4글자 / 긴 문장별 최적 셀 크기 & 여백 자동 맞춤
+      let baseCell = 110;
+      let charGap = 10;
+      let padX = 24;
+      let padY = 24;
+
+      if (lineCount === 1 && maxCharsInLine === 1) {
+        baseCell = 160; charGap = 0; padX = 28; padY = 28;
+      } else if (lineCount === 1 && maxCharsInLine === 2) {
+        baseCell = 150; charGap = 14; padX = 26; padY = 26;
+      } else if (lineCount === 1 && maxCharsInLine === 3) {
+        baseCell = 140; charGap = 12; padX = 24; padY = 24;
+      } else if (lineCount === 1 && maxCharsInLine === 4) {
+        baseCell = 130; charGap = 12; padX = 24; padY = 24;
+      } else if (maxCharsInLine <= 6) {
+        baseCell = 116; charGap = 10; padX = 22; padY = 22;
+      }
+
+      // 소(카톡용 선명 1.5x) / 중(문서용 2.0x) / 대(초고화질 2.6x)
+      const scale = exportSize === "large" ? 2.6 : exportSize === "medium" ? 2.0 : 1.5;
+      const cell = baseCell;
+      const captionH = viewMode === "both" ? Math.round(cell * 0.28) : 0;
+      const lineGap = Math.round(cell * 0.24);
+      const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
+
+      let logicalW = 0;
+      let logicalH = 0;
+      let contentH = 0;
+
+      if (writingDir === "horizontal") {
+        logicalW = padX * 2 + maxCharsInLine * cell + Math.max(0, maxCharsInLine - 1) * charGap;
+        contentH = lineCount * (cell + captionH) + Math.max(0, lineCount - 1) * lineGap;
+        const rawH = padY * 2 + contentH;
+        // 카톡 대화창 양옆 잘림 방지 (가로:세로 최대 1.70:1 유지 -> 3~4글자도 클릭 없이 한눈에 다 보임!)
+        const minHForKakao = Math.round(logicalW / 1.7);
+        logicalH = Math.max(rawH, minHForKakao);
+      } else {
+        const colW = cell + (viewMode === "both" ? Math.round(cell * 0.3) : 0);
+        logicalW = padX * 2 + lineCount * colW + Math.max(0, lineCount - 1) * lineGap;
+        contentH = maxCharsInLine * cell + Math.max(0, maxCharsInLine - 1) * charGap;
+        logicalH = padY * 2 + contentH;
+      }
+
+      const startY =
+        writingDir === "horizontal" ? Math.round((logicalH - contentH) / 2) : padY;
+
+      // 벡터 웹폰트로 못 그리는 글자만 說文 스프라이트 / SVG 추가 로드
+      const neededSprites = new Set<number>();
+      const neededSvgs = new Set<string>();
+      if (viewMode !== "kaishu" && dict) {
+        for (const line of lines) {
+          for (const ch of line) {
+            const info = dict.c[ch];
+            if (!info) continue;
+            if (sealFontReady && info[2]) continue; // 벡터 웹폰트로 바로 그림!
+            if (info[1]) neededSprites.add(info[1][0]);
+            else if (info[2]) neededSvgs.add(info[2]);
+          }
         }
-        svgMap.set(hex, img);
-      })
-    );
+      }
 
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(logicalW * scale);
-    canvas.height = Math.round(logicalH * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.scale(scale, scale);
-
-    // 1) 배경 그리기
-    const borderInset = exportSize === "compact" ? 6 : 12;
-    if (paperBg === "hanji") {
-      ctx.fillStyle = "#faf6ee";
-      ctx.fillRect(0, 0, logicalW, logicalH);
-      // 은은한 전통 테두리선
-      ctx.strokeStyle = "rgba(184, 58, 45, 0.22)";
-      ctx.lineWidth = exportSize === "compact" ? 1 : 1.5;
-      ctx.strokeRect(
-        borderInset,
-        borderInset,
-        logicalW - borderInset * 2,
-        logicalH - borderInset * 2
+      const spriteMap = new Map<number, HTMLImageElement | null>();
+      await Promise.all(
+        Array.from(neededSprites).map(async (p) => {
+          const url = `${SHUOWEN_BASE}p${String(p).padStart(3, "0")}.png`;
+          spriteMap.set(p, await loadCorsImage(url));
+        })
       );
-    } else if (paperBg === "white") {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, logicalW, logicalH);
-      ctx.strokeStyle = "rgba(28, 25, 23, 0.08)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(
-        borderInset,
-        borderInset,
-        logicalW - borderInset * 2,
-        logicalH - borderInset * 2
+
+      const svgMap = new Map<string, HTMLImageElement | null>();
+      await Promise.all(
+        Array.from(neededSvgs).map(async (hex) => {
+          let img = await loadCorsImage(`${KAIYUAN_BASES[0]}${hex.toUpperCase()}.svg`);
+          if (!img && KAIYUAN_BASES[1]) {
+            img = await loadCorsImage(`${KAIYUAN_BASES[1]}${hex.toUpperCase()}.svg`);
+          }
+          svgMap.set(hex, img);
+        })
       );
-    } else if (paperBg === "transparent" && opaqueFallback) {
-      // 윈도우/카카오톡 클립보드 붙여넣기 시 투명(alpha=0)이 검정(#000)으로 변하는 문제 방지
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, logicalW, logicalH);
-    }
 
-    // 색 입힌 소전 도장/글자 그리기 보조 캔버스 (iOS Safari 완벽 호환!)
-    const tintCanvas = document.createElement("canvas");
-    const tintSize = Math.round(cell * scale);
-    tintCanvas.width = tintSize;
-    tintCanvas.height = tintSize;
-    const tCtx = tintCanvas.getContext("2d");
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(logicalW * scale);
+      canvas.height = Math.round(logicalH * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.scale(scale, scale);
 
-    const drawTintedGlyph = (
-      drawSource: (c: CanvasRenderingContext2D, s: number) => void,
-      x: number,
-      y: number
-    ) => {
-      if (!tCtx) return;
-      tCtx.clearRect(0, 0, tintSize, tintSize);
-      tCtx.globalCompositeOperation = "source-over";
-      drawSource(tCtx, tintSize);
-      tCtx.globalCompositeOperation = "source-in";
-      tCtx.fillStyle = inkHex;
-      tCtx.fillRect(0, 0, tintSize, tintSize);
-      tCtx.globalCompositeOperation = "source-over";
-      ctx.drawImage(tintCanvas, 0, 0, tintSize, tintSize, x, y, cell, cell);
-    };
+      // 1) 배경 그리기
+      const borderInset = 8;
+      if (paperBg === "hanji") {
+        ctx.fillStyle = "#faf6ee";
+        ctx.fillRect(0, 0, logicalW, logicalH);
+        ctx.strokeStyle = "rgba(184, 58, 45, 0.24)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(
+          borderInset,
+          borderInset,
+          logicalW - borderInset * 2,
+          logicalH - borderInset * 2
+        );
+      } else if (paperBg === "white") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, logicalW, logicalH);
+        ctx.strokeStyle = "rgba(28, 25, 23, 0.1)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(
+          borderInset,
+          borderInset,
+          logicalW - borderInset * 2,
+          logicalH - borderInset * 2
+        );
+      } else if (paperBg === "transparent" && opaqueFallback) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, logicalW, logicalH);
+      }
 
-    const serifFont = '"Nanum Myeongjo", "Chamnong Serif", "Batang", serif';
+      // 보조 캔버스 (스프라이트/SVG 색 입히기용)
+      const tintCanvas = document.createElement("canvas");
+      const tintSize = Math.round(cell * scale);
+      tintCanvas.width = tintSize;
+      tintCanvas.height = tintSize;
+      const tCtx = tintCanvas.getContext("2d");
 
-    // 2) 글자 하나씩 그리기
-    const colW = cell + (viewMode === "both" ? Math.round(cell * 0.34) : 0);
+      const drawTintedGlyph = (
+        drawSource: (c: CanvasRenderingContext2D, s: number) => void,
+        x: number,
+        y: number
+      ) => {
+        if (!tCtx) return;
+        tCtx.clearRect(0, 0, tintSize, tintSize);
+        tCtx.globalCompositeOperation = "source-over";
+        drawSource(tCtx, tintSize);
+        tCtx.globalCompositeOperation = "source-in";
+        tCtx.fillStyle = inkHex;
+        tCtx.fillRect(0, 0, tintSize, tintSize);
+        tCtx.globalCompositeOperation = "source-over";
+        ctx.drawImage(tintCanvas, 0, 0, tintSize, tintSize, x, y, cell, cell);
+      };
 
-    lines.forEach((line, li) => {
-      line.forEach((ch, ci) => {
-        if (ch === " ") return;
-        const x =
-          writingDir === "horizontal"
-            ? padX + ci * (cell + charGap)
-            : logicalW - padX - (li + 1) * colW - li * lineGap;
-        const y =
-          writingDir === "horizontal"
-            ? padY + li * (cell + captionH + lineGap)
-            : padY + ci * (cell + charGap);
+      const serifFont = '"Nanum Myeongjo", "Chamnong Serif", "Batang", serif';
+      const colW = cell + (viewMode === "both" ? Math.round(cell * 0.3) : 0);
 
-        const info = dict?.c[ch];
-        const sw = info ? info[1] : null;
-        const code = info ? info[2] : null;
-        const shouldDrawSeal = viewMode !== "kaishu" && isHanjaChar(ch) && !!(sw || code);
+      lines.forEach((line, li) => {
+        line.forEach((ch, ci) => {
+          if (ch === " ") return;
+          const x =
+            writingDir === "horizontal"
+              ? padX + ci * (cell + charGap)
+              : logicalW - padX - (li + 1) * colW - li * lineGap;
+          const y =
+            writingDir === "horizontal"
+              ? startY + li * (cell + captionH + lineGap)
+              : startY + ci * (cell + charGap);
 
-        let drawn = false;
-        if (shouldDrawSeal && sw) {
-          const img = spriteMap.get(sw[0]);
-          if (img && img.naturalWidth > 0) {
-            const tile = img.naturalWidth / 10;
-            const col = sw[1] % 10;
-            const row = Math.floor(sw[1] / 10);
-            drawTintedGlyph((c, s) => {
-              c.drawImage(img, col * tile, row * tile, tile, tile, 0, 0, s, s);
-            }, x, y);
-            drawn = true;
+          const info = dict?.c[ch];
+          const sw = info ? info[1] : null;
+          const code = info ? info[2] : null;
+          const shouldDrawSeal = viewMode !== "kaishu" && isHanjaChar(ch) && !!(sw || code);
+
+          let drawn = false;
+          // 1순위: 내장 유니코드 18.0 개원소전 벡터 웹폰트 (깨짐 ZERO!)
+          if (shouldDrawSeal && sealFontReady && code) {
+            const sealStr = hexToSealUnicode(code);
+            if (sealStr) {
+              ctx.fillStyle = inkHex;
+              ctx.font = `400 ${Math.round(cell * 0.86)}px "${SEAL_WEBFONT_NAME}"`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(sealStr, x + cell / 2, y + cell / 2);
+              drawn = true;
+            }
           }
-        } else if (shouldDrawSeal && code) {
-          const img = svgMap.get(code);
-          if (img && img.naturalWidth > 0) {
-            drawTintedGlyph((c, s) => {
-              c.drawImage(img, 0, 0, s, s);
-            }, x, y);
-            drawn = true;
+          // 2순위: 說文 원본 스프라이트
+          if (!drawn && shouldDrawSeal && sw) {
+            const img = spriteMap.get(sw[0]);
+            if (img && img.naturalWidth > 0) {
+              const tile = img.naturalWidth / 10;
+              const col = sw[1] % 10;
+              const row = Math.floor(sw[1] / 10);
+              drawTintedGlyph((c, s) => {
+                c.drawImage(img, col * tile, row * tile, tile, tile, 0, 0, s, s);
+              }, x, y);
+              drawn = true;
+            }
           }
-        }
-
-        if (!drawn) {
-          ctx.fillStyle = inkHex;
-          ctx.font = `700 ${Math.round(cell * 0.72)}px ${serifFont}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(ch, x + cell / 2, y + cell / 2 + 2);
-        }
-
-        // 병기 모드: 한자 옆/아래에 해서체 표시
-        if (viewMode === "both" && isHanjaChar(ch)) {
-          ctx.fillStyle = "rgba(28, 25, 23, 0.58)";
-          ctx.font = `600 ${Math.max(11, Math.round(cell * 0.24))}px ${serifFont}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          if (writingDir === "horizontal") {
-            ctx.fillText(ch, x + cell / 2, y + cell + captionH / 2);
-          } else {
-            ctx.fillText(ch, x + cell + Math.round(cell * 0.17), y + cell / 2);
+          // 3순위: 開元小篆 SVG
+          if (!drawn && shouldDrawSeal && code) {
+            const img = svgMap.get(code);
+            if (img && img.naturalWidth > 0) {
+              drawTintedGlyph((c, s) => {
+                c.drawImage(img, 0, 0, s, s);
+              }, x, y);
+              drawn = true;
+            }
           }
-        }
+
+          if (!drawn) {
+            ctx.fillStyle = inkHex;
+            ctx.font = `700 ${Math.round(cell * 0.72)}px ${serifFont}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(ch, x + cell / 2, y + cell / 2 + 2);
+          }
+
+          // 병기 모드: 한자 옆/아래에 해서체 표시
+          if (viewMode === "both" && isHanjaChar(ch)) {
+            ctx.fillStyle = "rgba(28, 25, 23, 0.62)";
+            ctx.font = `600 ${Math.max(14, Math.round(cell * 0.22))}px ${serifFont}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            if (writingDir === "horizontal") {
+              ctx.fillText(ch, x + cell / 2, y + cell + captionH / 2);
+            } else {
+              ctx.fillText(ch, x + cell + Math.round(cell * 0.15), y + cell / 2);
+            }
+          }
+        });
       });
-    });
 
-    try {
-      const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((b) => resolve(b), "image/png");
-      });
-      if (blob) return blob;
-      // 일부 구형 모바일 브라우저 toBlob null 대응
-      const dataUrl = canvas.toDataURL("image/png");
-      const res = await fetch(dataUrl);
-      return await res.blob();
-    } catch {
-      return null;
-    }
-  }, [text, glyphSize, exportSize, viewMode, inkTone, writingDir, paperBg, dict, showToast]);
+      try {
+        const blob = await new Promise<Blob | null>((resolve) => {
+          canvas.toBlob((b) => resolve(b), "image/png");
+        });
+        if (blob) return blob;
+        const dataUrl = canvas.toDataURL("image/png");
+        const res = await fetch(dataUrl);
+        return await res.blob();
+      } catch {
+        return null;
+      }
+    },
+    [text, glyphSize, exportSize, viewMode, inkTone, writingDir, paperBg, dict, sealFontReady, showToast]
+  );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${sealFontReady}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -1155,14 +1232,14 @@ export default function SojeonKeyboardClient() {
       {/* ================================================================= */}
       {/* 1. 실시간 소전체 문서(필기장) 영역                                      */}
       {/* ================================================================= */}
-      <section className="rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
-        {/* 상단 컨트롤 바 */}
-        <div className="px-4 sm:px-5 py-3 bg-primary/[0.03] border-b border-primary/10 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
+      <section className="rounded-[24px] sm:rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
+        {/* 상단 컨트롤 바 — 모바일에서는 가로 스크롤 한 줄로 깔끔하게! */}
+        <div className="px-3 sm:px-5 py-2.5 bg-primary/[0.03] border-b border-primary/10 flex items-center justify-between gap-2 overflow-x-auto">
+          <div className="flex items-center gap-1.5 shrink-0">
             {(
               [
                 { id: "seal", label: "篆 소전" },
-                { id: "both", label: "篆+漢 병기" },
+                { id: "both", label: "병기" },
                 { id: "kaishu", label: "漢 해서" },
               ] as const
             ).map((m) => (
@@ -1170,7 +1247,7 @@ export default function SojeonKeyboardClient() {
                 key={m.id}
                 type="button"
                 onClick={() => setViewMode(m.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   viewMode === m.id
                     ? "bg-[#b83a2d] text-white shadow-sm"
                     : "bg-white text-foreground/70 border border-primary/10 hover:border-[#b83a2d]/40"
@@ -1185,14 +1262,14 @@ export default function SojeonKeyboardClient() {
               onClick={() =>
                 setWritingDir((d) => (d === "horizontal" ? "vertical" : "horizontal"))
               }
-              className="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-foreground/75 border border-primary/10 hover:border-primary/40 cursor-pointer"
+              className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap bg-white text-foreground/75 border border-primary/10 hover:border-primary/40 cursor-pointer"
               title="가로쓰기 / 세로쓰기 전환"
             >
               {writingDir === "horizontal" ? "↔ 가로" : "↕ 세로"}
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* 배경 선택 */}
             {(
               [
@@ -1205,7 +1282,7 @@ export default function SojeonKeyboardClient() {
                 key={bg.id}
                 type="button"
                 onClick={() => setPaperBg(bg.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer ${
                   paperBg === bg.id
                     ? "bg-foreground text-white"
                     : "bg-white text-foreground/65 border border-foreground/10"
@@ -1219,13 +1296,13 @@ export default function SojeonKeyboardClient() {
             <button
               type="button"
               onClick={() => setInkTone((t) => (t === "ink" ? "seal-red" : "ink"))}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer border ${
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer border ${
                 inkTone === "seal-red"
                   ? "bg-[#b83a2d]/10 text-[#9c2f24] border-[#b83a2d]/30"
                   : "bg-stone-900/5 text-stone-800 border-stone-300"
               }`}
             >
-              {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹색"}
+              {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹"}
             </button>
 
             {/* 글자 크기 */}
@@ -1235,7 +1312,7 @@ export default function SojeonKeyboardClient() {
                   key={opt.px}
                   type="button"
                   onClick={() => setGlyphSize(opt.px)}
-                  className={`px-2 py-1 text-[11px] font-bold cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold whitespace-nowrap cursor-pointer ${
                     glyphSize === opt.px
                       ? "bg-primary text-white"
                       : "text-foreground/60 hover:bg-primary/5"
@@ -1249,9 +1326,9 @@ export default function SojeonKeyboardClient() {
         </div>
 
         {/* 실제 소전체 출력 문서 캔버스 */}
-        <div className="p-4 sm:p-6">
+        <div className="p-3 sm:p-5">
           <div
-            className={`min-h-[168px] rounded-2xl border p-5 sm:p-7 transition-colors overflow-x-auto ${paperClass}`}
+            className={`min-h-[104px] sm:min-h-[152px] rounded-2xl border p-3.5 sm:p-6 transition-colors overflow-x-auto ${paperClass}`}
           >
             {text.trim().length === 0 ? (
               <div className="h-[120px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
@@ -1332,6 +1409,7 @@ export default function SojeonKeyboardClient() {
                                 code={code}
                                 size={glyphSize}
                                 tone={inkTone}
+                                useVectorFont={sealFontReady}
                               />
                             )}
                             {viewMode === "both" && (
@@ -1378,6 +1456,7 @@ export default function SojeonKeyboardClient() {
                     code={inspectedInfo ? inspectedInfo[2] : null}
                     size={46}
                     tone="ink"
+                    useVectorFont={sealFontReady}
                   />
                 </div>
                 <div>
@@ -1542,10 +1621,13 @@ export default function SojeonKeyboardClient() {
           {/* 상태 표시줄 */}
           <div className="mt-3 pt-2.5 border-t border-primary/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/55">
             <span>
-              전체 <strong>{docStats.total}</strong>자 · 한자{" "}
-              <strong>{docStats.hanjaCount}</strong>자 중 소전{" "}
-              <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자 변환됨
-              (유니코드 18.0: {docStats.unicodeCount}자) · 소전체 글자를 누르면 뜻을 볼 수 있어요
+              한자 <strong>{docStats.hanjaCount}</strong>자 → 소전{" "}
+              <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자
+              {sealFontReady && (
+                <span className="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700 font-bold text-[10px]">
+                  ✓ 유니코드 18 소전 글꼴 적용됨
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-1.5">
               {QUICK_SAMPLES.map((s) => (
@@ -1624,14 +1706,20 @@ export default function SojeonKeyboardClient() {
 
           {shouldShowCandidateBar ? (
             <div>
-              <div className="flex flex-wrap gap-1.5">
+              <div
+                className={
+                  showAllCandidates
+                    ? "flex flex-wrap gap-1.5"
+                    : "flex flex-nowrap sm:flex-wrap gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+                }
+              >
                 {visibleCandidates.map((item, idx) => (
                   <button
                     key={`${item.kind}-${item.hanja}-${idx}`}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applyCandidate(item)}
-                    className={`group flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all active:scale-95 cursor-pointer ${
+                    className={`group shrink-0 flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all active:scale-95 cursor-pointer ${
                       item.kind === "word"
                         ? "bg-amber-50 border-amber-300 hover:bg-amber-100 min-w-[116px]"
                         : "bg-white border-primary/15 hover:border-[#b83a2d] hover:bg-[#b83a2d]/[0.04] min-w-[66px]"
@@ -1718,9 +1806,9 @@ export default function SojeonKeyboardClient() {
           )}
         </div>
 
-        {/* (B) 입력창 + 큰 「漢 한자」 변환 키 */}
-        <div className="p-4 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row gap-2.5 items-stretch">
+        {/* (B) 입력창 + 큰 「漢 한자」 변환 키 (모바일에서도 좌우 나란히 배치해 한 손 입력 편리!) */}
+        <div className="p-3 sm:p-5 space-y-2.5 sm:space-y-3">
+          <div className="flex flex-row gap-2 sm:gap-2.5 items-stretch">
             <textarea
               ref={textareaRef}
               value={text}
@@ -1747,37 +1835,37 @@ export default function SojeonKeyboardClient() {
                   setHanjaOpen(false);
                 }
               }}
-              rows={3}
-              placeholder="여기에 한글을 입력하세요 (예: 천, 일, 온고지신) → 「漢 한자」 키를 눌러 해서체를 선택하세요!"
-              className="flex-1 rounded-2xl border border-primary/20 bg-background/60 px-4 py-3 text-base sm:text-lg font-serif text-foreground placeholder:text-foreground/35 focus:outline-none focus:ring-2 focus:ring-[#b83a2d]/40 focus:border-[#b83a2d] resize-y"
+              rows={2}
+              placeholder="한글 입력 (예: 천, 온고지신) → 漢 한자 클릭!"
+              className="flex-1 min-w-0 rounded-2xl border border-primary/20 bg-background/60 px-3 sm:px-4 py-2.5 sm:py-3 text-base sm:text-lg font-serif text-foreground placeholder:text-foreground/35 focus:outline-none focus:ring-2 focus:ring-[#b83a2d]/40 focus:border-[#b83a2d] resize-y"
               style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
             />
 
             {/* Sino Korean Keyboard 스타일 대형 한자(漢) 변환 키 */}
-            <div className="flex sm:flex-col gap-2 sm:w-36 shrink-0">
+            <div className="flex flex-col gap-1.5 w-24 sm:w-36 shrink-0">
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleHanjaKey}
-                className="flex-1 min-h-[54px] rounded-2xl bg-[#b83a2d] hover:bg-[#9c2f24] active:scale-95 text-white font-black shadow-md shadow-[#b83a2d]/20 flex flex-col items-center justify-center transition-all cursor-pointer"
+                className="flex-1 min-h-[50px] rounded-2xl bg-[#b83a2d] hover:bg-[#9c2f24] active:scale-95 text-white font-black shadow-md shadow-[#b83a2d]/20 flex flex-col items-center justify-center transition-all cursor-pointer px-1"
               >
-                <span className="text-xl leading-none">漢 한자</span>
-                <span className="text-[10px] font-medium text-white/80 mt-1">
+                <span className="text-base sm:text-xl leading-none">漢 한자</span>
+                <span className="text-[10px] font-medium text-white/80 mt-1 truncate max-w-full">
                   {lookupResult.targetReading
-                    ? `‘${lookupResult.targetReading}’ 변환 (F9)`
-                    : "한자 변환 (F9)"}
+                    ? `‘${lookupResult.targetReading}’ 변환`
+                    : "한자 변환"}
                 </span>
               </button>
 
-              <div className="flex gap-1.5">
+              <div className="flex gap-1">
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleBackspace}
-                  className="flex-1 min-h-[42px] rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
+                  className="flex-1 min-h-[34px] rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-[11px] font-bold cursor-pointer"
                   title="한 글자 지우기"
                 >
-                  ⌫ 지움
+                  ⌫
                 </button>
                 <button
                   type="button"
@@ -1789,9 +1877,9 @@ export default function SojeonKeyboardClient() {
                     setInspectedChar(null);
                     textareaRef.current?.focus();
                   }}
-                  className="flex-1 min-h-[42px] rounded-xl bg-foreground/5 hover:bg-red-50 hover:text-red-700 text-foreground/65 text-xs font-bold cursor-pointer"
+                  className="flex-1 min-h-[34px] rounded-xl bg-foreground/5 hover:bg-red-50 hover:text-red-700 text-foreground/65 text-[11px] font-bold cursor-pointer"
                 >
-                  비우기
+                  비움
                 </button>
               </div>
             </div>

@@ -34,24 +34,22 @@ export default function SojeonKeyboardPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
 
-      <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-24 sm:pb-36">
-        <header className="text-center mb-7 sm:mb-9 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-[11px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
+      <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-16 sm:pt-28 pb-24 sm:pb-36">
+        <header className="text-center mb-4 sm:mb-8 reveal-up">
+          <span className="hidden sm:inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-xs font-bold tracking-widest mb-3 uppercase">
             SOJEON KEYBOARD · 하이브리드 소전 한자 입력기
           </span>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3"
+            className="text-2xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-1.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             소전 한자 키보드
           </h1>
           <p
-            className="text-sm sm:text-base text-foreground/65 max-w-xl mx-auto leading-relaxed px-2"
+            className="text-xs sm:text-base text-foreground/65 max-w-xl mx-auto leading-relaxed px-2"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
-            한글을 적고 <strong>漢 한자</strong> 키를 눌러 익숙한 <strong>해서체</strong>를 고르면,
-            <br className="hidden sm:block" />
-            화면에는 <strong>소전체 글자</strong>로 입력됩니다. 카톡 공유·필기·문서 작성에 바로 써보세요.
+            한글 입력 → <strong>漢 한자</strong> 키로 해서체 선택 → <strong>소전체</strong>로 바로 출력!
           </p>
         </header>
 
