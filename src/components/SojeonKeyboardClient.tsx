@@ -189,18 +189,40 @@ function InlineSealGlyph({
   );
 }
 
-// 이미지 캐시 (PNG 내보내기 속도 향상)
+// 이미지 캐시 (CORS fetch -> blob: URL 방식으로 CSS 캐시 충돌·캔버스 보안 오류 원천 차단!)
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
   const cached = imageCache.get(url);
   if (cached) return cached;
-  const p = new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
+  const p = (async () => {
+    try {
+      const corsUrl = url.includes("?") ? `${url}&cors=1` : `${url}?cors=1`;
+      const res = await fetch(corsUrl, { mode: "cors", cache: "force-cache" });
+      if (!res.ok) {
+        imageCache.delete(url);
+        return null;
+      }
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const img = await new Promise<HTMLImageElement | null>((resolve) => {
+        const el = new Image();
+        el.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(el);
+        };
+        el.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(null);
+        };
+        el.src = objUrl;
+      });
+      if (!img) imageCache.delete(url);
+      return img;
+    } catch {
+      imageCache.delete(url);
+      return null;
+    }
+  })();
   imageCache.set(url, p);
   return p;
 }
@@ -238,9 +260,20 @@ export default function SojeonKeyboardClient() {
   const [notesPanelOpen, setNotesPanelOpen] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
 
-  // 알림 토스트 & 내보내기 진행 상태
+  // 알림 토스트 & 내보내기 진행 상태 + 미리보기 공유 모달
   const [toast, setToast] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [shareModal, setShareModal] = useState<{
+    url: string;
+    blob: Blob;
+    file: File;
+    canNativeFileShare: boolean;
+  } | null>(null);
+  const preparedShareRef = useRef<{
+    key: string;
+    blob: Blob;
+    file: File;
+  } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -640,8 +673,11 @@ export default function SojeonKeyboardClient() {
     const svgMap = new Map<string, HTMLImageElement | null>();
     await Promise.all(
       Array.from(neededSvgs).map(async (hex) => {
-        const url = `${KAIYUAN_BASES[0]}${hex.toUpperCase()}.svg`;
-        svgMap.set(hex, await loadCorsImage(url));
+        let img = await loadCorsImage(`${KAIYUAN_BASES[0]}${hex.toUpperCase()}.svg`);
+        if (!img && KAIYUAN_BASES[1]) {
+          img = await loadCorsImage(`${KAIYUAN_BASES[1]}${hex.toUpperCase()}.svg`);
+        }
+        svgMap.set(hex, img);
       })
     );
 
@@ -758,10 +794,50 @@ export default function SojeonKeyboardClient() {
       });
     });
 
-    return await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), "image/png");
-    });
+    try {
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((b) => resolve(b), "image/png");
+      });
+      if (blob) return blob;
+      // 일부 구형 모바일 브라우저 toBlob null 대응
+      const dataUrl = canvas.toDataURL("image/png");
+      const res = await fetch(dataUrl);
+      return await res.blob();
+    } catch {
+      return null;
+    }
   }, [text, glyphSize, viewMode, inkTone, writingDir, paperBg, dict, showToast]);
+
+  const currentRenderKey = `${text}|${glyphSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}`;
+
+  // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
+  // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
+  useEffect(() => {
+    if (!dict || !text.trim()) {
+      preparedShareRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const blob = await renderDocumentToPngBlob();
+      if (!cancelled && blob) {
+        const file = new File([blob], "sojeon-note.png", { type: "image/png" });
+        preparedShareRef.current = { key: currentRenderKey, blob, file };
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [dict, text, currentRenderKey, renderDocumentToPngBlob]);
+
+  // 모달 닫기 시 ObjectURL 메모리 해제
+  const closeShareModal = useCallback(() => {
+    setShareModal((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }, []);
 
   // PNG 파일 다운로드 보조
   const downloadBlob = (blob: Blob) => {
@@ -776,42 +852,131 @@ export default function SojeonKeyboardClient() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  // 1) 카카오톡 / 모바일 이미지 바로 공유
+  // 네이티브 파일 공유(카카오톡 등) 실행 — 반드시 files만 단독 전달해야 안드로이드 카톡이 이미지를 정상 수신함!
+  const tryNativeFileShare = async (file: File): Promise<"shared" | "canceled" | "unsupported"> => {
+    const nav = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+    };
+    if (typeof nav.share !== "function") return "unsupported";
+    try {
+      if (typeof nav.canShare === "function" && !nav.canShare({ files: [file] })) {
+        return "unsupported";
+      }
+      await nav.share({ files: [file] });
+      return "shared";
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return "canceled";
+      return "unsupported";
+    }
+  };
+
+  // 1) 카카오톡 / 모바일 이미지 공유 (즉시 공유 우선 + 미지원/지연 시 이미지 카드 모달 제공)
   const handleShareImage = async () => {
+    if (!text.trim()) {
+      showToast("먼저 내용을 입력해 주세요.");
+      return;
+    }
+
+    const nav = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+    };
+
+    // (1순위) 이미 백그라운드에서 만들어 둔 PNG가 있으면 기다림 없이 0ms 즉시 카톡 공유 시트 실행!
+    const prepared = preparedShareRef.current;
+    if (prepared && prepared.key === currentRenderKey) {
+      const result = await tryNativeFileShare(prepared.file);
+      if (result === "shared") {
+        showToast("이미지를 공유했습니다!");
+        return;
+      }
+      if (result === "canceled") return;
+      // 파일 공유가 막힌 브라우저(PC, 카톡 인앱 브라우저 등): 완성 이미지 모달 열기
+      const canNativeFileShare =
+        typeof nav.share === "function" &&
+        (typeof nav.canShare !== "function" || nav.canShare({ files: [prepared.file] }));
+      setShareModal((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return {
+          url: URL.createObjectURL(prepared.blob),
+          blob: prepared.blob,
+          file: prepared.file,
+          canNativeFileShare,
+        };
+      });
+      return;
+    }
+
+    // (2순위) 아직 준비 중이었으면 지금 PNG를 생성해서 미리보기 공유 모달을 띄움
+    // (모달 안에서 노란 버튼을 누르면 0ms 즉시 새 클릭 권한으로 카톡 공유가 100% 작동!)
     setExporting(true);
     try {
       const blob = await renderDocumentToPngBlob();
-      if (!blob) return;
-      const file = new File([blob], "sojeon-note.png", { type: "image/png" });
-      const nav = navigator as Navigator & {
-        canShare?: (data: ShareData) => boolean;
-      };
-      if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
-        try {
-          await nav.share({
-            files: [file],
-            title: "소전체 글씨",
-            text: "소전 한자 키보드로 작성한 글씨입니다.",
-          });
-          showToast("이미지를 공유했습니다!");
-          return;
-        } catch (err: unknown) {
-          if (err instanceof Error && err.name === "AbortError") return;
-        }
+      if (!blob) {
+        showToast("이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        return;
       }
-      // PC 등 파일 공유 미지원 브라우저: PNG 바로 저장
-      downloadBlob(blob);
-      showToast("PNG 이미지를 저장했습니다! 카카오톡에 바로 올려보세요.");
+      const file = new File([blob], "sojeon-note.png", { type: "image/png" });
+      preparedShareRef.current = { key: currentRenderKey, blob, file };
+      const canNativeFileShare =
+        typeof nav.share === "function" &&
+        (typeof nav.canShare !== "function" || nav.canShare({ files: [file] }));
+      setShareModal((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return {
+          url: URL.createObjectURL(blob),
+          blob,
+          file,
+          canNativeFileShare,
+        };
+      });
     } finally {
       setExporting(false);
     }
+  };
+
+  // 모달 내부: 완성된 File로 0ms 즉시 카톡 이미지 공유
+  const handleModalNativeShare = async () => {
+    if (!shareModal) return;
+    const result = await tryNativeFileShare(shareModal.file);
+    if (result === "shared") {
+      showToast("카카오톡/앱으로 이미지를 보냈습니다!");
+      closeShareModal();
+    } else if (result === "unsupported") {
+      showToast("이 브라우저는 직접 공유를 막아 두었습니다. 위 이미지를 길게 눌러 저장하거나 복사해 주세요.");
+    }
+  };
+
+  // 모달 내부: 텍스트+링크 공유 보조 (카톡 인앱 브라우저 등용)
+  const handleModalTextLinkShare = async () => {
+    const shareUrl =
+      typeof window !== "undefined"
+        ? window.location.href
+        : "https://www.chamnongkkun.com/sojeon-keyboard";
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "소전 한자 키보드 글씨",
+          text,
+          url: shareUrl,
+        });
+        showToast("글과 링크를 공유했습니다!");
+        return;
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") return;
+      }
+    }
+    copyTextHelper(`${text}\n${shareUrl}`, "글과 주소를 복사했습니다! 카톡에 붙여넣어 주세요.");
   };
 
   // 2) 클립보드에 이미지 복사 (PC 카톡·워드·한글·노션에 Ctrl+V!)
   const handleCopyImage = async () => {
     setExporting(true);
     try {
-      const blob = await renderDocumentToPngBlob();
+      const prepared = preparedShareRef.current;
+      const blob =
+        prepared && prepared.key === currentRenderKey
+          ? prepared.blob
+          : await renderDocumentToPngBlob();
       if (!blob) return;
       if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
         try {
@@ -1677,6 +1842,107 @@ export default function SojeonKeyboardClient() {
           {dict.meta.totalWords.toLocaleString()}개) — 崇羲篆體(《說文解字》, 中央研究院 小學堂, CC BY-ND 3.0 TW), 開元小篆(SIL OFL 1.1), libhangul 한자 사전(BSD-3-Clause), Unicode 18.0 Seal/Unihan.
         </p>
       </section>
+
+      {/* ================================================================= */}
+      {/* 5. 소전체 이미지 공유 미리보기 모달 (모든 모바일·PC·인앱 브라우저 호환)     */}
+      {/* ================================================================= */}
+      {shareModal && (
+        <div
+          className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="소전체 이미지 공유"
+          onClick={closeShareModal}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-background border border-primary/15 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-primary/10 flex items-center justify-between">
+              <h2 className="text-sm sm:text-base font-black text-foreground">
+                💬 소전체 이미지 카드 완성
+              </h2>
+              <button
+                type="button"
+                onClick={closeShareModal}
+                className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-foreground/60 hover:bg-foreground/5 cursor-pointer"
+                aria-label="닫기"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-4">
+              <div className="rounded-2xl border border-primary/15 bg-stone-100/80 p-3 flex items-center justify-center max-h-[45vh] overflow-auto">
+                <img
+                  src={shareModal.url}
+                  alt="완성된 소전체 이미지"
+                  className="max-w-full max-h-[38vh] object-contain rounded-lg shadow-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                {shareModal.canNativeFileShare && (
+                  <button
+                    type="button"
+                    onClick={handleModalNativeShare}
+                    className="w-full min-h-[48px] rounded-2xl bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] text-sm font-black shadow-sm border border-[#E5CE00]/60 active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    💬 카카오톡으로 이미지 바로 보내기
+                  </button>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+                        try {
+                          await navigator.clipboard.write([
+                            new ClipboardItem({ "image/png": shareModal.blob }),
+                          ]);
+                          showToast("이미지 복사 완료! 카톡에 붙여넣기 하세요.");
+                          return;
+                        } catch {
+                          /* 아래 저장 안내 */
+                        }
+                      }
+                      downloadBlob(shareModal.blob);
+                      showToast("이미지 복사가 제한되어 PNG로 저장했습니다.");
+                    }}
+                    className="min-h-[44px] rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs sm:text-sm font-bold cursor-pointer"
+                  >
+                    📋 이미지 복사
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadBlob(shareModal.blob);
+                      showToast("사진(PNG)을 저장했습니다!");
+                    }}
+                    className="min-h-[44px] rounded-xl bg-white hover:bg-primary/5 text-foreground border border-primary/15 text-xs sm:text-sm font-bold cursor-pointer"
+                  >
+                    💾 사진 저장
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleModalTextLinkShare}
+                  className="w-full min-h-[40px] rounded-xl bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold cursor-pointer"
+                >
+                  🔗 글과 링크로 공유하기
+                </button>
+              </div>
+
+              <p className="text-[11px] text-foreground/55 leading-relaxed text-center">
+                💡 스마트폰(특히 카카오톡 안에서 열었을 때)에서는 위 완성 이미지를{" "}
+                <strong>손가락으로 길게 꾹 눌러</strong> 바로 저장·전달할 수도 있어요!
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
