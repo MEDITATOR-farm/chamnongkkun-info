@@ -1218,7 +1218,7 @@ export default function SojeonKeyboardClient() {
         : "border-dashed border-foreground/25 bg-[repeating-conic-gradient(#f3f4f6_0%_25%,transparent_0%_50%)_50%/16px_16px]";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* 토스트 알림 */}
       {toast && (
         <div
@@ -1234,7 +1234,7 @@ export default function SojeonKeyboardClient() {
       {/* ================================================================= */}
       <section className="rounded-[24px] sm:rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
         {/* 상단 컨트롤 바 — 모바일에서는 가로 스크롤 한 줄로 깔끔하게! */}
-        <div className="px-3 sm:px-5 py-2.5 bg-primary/[0.03] border-b border-primary/10 flex items-center justify-between gap-2 overflow-x-auto">
+        <div className="px-3 sm:px-5 py-2 bg-primary/[0.03] border-b border-primary/10 flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex items-center gap-1.5 shrink-0">
             {(
               [
@@ -1326,9 +1326,9 @@ export default function SojeonKeyboardClient() {
         </div>
 
         {/* 실제 소전체 출력 문서 캔버스 */}
-        <div className="p-3 sm:p-5">
+        <div className="p-2.5 sm:p-5">
           <div
-            className={`min-h-[104px] sm:min-h-[152px] rounded-2xl border p-3.5 sm:p-6 transition-colors overflow-x-auto ${paperClass}`}
+            className={`min-h-[78px] sm:min-h-[144px] rounded-2xl border p-3 sm:p-6 transition-colors overflow-x-auto ${paperClass}`}
           >
             {text.trim().length === 0 ? (
               <div className="h-[120px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
@@ -1513,15 +1513,15 @@ export default function SojeonKeyboardClient() {
             </div>
           )}
 
-          {/* 심플 액션 바: 카톡 이미지 공유(즉시 복사) + PNG 저장 + 크기 + 텍스트 복사 토글 */}
-          <div className="mt-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+          {/* 심플 액션 바: 카톡 이미지 공유 + 저장 + 크기 + 글자 복사 */}
+          <div className="mt-2.5 sm:mt-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   disabled={exporting}
                   onClick={handleShareImage}
-                  className={`inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full text-xs sm:text-sm font-black shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-3 sm:px-4 min-h-[38px] sm:min-h-[42px] rounded-full text-xs sm:text-sm font-black shadow-sm active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                     justCopiedImg
                       ? "bg-emerald-600 text-white border border-emerald-700/40"
                       : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] border border-[#E5CE00]/60"
@@ -1532,8 +1532,8 @@ export default function SojeonKeyboardClient() {
                     {exporting
                       ? "준비 중…"
                       : justCopiedImg
-                        ? "복사됨! 카톡에 Ctrl+V"
-                        : "카톡 이미지 공유"}
+                        ? "복사됨! Ctrl+V"
+                        : "카톡 공유"}
                   </span>
                 </button>
 
@@ -1541,15 +1541,15 @@ export default function SojeonKeyboardClient() {
                   type="button"
                   disabled={exporting}
                   onClick={handleDownloadImage}
-                  className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 min-h-[38px] sm:min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
                   title="고화질 PNG 파일 저장 (투명 배경 지원)"
                 >
                   <span>💾</span>
-                  <span>PNG 저장</span>
+                  <span>저장</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
                 {/* 출력 이미지 크기 (콤팩트) */}
                 <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-[11px]">
                   {(
@@ -1564,7 +1564,7 @@ export default function SojeonKeyboardClient() {
                       type="button"
                       title={opt.title}
                       onClick={() => setExportSize(opt.id)}
-                      className={`px-2.5 py-1 rounded-full font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-1 rounded-full font-bold transition-all cursor-pointer ${
                         exportSize === opt.id
                           ? "bg-foreground text-white shadow-xs"
                           : "text-foreground/60 hover:text-foreground"
@@ -1579,13 +1579,13 @@ export default function SojeonKeyboardClient() {
                 <button
                   type="button"
                   onClick={() => setTextCopyMenuOpen((v) => !v)}
-                  className={`px-3 min-h-[36px] rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  className={`px-2.5 min-h-[34px] rounded-full text-[11px] sm:text-xs font-bold border whitespace-nowrap transition-colors cursor-pointer ${
                     textCopyMenuOpen
                       ? "bg-primary text-white border-primary"
                       : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
                   }`}
                 >
-                  글자 복사 {textCopyMenuOpen ? "▲" : "▾"}
+                  글자 {textCopyMenuOpen ? "▲" : "▾"}
                 </button>
               </div>
             </div>
@@ -1618,18 +1618,20 @@ export default function SojeonKeyboardClient() {
             )}
           </div>
 
-          {/* 상태 표시줄 */}
-          <div className="mt-3 pt-2.5 border-t border-primary/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/55">
-            <span>
-              한자 <strong>{docStats.hanjaCount}</strong>자 → 소전{" "}
-              <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자
+          {/* 상태 표시줄 (모바일에서는 1줄 컴팩트) */}
+          <div className="mt-2 pt-2 border-t border-primary/10 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-foreground/55">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <span>
+                한자 <strong>{docStats.hanjaCount}</strong>자 → 소전{" "}
+                <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자
+              </span>
               {sealFontReady && (
-                <span className="ml-1.5 inline-block px-2 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700 font-bold text-[10px]">
-                  ✓ 유니코드 18 소전 글꼴 적용됨
+                <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700 font-bold text-[10px]">
+                  ✓ 유니코드 18 소전 글꼴
                 </span>
               )}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="hidden sm:flex items-center gap-1.5">
               {QUICK_SAMPLES.map((s) => (
                 <button
                   key={s.label}
@@ -1652,23 +1654,22 @@ export default function SojeonKeyboardClient() {
       {/* ================================================================= */}
       {/* 2. Sino Korean Keyboard 방식 하이브리드 입력 영역                      */}
       {/* ================================================================= */}
-      <section className="rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden">
+      <section className="rounded-[24px] sm:rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden">
         {/* (A) 해서체 한자 후보 선택 바 — 한자 키를 누르면 열림 */}
-        <div className="px-4 py-3 bg-[#faf6ee] border-b border-[#b83a2d]/15">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-black">
-                漢 해서체 후보
+        <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#faf6ee] border-b border-[#b83a2d]/15">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="inline-flex items-center justify-center shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-black">
+                漢 후보
               </span>
               {lookupResult.targetReading ? (
-                <span className="text-xs font-bold text-foreground/75">
-                  ‘<strong className="text-[#9c2f24]">{lookupResult.targetReading}</strong>’
-                  에 맞는 한자 {lookupResult.items.length}개
-                  {!shouldShowCandidateBar && " — 아래 「漢 한자」 키를 누르세요"}
+                <span className="text-xs font-bold text-foreground/75 truncate">
+                  ‘<strong className="text-[#9c2f24]">{lookupResult.targetReading}</strong>’{" "}
+                  {lookupResult.items.length}자
                 </span>
               ) : (
-                <span className="text-xs text-foreground/55">
-                  한글을 입력한 뒤 「漢 한자」 키(또는 F9)를 누르면 해서체 후보가 뜹니다
+                <span className="text-[11px] sm:text-xs text-foreground/55 truncate">
+                  한글 입력 후 「漢 한자」 키를 누르세요
                 </span>
               )}
             </div>
