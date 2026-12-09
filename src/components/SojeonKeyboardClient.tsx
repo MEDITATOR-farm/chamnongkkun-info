@@ -601,11 +601,14 @@ export default function SojeonKeyboardClient() {
   };
 
   // HTML5 Canvas로 PNG 생성 (카카오톡 공유 · 이미지 복사 · 다운로드 공통)
-  const renderDocumentToPngBlob = useCallback(async (): Promise<Blob | null> => {
-    if (!text.trim()) {
-      showToast("먼저 내용을 입력해 주세요.");
-      return null;
-    }
+  // opaqueFallback: true이면 '투명' 배경 선택 시에도 카톡/윈도우 클립보드 검은 바탕 깨짐을 막기 위해 흰 배경으로 자동 보정
+  const renderDocumentToPngBlob = useCallback(
+    async (options?: { opaqueFallback?: boolean }): Promise<Blob | null> => {
+      const opaqueFallback = options?.opaqueFallback ?? false;
+      if (!text.trim()) {
+        showToast("먼저 내용을 입력해 주세요.");
+        return null;
+      }
 
     // 카톡용(작게) / 문서용(보통) / 고화질(크게) 크기 계산
     const scale = exportSize === "large" ? 2 : 1;
@@ -724,6 +727,10 @@ export default function SojeonKeyboardClient() {
         logicalW - borderInset * 2,
         logicalH - borderInset * 2
       );
+    } else if (paperBg === "transparent" && opaqueFallback) {
+      // 윈도우/카카오톡 클립보드 붙여넣기 시 투명(alpha=0)이 검정(#000)으로 변하는 문제 방지
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, logicalW, logicalH);
     }
 
     // 색 입힌 소전 도장/글자 그리기 보조 캔버스 (iOS Safari 완벽 호환!)
@@ -841,7 +848,7 @@ export default function SojeonKeyboardClient() {
     }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const blob = await renderDocumentToPngBlob();
+      const blob = await renderDocumentToPngBlob({ opaqueFallback: true });
       if (!cancelled && blob) {
         const file = new File([blob], "sojeon-note.png", { type: "image/png" });
         preparedShareRef.current = { key: currentRenderKey, blob, file };
@@ -944,7 +951,7 @@ export default function SojeonKeyboardClient() {
     // (모달 안에서 노란 버튼을 누르면 0ms 즉시 새 클릭 권한으로 카톡 공유가 100% 작동!)
     setExporting(true);
     try {
-      const blob = await renderDocumentToPngBlob();
+      const blob = await renderDocumentToPngBlob({ opaqueFallback: true });
       if (!blob) {
         showToast("이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
         return;
@@ -1010,12 +1017,16 @@ export default function SojeonKeyboardClient() {
       const blob =
         prepared && prepared.key === currentRenderKey
           ? prepared.blob
-          : await renderDocumentToPngBlob();
+          : await renderDocumentToPngBlob({ opaqueFallback: true });
       if (!blob) return;
       if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
         try {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          showToast("이미지 복사 완료! 카톡·문서에 붙여넣기(Ctrl+V) 하세요.");
+          showToast(
+            paperBg === "transparent"
+              ? "카톡 검은 바탕 방지를 위해 흰 배경으로 복사됨! (진짜 투명 파일은 'PNG 저장' 이용)"
+              : "이미지 복사 완료! 카톡·문서에 붙여넣기(Ctrl+V) 하세요."
+          );
           return;
         } catch {
           /* 권한 미지원 시 다운로드로 전환 */
@@ -1028,14 +1039,18 @@ export default function SojeonKeyboardClient() {
     }
   };
 
-  // 3) PNG 바로 저장
+  // 3) PNG 바로 저장 (투명 배경 선택 시 진짜 투명 PNG 그대로 저장!)
   const handleDownloadImage = async () => {
     setExporting(true);
     try {
-      const blob = await renderDocumentToPngBlob();
+      const blob = await renderDocumentToPngBlob({ opaqueFallback: false });
       if (!blob) return;
       downloadBlob(blob);
-      showToast("고화질 PNG 이미지를 저장했습니다!");
+      showToast(
+        paperBg === "transparent"
+          ? "투명 배경 PNG 파일을 저장했습니다! (PPT·디자인 합성용)"
+          : "PNG 이미지를 저장했습니다!"
+      );
     } finally {
       setExporting(false);
     }
