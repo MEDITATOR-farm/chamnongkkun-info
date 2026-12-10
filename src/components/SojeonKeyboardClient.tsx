@@ -635,37 +635,12 @@ export default function SojeonKeyboardClient() {
     );
   };
 
-  const handleCopyKaishu = () => {
+  // 아래아한글(.hwp)·MS워드용 순수 글자 복사 (HTML 서식 오염·글자 크기 축소 방지!)
+  const handleCopyForHwp = () => {
     if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
-    copyTextHelper(text, "해서체 원문이 복사되었습니다!");
-  };
-
-  // 아래아한글(.hwp)·MS워드 전용 소전 서식 복사 (붙여넣기 즉시 '참농꾼 소전 바탕' 글꼴 자동 적용!)
-  const handleCopyForHwp = async () => {
-    if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
-    const escaped = text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\n/g, "<br>");
-    const html = `<html><body><!--StartFragment--><span style="font-family:'참농꾼 소전 바탕3','Chamnongkkun Sojeon Batang3','참농꾼 소전 바탕','Chamnongkkun Sojeon Batang',serif;font-size:16pt;">${escaped}</span><!--EndFragment--></body></html>`;
-    try {
-      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            "text/html": new Blob([html], { type: "text/html" }),
-            "text/plain": new Blob([text], { type: "text/plain" }),
-          }),
-        ]);
-        showToast("한글(HWP)·워드용 소전(바탕3) 복사 완료! 문서에서 Ctrl+V 하세요.");
-        return;
-      }
-    } catch {
-      /* fallback */
-    }
     copyTextHelper(
       text,
-      "해서체 복사 완료! 한글(HWP)에 붙여넣은 뒤 글꼴을 '참농꾼 소전 바탕3'으로 바꾸세요."
+      "한글·워드용 복사 완료! 문서에서 Ctrl+V 하면 현재 글자 크기 그대로 들어갑니다."
     );
   };
 
@@ -1625,9 +1600,9 @@ export default function SojeonKeyboardClient() {
                   type="button"
                   onClick={handleCopyForHwp}
                   className="px-3 py-1.5 rounded-full bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-800 text-xs font-bold cursor-pointer"
-                  title="아래아한글(.hwp)·MS워드에 Ctrl+V 하면 '참농꾼 소전 바탕' 글꼴로 바로 붙여넣기!"
+                  title="아래아한글(.hwp)·MS워드에 크기 변형 없이 순수 한자로 복사 (글꼴: 참농꾼 소전 바탕3)"
                 >
-                  📄 한글(HWP)·워드 복사
+                  📄 한글·워드 복사 (해서)
                 </button>
                 <button
                   type="button"
@@ -1636,13 +1611,6 @@ export default function SojeonKeyboardClient() {
                   title="유니코드 18.0 실제 소전 문자 복사"
                 >
                   篆 소전코드 복사
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyKaishu}
-                  className="px-3 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
-                >
-                  漢 해서 복사
                 </button>
                 <button
                   type="button"
