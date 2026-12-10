@@ -50,7 +50,7 @@ type ExportSize = "compact" | "medium" | "large";
 
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const SEAL_WEBFONT_NAME = "KaiyuanSmallSealWeb";
-const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2";
+const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210";
 const KAIYUAN_BASES = [
   "https://cdn.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
   "https://fastly.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
