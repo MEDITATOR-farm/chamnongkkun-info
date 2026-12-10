@@ -2,6 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  addStampToVault,
+  loadStampVault,
+  removeStampFromVault,
+  type SavedSealStamp,
+} from "@/lib/stampVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX 또는 null, 교육용1800 여부]
 type CharTuple = [string, [number, number] | null, string | null, number?, string?];
@@ -28,7 +34,6 @@ type TextureLevel = "clean" | "mild" | "classic";
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const SEAL_WEBFONT_NAME = "KaiyuanSmallSealStampWeb";
 const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210-b3";
-const MY_SEAL_STAMP_KEY = "chamnongkkun-my-seal-stamp-v1";
 
 const SHAPE_LIST: Array<{
   id: StampShape;
@@ -538,7 +543,7 @@ export default function SojeonStampClient() {
 
   const [toast, setToast] = useState("");
   const toastTimerRef = useRef<number | null>(null);
-  const [savedMyStampLabel, setSavedMyStampLabel] = useState("");
+  const [stampVault, setStampVault] = useState<SavedSealStamp[]>([]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -547,15 +552,7 @@ export default function SojeonStampClient() {
   }, []);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(MY_SEAL_STAMP_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.label) setSavedMyStampLabel(parsed.label);
-      }
-    } catch {
-      /* 무시 */
-    }
+    setStampVault(loadStampVault());
   }, []);
 
   useEffect(() => {
@@ -1121,26 +1118,24 @@ export default function SojeonStampClient() {
   const handleRegisterMyStamp = async () => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
     const stampCanvas = document.createElement("canvas");
-    await renderStampToCanvas(stampCanvas, { mirror: false, withGuide: false, pixelScale: 1.25 });
+    await renderStampToCanvas(stampCanvas, { mirror: false, withGuide: false, pixelScale: 1.0 });
     const dataUrl = stampCanvas.toDataURL("image/png");
     const spec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
     const label = stampChars.join("");
-    try {
-      localStorage.setItem(
-        MY_SEAL_STAMP_KEY,
-        JSON.stringify({
-          label,
-          shape,
-          aspect: spec.w / spec.h,
-          dataUrl,
-          savedAt: new Date().toISOString(),
-        })
-      );
-      setSavedMyStampLabel(label);
-      showToast(`「${label}」 내 직인으로 등록 완료! 소전자판 족자에 바로 찍힙니다.`);
-    } catch {
-      showToast("브라우저 저장 공간이 부족해 등록하지 못했습니다.");
-    }
+    const next = addStampToVault({
+      label,
+      shape,
+      aspect: spec.w / spec.h,
+      dataUrl,
+    });
+    setStampVault(next);
+    showToast(`「${label}」 내 직인함에 저장 완료! (총 ${next.length}개 · 소전자판 족자에서 여러 개 동시 날인 가능)`);
+  };
+
+  const handleDeleteVaultStamp = (id: string) => {
+    const next = removeStampFromVault(id);
+    setStampVault(next);
+    showToast("직인함에서 도장을 삭제했습니다.");
   };
 
   const handleCopyImage = async (mirror: boolean) => {
@@ -1208,7 +1203,7 @@ export default function SojeonStampClient() {
               onClick={handleRegisterMyStamp}
               className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors"
             >
-              🏮 내 직인 등록{savedMyStampLabel ? ` (${savedMyStampLabel})` : ""}
+              🏮 내 직인함에 추가 ({stampVault.length}/8)
             </button>
             <button
               type="button"
@@ -1697,6 +1692,52 @@ export default function SojeonStampClient() {
           </div>
         </div>
       </section>
+
+      {/* 내 직인함 (저장된 도장 모음 — 최대 8개, 소전자판 족자에서 쌍인·두인으로 동시 사용!) */}
+      {stampVault.length > 0 && (
+        <section className="rounded-2xl bg-white/95 border border-amber-600/20 p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+              <span>🏮 내 직인함 ({stampVault.length}개 저장됨)</span>
+              <span className="text-[11px] font-normal text-foreground/60">
+                — 소전자판 족자에서 주 직인 · 쌍인(2개) · 두인(머리 직인)으로 동시에 찍을 수 있어요!
+              </span>
+            </div>
+            <Link
+              href="/sojeon-keyboard"
+              className="text-xs font-bold text-[#9c2f24] hover:underline"
+            >
+              족자에 찍으러 가기 →
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {stampVault.map((st, idx) => (
+              <div
+                key={st.id}
+                className="relative group flex flex-col items-center gap-1 p-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/15 min-w-[72px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleDeleteVaultStamp(st.id)}
+                  title="직인함에서 삭제"
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground/80 text-white text-[10px] font-bold flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer"
+                >
+                  ✕
+                </button>
+                <img
+                  src={st.dataUrl}
+                  alt={st.label}
+                  className="h-12 w-auto max-w-[60px] object-contain"
+                />
+                <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[64px]">
+                  {idx === 0 ? "★ " : ""}
+                  {st.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 하단 안내 & 소전자판 족자 연동 링크 */}
       <div className="rounded-2xl bg-primary/[0.04] border border-primary/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground/70">

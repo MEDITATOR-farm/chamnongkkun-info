@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { loadStampVault, type SavedSealStamp } from "@/lib/stampVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX(예:"3D003") 또는 null, 교육용1800 여부(1), 이체자/본자 메모]
 type CharTuple = [string, [number, number] | null, string | null, number?, string?];
@@ -44,6 +45,9 @@ interface SavedNote {
 
 type ViewMode = "seal" | "both" | "kaishu";
 type PaperBg = "hanji" | "white" | "transparent";
+type ScrollFrameStyle = "scroll" | "plaque" | "plain";
+type StampPosition = "auto" | "br" | "bl" | "tr" | "below";
+type StampSizeOpt = "sm" | "md" | "lg";
 type InkTone = "ink" | "seal-red";
 type WritingDir = "horizontal" | "vertical";
 type ExportSize = "compact" | "medium" | "large";
@@ -51,13 +55,58 @@ type ExportSize = "compact" | "medium" | "large";
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const SEAL_WEBFONT_NAME = "KaiyuanSmallSealWeb";
 const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210-b3";
-const MY_SEAL_STAMP_KEY = "chamnongkkun-my-seal-stamp-v1";
 
-interface SavedMyStamp {
-  label: string;
-  shape: string;
-  aspect: number;
-  dataUrl: string;
+// 한지(화선지) 섬유 질감용 시드 난수 생성기
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 캔버스 위에 은은한 전통 닥나무 한지 섬유 결 그리기
+function drawHanjiPaperTexture(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = "#f8f3e6";
+  ctx.fillRect(0, 0, w, h);
+
+  const rand = mulberry32(202607);
+  const area = w * h;
+  const fiberCount = Math.min(420, Math.max(90, Math.round(area / 1800)));
+
+  ctx.save();
+  for (let i = 0; i < fiberCount; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const len = 8 + rand() * 24;
+    const ang = rand() * Math.PI * 2;
+    const alpha = 0.04 + rand() * 0.07;
+    ctx.strokeStyle = rand() > 0.5 ? `rgba(170, 142, 102, ${alpha.toFixed(3)})` : `rgba(255, 252, 244, ${(alpha * 1.6).toFixed(3)})`;
+    ctx.lineWidth = 0.6 + rand() * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.cos(ang + 0.35) * len * 0.5,
+      y + Math.sin(ang + 0.35) * len * 0.5,
+      x + Math.cos(ang) * len,
+      y + Math.sin(ang) * len
+    );
+    ctx.stroke();
+  }
+  const fleckCount = Math.min(240, Math.max(40, Math.round(area / 3200)));
+  for (let i = 0; i < fleckCount; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = 0.5 + rand() * 1.4;
+    ctx.fillStyle = `rgba(148, 118, 78, ${(0.04 + rand() * 0.06).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 const KAIYUAN_BASES = [
   "https://cdn.jsdelivr.net/gh/UltraBriefnessCinema/kaiyuan-small-seal-font@add_THX_png/glyphs/THX/",
@@ -283,15 +332,23 @@ export default function SojeonKeyboardClient() {
   const [showAllCandidates, setShowAllCandidates] = useState(false);
   const [recentChars, setRecentChars] = useState<string[]>(["天", "地", "日", "月", "人", "木", "心", "道"]);
 
-  // 문서 보기 & 스타일 옵션
+  // 문서 보기 & 족자·낙관·다중 직인 옵션
   const [viewMode, setViewMode] = useState<ViewMode>("seal");
   const [writingDir, setWritingDir] = useState<WritingDir>("horizontal");
   const [paperBg, setPaperBg] = useState<PaperBg>("hanji");
+  const [frameStyle, setFrameStyle] = useState<ScrollFrameStyle>("scroll");
   const [inkTone, setInkTone] = useState<InkTone>("ink");
   const [glyphSize, setGlyphSize] = useState<number>(52);
-  const [exportSize, setExportSize] = useState<ExportSize>("compact"); // 기본: 카톡에 딱 알맞은 아담한 크기
-  const [stampEnabled, setStampEnabled] = useState<boolean>(true); // 족자 낙관 직인 찍기 ON/OFF
-  const [myStamp, setMyStamp] = useState<SavedMyStamp | null>(null);
+  const [exportSize, setExportSize] = useState<ExportSize>("compact");
+  const [stampEnabled, setStampEnabled] = useState<boolean>(true);
+  const [stampPanelOpen, setStampPanelOpen] = useState<boolean>(false);
+  const [stampVault, setStampVault] = useState<SavedSealStamp[]>([]);
+  const [primaryStampId, setPrimaryStampId] = useState<string>("");
+  const [secondaryStampId, setSecondaryStampId] = useState<string>(""); // 쌍인 (2번째 직인)
+  const [headStampId, setHeadStampId] = useState<string>("");           // 두인 (引首印 · 첫 글자 위)
+  const [stampPosition, setStampPosition] = useState<StampPosition>("auto");
+  const [stampSize, setStampSize] = useState<StampSizeOpt>("md");
+  const [colophonText, setColophonText] = useState<string>("");         // 낙관 서명 (예: 丙午年 冥想農夫)
 
   // 선택한 글자 공부 팝업
   const [inspectedChar, setInspectedChar] = useState<string | null>(null);
@@ -392,28 +449,35 @@ export default function SojeonKeyboardClient() {
         const parsed = JSON.parse(rawRecent);
         if (Array.isArray(parsed) && parsed.length > 0) setRecentChars(parsed);
       }
-      const rawStamp = localStorage.getItem(MY_SEAL_STAMP_KEY);
-      if (rawStamp) {
-        const parsed = JSON.parse(rawStamp);
-        if (parsed?.dataUrl) setMyStamp(parsed);
-      }
+      const vault = loadStampVault();
+      setStampVault(vault);
+      if (vault[0]) setPrimaryStampId(vault[0].id);
     } catch {
-      /* 브라우저 저장소 접근 불가 환경 무시 */
+      /* 브라우저 저장소 접근 불가 무시 */
     }
-    const reloadStamp = () => {
-      try {
-        const rawStamp = localStorage.getItem(MY_SEAL_STAMP_KEY);
-        if (rawStamp) {
-          const parsed = JSON.parse(rawStamp);
-          if (parsed?.dataUrl) setMyStamp(parsed);
-        }
-      } catch {
-        /* 무시 */
-      }
+    const reloadVault = () => {
+      const vault = loadStampVault();
+      setStampVault(vault);
+      setPrimaryStampId((prev) =>
+        vault.some((v) => v.id === prev) ? prev : vault[0]?.id || ""
+      );
     };
-    window.addEventListener("focus", reloadStamp);
-    return () => window.removeEventListener("focus", reloadStamp);
+    window.addEventListener("focus", reloadVault);
+    return () => window.removeEventListener("focus", reloadVault);
   }, []);
+
+  const primaryStamp = useMemo(
+    () => stampVault.find((s) => s.id === primaryStampId) || stampVault[0] || null,
+    [stampVault, primaryStampId]
+  );
+  const secondaryStamp = useMemo(
+    () => (secondaryStampId ? stampVault.find((s) => s.id === secondaryStampId) || null : null),
+    [stampVault, secondaryStampId]
+  );
+  const headStamp = useMemo(
+    () => (headStampId ? stampVault.find((s) => s.id === headStampId) || null : null),
+    [stampVault, headStampId]
+  );
 
   // 작성 중인 글 자동 저장
   useEffect(() => {
@@ -749,22 +813,21 @@ export default function SojeonKeyboardClient() {
 
       // 1자 / 2자 / 3자 / 4자 / 다글자 족자별 황금비율(0.80:1) 셀 크기 & 족자 여백 자동 계산
       let cellH = 128;
-      let padX = 40;
-      let padY = 44;
+      let padX = 56;
+      let padY = 50;
 
       if (lineCount === 1 && maxCharsInLine === 1) {
-        cellH = 200; padX = 68; padY = 64;
+        cellH = 200; padX = 84; padY = 74;
       } else if (lineCount === 1 && maxCharsInLine === 2) {
-        cellH = 176; padX = 56; padY = 54;
+        cellH = 176; padX = 72; padY = 62;
       } else if (lineCount === 1 && maxCharsInLine === 3) {
-        cellH = 154; padX = 48; padY = 48;
+        cellH = 154; padX = 64; padY = 56;
       } else if (lineCount === 1 && maxCharsInLine === 4) {
-        cellH = 140; padX = 44; padY = 46;
+        cellH = 140; padX = 58; padY = 52;
       } else if (maxCharsInLine <= 6) {
-        cellH = 126; padX = 40; padY = 42;
+        cellH = 126; padX = 54; padY = 48;
       }
 
-      // 0.80:1 황금비율 글자 칸 (정사각형 헛여백 제거!)
       const cellW = Math.round(cellH * 0.8);
       const charGap = Math.round(cellW * 0.14);
       const spaceAdvance = Math.round(cellW * 0.55);
@@ -774,16 +837,20 @@ export default function SojeonKeyboardClient() {
       const lineGap = Math.round(cellH * 0.24);
       const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
 
-      // 직인(낙관 도장) 크기 & 여백 예약
+      // 직인 크기(소/중/대) — 가는 세주문 직인도 또렷하게 보이도록 기본 중=0.60x!
+      const stampMult = stampSize === "lg" ? 0.76 : stampSize === "sm" ? 0.46 : 0.6;
       const stampBaseSize = stampEnabled
-        ? Math.max(46, Math.min(82, Math.round(cellH * 0.44)))
+        ? Math.max(54, Math.min(116, Math.round(cellH * stampMult)))
         : 0;
-      const stampExtraRight =
-        stampEnabled && writingDir === "horizontal" ? Math.round(stampBaseSize * 0.85) : 0;
-      const stampExtraBottom =
-        stampEnabled && writingDir === "vertical" ? Math.round(stampBaseSize * 0.95) : 0;
+      const effectivePos: Exclude<StampPosition, "auto"> =
+        stampPosition === "auto"
+          ? writingDir === "horizontal"
+            ? "br"
+            : "bl"
+          : stampPosition;
+      const trimmedColophon = colophonText.trim();
+      const hasColophonOrStamp = stampEnabled || trimmedColophon.length > 0;
 
-      // 각 줄의 실제 길이 계산 (띄어쓰기는 좁게, 글자는 0.80:1)
       const measureHorizontalLineW = (line: string[]) => {
         if (line.length === 0) return 0;
         let total = 0;
@@ -803,33 +870,62 @@ export default function SojeonKeyboardClient() {
         return total;
       };
 
+      const isHanji = paperBg === "hanji";
+      const scrollBarH =
+        isHanji && frameStyle === "scroll"
+          ? writingDir === "vertical"
+            ? 30
+            : 20
+          : isHanji && frameStyle === "plaque"
+            ? 18
+            : 0;
+      const frameSide = isHanji && frameStyle === "plaque" ? 18 : 0;
+
       let logicalW = 0;
       let logicalH = 0;
       let contentW = 0;
       let contentH = 0;
-      const scrollBarH = paperBg === "hanji" ? 16 : 0;
+
+      // 본문 글자가 항상 정중앙에 오도록 대칭 여백 계산! (좌우 치우침 완전 해결!)
+      const extraSideForStamp =
+        hasColophonOrStamp && effectivePos !== "below"
+          ? Math.round(Math.max(stampBaseSize * 0.72, trimmedColophon ? 44 : 0))
+          : 0;
+      const extraBottomForBelow =
+        hasColophonOrStamp && effectivePos === "below"
+          ? Math.round(Math.max(stampBaseSize, 46) + 28)
+          : hasColophonOrStamp && (effectivePos === "br" || effectivePos === "bl")
+            ? Math.round(stampBaseSize * 0.45)
+            : 0;
 
       if (writingDir === "horizontal") {
         contentW = Math.max(cellW, ...lines.map(measureHorizontalLineW));
         contentH = lineCount * (cellH + captionH) + Math.max(0, lineCount - 1) * lineGap;
-        logicalW = padX * 2 + contentW + stampExtraRight;
-        const rawH = scrollBarH * 2 + padY * 2 + contentH;
-        // 카톡 대화창 양옆 잘림 방지 (가로:세로 최대 1.72:1 유지)
+        // 양쪽 대칭 패딩으로 본문이 종이 정중앙에!
+        const symPadX = Math.max(padX, padX * 0.7 + extraSideForStamp);
+        logicalW = frameSide * 2 + symPadX * 2 + contentW;
+        const rawH = scrollBarH * 2 + padY * 2 + contentH + extraBottomForBelow;
         const minHForKakao = Math.round(logicalW / 1.72);
         logicalH = Math.max(rawH, minHForKakao);
       } else {
+        // 전통 세로 족자: 위아래 시원한 족자 비율 + 양쪽 대칭 여백
         const colW = cellW + (viewMode === "both" ? Math.round(cellW * 0.34) : 0);
         contentW = lineCount * colW + Math.max(0, lineCount - 1) * lineGap;
         contentH = Math.max(cellH, ...lines.map(measureVerticalLineH));
-        // 세로 족자: 1줄일 때도 우아한 족자 폭 확보
-        logicalW = Math.max(Math.round(cellW * 2.05), padX * 2 + contentW);
-        logicalH = scrollBarH * 2 + padY * 2 + contentH + stampExtraBottom;
+        const symPadX = Math.max(padX + 18, padX * 0.8 + extraSideForStamp);
+        logicalW = Math.max(Math.round(cellW * 2.5), frameSide * 2 + symPadX * 2 + contentW);
+        const vertPadY = Math.max(padY + 14, 64);
+        const minScrollH = Math.round(logicalW * 1.25); // 세로 족자다운 세로 비율 보장
+        logicalH = Math.max(
+          minScrollH,
+          scrollBarH * 2 + vertPadY * 2 + contentH + extraBottomForBelow
+        );
       }
 
       const startY =
         writingDir === "horizontal"
-          ? Math.round((logicalH - contentH) / 2)
-          : scrollBarH + padY;
+          ? Math.round((logicalH - extraBottomForBelow * 0.55 - contentH) / 2)
+          : Math.round((logicalH - extraBottomForBelow * 0.45 - contentH) / 2);
 
       // 벡터 웹폰트로 못 그리는 글자만 說文 스프라이트 / SVG 추가 로드
       const neededSprites = new Set<number>();
@@ -865,16 +961,23 @@ export default function SojeonKeyboardClient() {
         })
       );
 
-      // 사용자 등록 직인 이미지 로드 (dataURL)
-      let myStampImg: HTMLImageElement | null = null;
-      if (stampEnabled && myStamp?.dataUrl) {
-        myStampImg = await new Promise<HTMLImageElement | null>((resolve) => {
-          const el = new Image();
-          el.onload = () => resolve(el);
-          el.onerror = () => resolve(null);
-          el.src = myStamp.dataUrl;
-        });
-      }
+      const loadDataUrlImg = (url?: string | null) =>
+        url
+          ? new Promise<HTMLImageElement | null>((resolve) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = () => resolve(null);
+              el.src = url;
+            })
+          : Promise.resolve(null);
+
+      const [primaryImg, secondaryImg, headImg] = stampEnabled
+        ? await Promise.all([
+            loadDataUrlImg(primaryStamp?.dataUrl),
+            loadDataUrlImg(secondaryStamp?.dataUrl),
+            loadDataUrlImg(headStamp?.dataUrl),
+          ])
+        : [null, null, null];
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(logicalW * scale);
@@ -883,38 +986,74 @@ export default function SojeonKeyboardClient() {
       if (!ctx) return null;
       ctx.scale(scale, scale);
 
-      // 1) 족자 종이 & 표구 테두리 그리기
-      if (paperBg === "hanji") {
-        // 따뜻한 전통 화선지
-        ctx.fillStyle = "#faf6ee";
-        ctx.fillRect(0, 0, logicalW, logicalH);
+      // 1) 한지 질감 + 표구 프레임(전통 족자 / 현판 액자 / 화선지)
+      if (isHanji) {
+        drawHanjiPaperTexture(ctx, logicalW, logicalH);
 
-        // 상·하단 족자 표구 배접 띠 (세로·가로 족자 품격!)
-        ctx.fillStyle = "#e8dec9";
-        ctx.fillRect(0, 0, logicalW, scrollBarH);
-        ctx.fillRect(0, logicalH - scrollBarH, logicalW, scrollBarH);
-        ctx.fillStyle = "#6b4f3a";
-        ctx.fillRect(0, 0, logicalW, 4);
-        ctx.fillRect(0, logicalH - 4, logicalW, 4);
+        if (frameStyle === "scroll") {
+          // 비단 배접 띠 (위·아래)
+          ctx.fillStyle = "#e3d6be";
+          ctx.fillRect(0, 0, logicalW, scrollBarH);
+          ctx.fillRect(0, logicalH - scrollBarH, logicalW, scrollBarH);
 
-        // 안쪽 이중 홍선/먹선 표구 테두리
-        const inset = 12;
-        ctx.strokeStyle = "rgba(184, 58, 45, 0.26)";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(
-          inset,
-          scrollBarH + inset * 0.6,
-          logicalW - inset * 2,
-          logicalH - scrollBarH * 2 - inset * 1.2
-        );
-        ctx.strokeStyle = "rgba(184, 58, 45, 0.12)";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(
-          inset + 4,
-          scrollBarH + inset * 0.6 + 4,
-          logicalW - (inset + 4) * 2,
-          logicalH - scrollBarH * 2 - (inset * 0.6 + 4) * 2
-        );
+          // 원목 족자 축봉 (입체감 그라데이션 + 양끝 금장 캡)
+          const rodH = writingDir === "vertical" ? 8 : 6;
+          const topGrad = ctx.createLinearGradient(0, 0, 0, rodH);
+          topGrad.addColorStop(0, "#4a3222");
+          topGrad.addColorStop(0.5, "#74523b");
+          topGrad.addColorStop(1, "#3d281a");
+          ctx.fillStyle = topGrad;
+          ctx.fillRect(0, 0, logicalW, rodH);
+
+          const botGrad = ctx.createLinearGradient(0, logicalH - rodH, 0, logicalH);
+          botGrad.addColorStop(0, "#4a3222");
+          botGrad.addColorStop(0.5, "#74523b");
+          botGrad.addColorStop(1, "#3d281a");
+          ctx.fillStyle = botGrad;
+          ctx.fillRect(0, logicalH - rodH, logicalW, rodH);
+
+          // 축봉 양끝 금장 장식
+          ctx.fillStyle = "#c9a86a";
+          ctx.fillRect(0, 0, 14, rodH);
+          ctx.fillRect(logicalW - 14, 0, 14, rodH);
+          ctx.fillRect(0, logicalH - rodH, 14, rodH);
+          ctx.fillRect(logicalW - 14, logicalH - rodH, 14, rodH);
+
+          // 안쪽 이중 홍선 표구 테두리
+          const inset = 14;
+          ctx.strokeStyle = "rgba(184, 58, 45, 0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(
+            inset,
+            scrollBarH + 10,
+            logicalW - inset * 2,
+            logicalH - scrollBarH * 2 - 20
+          );
+          ctx.strokeStyle = "rgba(184, 58, 45, 0.12)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(
+            inset + 4,
+            scrollBarH + 14,
+            logicalW - (inset + 4) * 2,
+            logicalH - scrollBarH * 2 - 28
+          );
+        } else if (frameStyle === "plaque") {
+          // 전통 나무 현판 액자
+          ctx.strokeStyle = "#4a3322";
+          ctx.lineWidth = 14;
+          ctx.strokeRect(7, 7, logicalW - 14, logicalH - 14);
+          ctx.strokeStyle = "#c5a673";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(16, 16, logicalW - 32, logicalH - 32);
+          ctx.strokeStyle = "rgba(74, 51, 34, 0.25)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(21, 21, logicalW - 42, logicalH - 42);
+        } else {
+          // 순수 화선지
+          ctx.strokeStyle = "rgba(160, 134, 98, 0.25)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(10, 10, logicalW - 20, logicalH - 20);
+        }
       } else if (paperBg === "white") {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, logicalW, logicalH);
@@ -953,13 +1092,12 @@ export default function SojeonKeyboardClient() {
       const serifFont = '"Nanum Myeongjo", "Chamnong Serif", "Batang", serif';
       const colW = cellW + (viewMode === "both" ? Math.round(cellW * 0.34) : 0);
 
-      // 2) 소전체 글자 그리기 (각 줄 정중앙 정렬 + 0.80:1 꽉 찬 비율!)
+      // 2) 소전체 글자 그리기 (전체 종이 기준 완벽 정중앙 배치!)
+      let firstGlyphPos = { x: logicalW / 2, y: startY };
       lines.forEach((line, li) => {
         const thisLineW = measureHorizontalLineW(line);
         const horizStartX =
-          writingDir === "horizontal"
-            ? Math.round((logicalW - stampExtraRight - thisLineW) / 2)
-            : 0;
+          writingDir === "horizontal" ? Math.round((logicalW - thisLineW) / 2) : 0;
         let curX = horizStartX;
         let curY = startY;
 
@@ -968,7 +1106,7 @@ export default function SojeonKeyboardClient() {
             ? Math.round((logicalW + contentW) / 2) - (li + 1) * colW - li * lineGap
             : 0;
 
-        line.forEach((ch) => {
+        line.forEach((ch, ci) => {
           if (ch === " ") {
             if (writingDir === "horizontal") curX += spaceAdvance + charGap;
             else curY += Math.round(cellH * 0.48) + Math.round(cellH * 0.12);
@@ -980,6 +1118,7 @@ export default function SojeonKeyboardClient() {
             writingDir === "horizontal"
               ? startY + li * (cellH + captionH + lineGap)
               : curY;
+          if (li === 0 && ci === 0) firstGlyphPos = { x, y };
 
           const info = dict?.c[ch];
           const sw = info ? info[1] : null;
@@ -987,7 +1126,6 @@ export default function SojeonKeyboardClient() {
           const shouldDrawSeal = viewMode !== "kaishu" && isHanjaChar(ch) && !!(sw || code);
 
           let drawn = false;
-          // 1순위: 바탕3 0.80:1 황금비율 개원소전 벡터 웹폰트
           if (shouldDrawSeal && sealFontReady && code) {
             const sealStr = hexToSealUnicode(code);
             if (sealStr) {
@@ -999,7 +1137,6 @@ export default function SojeonKeyboardClient() {
               drawn = true;
             }
           }
-          // 2순위: 說文 원본 스프라이트
           if (!drawn && shouldDrawSeal && sw) {
             const img = spriteMap.get(sw[0]);
             if (img && img.naturalWidth > 0) {
@@ -1012,7 +1149,6 @@ export default function SojeonKeyboardClient() {
               drawn = true;
             }
           }
-          // 3순위: 開元小篆 SVG
           if (!drawn && shouldDrawSeal && code) {
             const img = svgMap.get(code);
             if (img && img.naturalWidth > 0) {
@@ -1031,7 +1167,6 @@ export default function SojeonKeyboardClient() {
             ctx.fillText(ch, x + cellW / 2, y + cellH / 2 + 2);
           }
 
-          // 병기 모드: 한자 아래/옆에 해서체 표시
           if (viewMode === "both" && isHanjaChar(ch)) {
             ctx.fillStyle = "rgba(28, 25, 23, 0.62)";
             ctx.font = `600 ${Math.max(14, Math.round(cellH * 0.21))}px ${serifFont}`;
@@ -1049,48 +1184,159 @@ export default function SojeonKeyboardClient() {
         });
       });
 
-      // 3) 낙관 직인 도장 꽝!! (가로 족자: 우측 하단 / 세로 족자: 좌측 하단 전통 낙관 위치)
-      if (stampEnabled && stampBaseSize > 0) {
-        const marginCorner = paperBg === "hanji" ? 24 : 16;
-        let stW = stampBaseSize;
-        let stH = stampBaseSize;
-        if (myStampImg && myStampImg.naturalWidth > 0 && myStampImg.naturalHeight > 0) {
-          const asp = myStampImg.naturalWidth / myStampImg.naturalHeight;
-          if (asp >= 1) {
-            stW = Math.round(stampBaseSize * Math.min(1.5, asp));
-            stH = Math.round(stW / asp);
-          } else {
-            stH = Math.round(stampBaseSize * Math.min(1.45, 1 / asp));
-            stW = Math.round(stH * asp);
-          }
+      // 직인 1개 그리기 헬퍼
+      const fitStampDims = (img: HTMLImageElement | null, base: number) => {
+        if (!img || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+          return { w: base, h: base };
         }
-        const stX =
-          writingDir === "horizontal"
-            ? logicalW - marginCorner - stW
-            : marginCorner + 4;
-        const stY = logicalH - scrollBarH - marginCorner - stH;
+        const asp = img.naturalWidth / img.naturalHeight;
+        if (asp >= 1) {
+          const w = Math.round(base * Math.min(1.45, asp));
+          return { w, h: Math.round(w / asp) };
+        }
+        const h = Math.round(base * Math.min(1.42, 1 / asp));
+        return { w: Math.round(h * asp), h };
+      };
 
+      const drawOneStamp = (
+        img: HTMLImageElement | null,
+        x: number,
+        y: number,
+        w: number,
+        h: number
+      ) => {
         ctx.save();
-        ctx.globalAlpha = 0.92;
-        if (myStampImg) {
-          ctx.drawImage(myStampImg, stX, stY, stW, stH);
+        ctx.globalAlpha = 0.93;
+        if (img) {
+          ctx.drawImage(img, x, y, w, h);
         } else {
-          // 기본 직인 (아직 내 도장을 등록하지 않았을 때): 전통 주홍 음각 「參農印」 낙관
-          const r = Math.round(stW * 0.1);
+          // 기본 내장 소전 직인 「參農之印」
+          const r = Math.round(w * 0.1);
           ctx.fillStyle = "#B8291E";
           ctx.beginPath();
-          ctx.roundRect(stX, stY, stW, stH, r);
+          ctx.roundRect(x, y, w, h, r);
           ctx.fill();
-          ctx.fillStyle = paperBg === "hanji" ? "#faf6ee" : "#ffffff";
-          ctx.font = `700 ${Math.round(stW * 0.42)}px ${serifFont}`;
+          ctx.fillStyle = isHanji ? "#f8f3e6" : "#ffffff";
+          const sealDefaultChars = [
+            { ch: "參", code: dict?.c["參"]?.[2], gx: 0.72, gy: 0.3 },
+            { ch: "農", code: dict?.c["農"]?.[2], gx: 0.72, gy: 0.73 },
+            { ch: "之", code: dict?.c["之"]?.[2], gx: 0.28, gy: 0.3 },
+            { ch: "印", code: dict?.c["印"]?.[2], gx: 0.28, gy: 0.73 },
+          ];
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("參", stX + stW * 0.72, stY + stH * 0.3);
-          ctx.fillText("農", stX + stW * 0.72, stY + stH * 0.73);
-          ctx.fillText("之", stX + stW * 0.28, stY + stH * 0.3);
-          ctx.fillText("印", stX + stW * 0.28, stY + stH * 0.73);
+          for (const item of sealDefaultChars) {
+            if (sealFontReady && item.code) {
+              ctx.font = `400 ${Math.round(w * 0.44)}px "${SEAL_WEBFONT_NAME}"`;
+              ctx.fillText(hexToSealUnicode(item.code), x + w * item.gx, y + h * item.gy);
+            } else {
+              ctx.font = `700 ${Math.round(w * 0.4)}px ${serifFont}`;
+              ctx.fillText(item.ch, x + w * item.gx, y + h * item.gy);
+            }
+          }
         }
         ctx.restore();
+      };
+
+      // 3) 낙관 서명 줄 + 다중 직인 (주 직인 + 쌍인 + 두인) 날인!!
+      const safeX = frameSide + (isHanji ? 26 : 16);
+      const safeYTop = scrollBarH + (isHanji ? 24 : 16);
+      const safeYBot = scrollBarH + (isHanji ? 24 : 16);
+
+      if (hasColophonOrStamp) {
+        const d1 = stampEnabled ? fitStampDims(primaryImg, stampBaseSize) : { w: 0, h: 0 };
+        const d2 =
+          stampEnabled && secondaryImg
+            ? fitStampDims(secondaryImg, Math.round(stampBaseSize * 0.96))
+            : { w: 0, h: 0 };
+        const stampGap = 8;
+        const colFontSize = Math.max(15, Math.min(24, Math.round(cellH * 0.17)));
+
+        if (effectivePos === "below") {
+          // 글자 아래 중앙 낙관 줄 (서명 + 주 직인 + 쌍인 나란히)
+          const centerY = logicalH - safeYBot - Math.max(d1.h, d2.h, colFontSize) / 2;
+          ctx.font = `600 ${colFontSize}px ${serifFont}`;
+          const textW = trimmedColophon ? ctx.measureText(trimmedColophon).width + 14 : 0;
+          const totalW =
+            textW + (stampEnabled ? d1.w : 0) + (d2.w > 0 ? stampGap + d2.w : 0);
+          let curColX = Math.round((logicalW - totalW) / 2);
+
+          if (trimmedColophon) {
+            ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(trimmedColophon, curColX, centerY);
+            curColX += textW;
+          }
+          if (stampEnabled) {
+            drawOneStamp(primaryImg, curColX, centerY - d1.h / 2, d1.w, d1.h);
+            curColX += d1.w + stampGap;
+            if (secondaryImg && d2.w > 0) {
+              drawOneStamp(secondaryImg, curColX, centerY - d2.h / 2, d2.w, d2.h);
+            }
+          }
+        } else {
+          // 모서리 낙관 (우측하단 br / 좌측하단 bl / 우측상단 tr)
+          const maxStampW = Math.max(d1.w, d2.w, colFontSize + 6);
+          const colCenterX =
+            effectivePos === "bl"
+              ? safeX + maxStampW / 2
+              : logicalW - safeX - maxStampW / 2;
+
+          const totalStampsH =
+            (stampEnabled ? d1.h : 0) + (d2.h > 0 ? stampGap + d2.h : 0);
+          let stampTopY =
+            effectivePos === "tr"
+              ? safeYTop
+              : logicalH - safeYBot - totalStampsH;
+
+          // 낙관 서명 (세로 쓰기로 주 직인 바로 위쪽에 품격 있게 배치!)
+          if (trimmedColophon) {
+            const cChars = Array.from(trimmedColophon);
+            const cStep = Math.round(colFontSize * 1.15);
+            const cTotalH = cChars.length * cStep;
+            const cStartY =
+              effectivePos === "tr"
+                ? safeYTop
+                : Math.max(safeYTop + 6, stampTopY - cTotalH - 10);
+            if (effectivePos === "tr") {
+              stampTopY = cStartY + cTotalH + 10;
+            }
+            ctx.save();
+            ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
+            ctx.font = `600 ${colFontSize}px ${serifFont}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            cChars.forEach((cCh, idx) => {
+              ctx.fillText(cCh, colCenterX, cStartY + idx * cStep + cStep / 2);
+            });
+            ctx.restore();
+          }
+
+          if (stampEnabled) {
+            drawOneStamp(primaryImg, Math.round(colCenterX - d1.w / 2), Math.round(stampTopY), d1.w, d1.h);
+            if (secondaryImg && d2.w > 0) {
+              drawOneStamp(
+                secondaryImg,
+                Math.round(colCenterX - d2.w / 2),
+                Math.round(stampTopY + d1.h + stampGap),
+                d2.w,
+                d2.h
+              );
+            }
+          }
+        }
+
+        // 두인 (引首印 · 시작 머리 직인): 세로 족자 우측 상단 / 가로 족자 좌측 상단
+        if (stampEnabled && headImg) {
+          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.82));
+          const hx =
+            writingDir === "vertical"
+              ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
+              : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
+          const hy = Math.max(safeYTop, firstGlyphPos.y + 4);
+          drawOneStamp(headImg, Math.round(hx), Math.round(hy), dh.w, dh.h);
+        }
       }
 
       try {
@@ -1105,10 +1351,29 @@ export default function SojeonKeyboardClient() {
         return null;
       }
     },
-    [text, glyphSize, exportSize, viewMode, inkTone, writingDir, paperBg, dict, sealFontReady, stampEnabled, myStamp, showToast]
+    [
+      text,
+      glyphSize,
+      exportSize,
+      viewMode,
+      inkTone,
+      writingDir,
+      paperBg,
+      frameStyle,
+      dict,
+      sealFontReady,
+      stampEnabled,
+      primaryStamp,
+      secondaryStamp,
+      headStamp,
+      stampPosition,
+      stampSize,
+      colophonText,
+      showToast,
+    ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${sealFontReady}|${stampEnabled}|${myStamp?.label || ""}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${primaryStamp?.id || ""}|${secondaryStamp?.id || ""}|${headStamp?.id || ""}|${stampPosition}|${stampSize}|${colophonText}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -1483,18 +1748,18 @@ export default function SojeonKeyboardClient() {
               </button>
             ))}
 
-            {/* 직인(낙관 도장) 찍기 ON/OFF */}
+            {/* 낙관·직인 꾸미기 패널 열기 */}
             <button
               type="button"
-              onClick={() => setStampEnabled((v) => !v)}
+              onClick={() => setStampPanelOpen((v) => !v)}
               className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer border ${
-                stampEnabled
+                stampPanelOpen || stampEnabled
                   ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                   : "bg-white text-foreground/60 border-foreground/15"
               }`}
-              title="족자 구석에 내 도장 직인 찍기 켜기/끄기"
+              title="족자 표구 · 낙관 서명 · 여러 개 직인(쌍인·두인) · 위치/크기 설정"
             >
-              🏮 직인 {stampEnabled ? "ON" : "OFF"}
+              🏮 족자·직인 {stampPanelOpen ? "▲" : "▾"}
             </button>
 
             {/* 먹색 / 인주빛 */}
@@ -1532,169 +1797,442 @@ export default function SojeonKeyboardClient() {
 
         {/* 실제 소전체 출력 족자 캔버스 */}
         <div className="p-2.5 sm:p-5">
-          <div
-            className={`relative min-h-[110px] sm:min-h-[164px] rounded-2xl border overflow-hidden transition-colors ${paperClass}`}
-          >
-            {/* 한지 모드일 때 족자 상·하단 표구 띠 */}
-            {paperBg === "hanji" && (
-              <>
-                <div className="h-2.5 bg-[#e8dec9] border-t-[3px] border-[#6b4f3a]" />
-                <div className="pointer-events-none absolute inset-x-2.5 top-4 bottom-4 rounded-lg border border-[#b83a2d]/20" />
-              </>
-            )}
+          {(() => {
+            const effPos: Exclude<StampPosition, "auto"> =
+              stampPosition === "auto"
+                ? writingDir === "horizontal"
+                  ? "br"
+                  : "bl"
+                : stampPosition;
+            const stPreviewPx = stampSize === "lg" ? 56 : stampSize === "sm" ? 36 : 46;
+            const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
+            const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
 
-            <div className="px-4 sm:px-8 py-5 sm:py-8 overflow-x-auto flex flex-col items-center justify-center">
-              {text.trim().length === 0 ? (
-                <div className="h-[110px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
-                  <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
-                  <p className="text-xs">
-                    해서체 한자를 고르면 이곳 족자에 소전체 글자가 바로 찍힙니다.
-                  </p>
-                </div>
+            const renderPreviewSeal = (st: SavedSealStamp | null, px: number) =>
+              st?.dataUrl ? (
+                <img
+                  src={st.dataUrl}
+                  alt={st.label}
+                  style={{ height: `${px}px` }}
+                  className="w-auto max-w-[80px] object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
+                />
               ) : (
                 <div
-                  className={
-                    writingDir === "vertical"
-                      ? "flex flex-row-reverse justify-center gap-3 sm:gap-4 items-start min-h-[160px] py-1"
-                      : "flex flex-col items-center gap-2 sm:gap-3"
-                  }
+                  style={{ width: `${px}px`, height: `${px}px` }}
+                  className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] font-serif font-bold leading-none p-0.5 shadow-xs"
                 >
-                  {text.split("\n").map((line, lineIdx) => (
+                  <span>之</span>
+                  <span>參</span>
+                  <span>印</span>
+                  <span>農</span>
+                </div>
+              );
+
+            return (
+              <div
+                className={`relative min-h-[120px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-colors ${
+                  isPlaqueFrame
+                    ? "bg-[#f8f3e6] border-[8px] border-[#4a3322] ring-2 ring-inset ring-[#c5a673]"
+                    : `border ${paperClass}`
+                } ${writingDir === "vertical" ? "max-w-[440px] mx-auto" : ""}`}
+              >
+                {/* 전통 족자 상단 축봉 & 배접 띠 */}
+                {isScrollFrame && (
+                  <>
+                    <div className="relative h-3 bg-[#e3d6be] border-t-[4px] border-[#5c402c]">
+                      <span className="absolute left-0 -top-[4px] w-3 h-[4px] bg-[#c9a86a]" />
+                      <span className="absolute right-0 -top-[4px] w-3 h-[4px] bg-[#c9a86a]" />
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-2.5 top-4 bottom-4 rounded-md border border-[#b83a2d]/22" />
+                  </>
+                )}
+
+                {/* 두인 (引首印 · 첫 글자 위 머리 직인) */}
+                {stampEnabled && headStamp && text.trim().length > 0 && (
+                  <div
+                    className={`absolute z-10 opacity-92 ${
+                      writingDir === "vertical" ? "right-4 sm:right-6" : "left-4 sm:left-6"
+                    } ${isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"}`}
+                    title={`두인(引首印): ${headStamp.label}`}
+                  >
+                    {renderPreviewSeal(headStamp, Math.round(stPreviewPx * 0.8))}
+                  </div>
+                )}
+
+                <div
+                  className={`px-6 sm:px-10 py-6 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
+                    effPos === "below" && (stampEnabled || colophonText.trim()) ? "pb-3" : ""
+                  }`}
+                >
+                  {text.trim().length === 0 ? (
+                    <div className="h-[110px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
+                      <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
+                      <p className="text-xs">
+                        해서체 한자를 고르면 이곳 족자에 소전체 글자가 바로 찍힙니다.
+                      </p>
+                    </div>
+                  ) : (
                     <div
-                      key={lineIdx}
                       className={
                         writingDir === "vertical"
-                          ? "flex flex-col items-center gap-1"
-                          : "flex flex-wrap items-end justify-center gap-x-0.5 sm:gap-x-1 gap-y-2 min-h-[1.6em]"
+                          ? "flex flex-row-reverse justify-center gap-3 sm:gap-4 items-start min-h-[190px] py-2"
+                          : "flex flex-col items-center gap-2 sm:gap-3"
                       }
                     >
-                      {Array.from(line).map((ch, ci) => {
-                        if (ch === " ") {
-                          return (
-                            <span
-                              key={ci}
-                              style={{
-                                width: `${Math.round(glyphSize * 0.36)}px`,
-                                height: `${Math.round(glyphSize * 0.36)}px`,
-                              }}
-                              className="inline-block shrink-0"
-                            />
-                          );
-                        }
+                      {text.split("\n").map((line, lineIdx) => (
+                        <div
+                          key={lineIdx}
+                          className={
+                            writingDir === "vertical"
+                              ? "flex flex-col items-center gap-1"
+                              : "flex flex-wrap items-end justify-center gap-x-0.5 sm:gap-x-1 gap-y-2 min-h-[1.6em]"
+                          }
+                        >
+                          {Array.from(line).map((ch, ci) => {
+                            if (ch === " ") {
+                              return (
+                                <span
+                                  key={ci}
+                                  style={{
+                                    width: `${Math.round(glyphSize * 0.36)}px`,
+                                    height: `${Math.round(glyphSize * 0.36)}px`,
+                                  }}
+                                  className="inline-block shrink-0"
+                                />
+                              );
+                            }
 
-                        const info = dict.c[ch];
-                        const sw = info ? info[1] : null;
-                        const code = info ? info[2] : null;
-                        const isSealable = isHanjaChar(ch) && !!(sw || code);
+                            const info = dict.c[ch];
+                            const sw = info ? info[1] : null;
+                            const code = info ? info[2] : null;
+                            const isSealable = isHanjaChar(ch) && !!(sw || code);
 
-                        if (isHanjaChar(ch)) {
-                          const isSelected = inspectedChar === ch;
-                          return (
+                            if (isHanjaChar(ch)) {
+                              const isSelected = inspectedChar === ch;
+                              return (
+                                <button
+                                  key={ci}
+                                  type="button"
+                                  onClick={() =>
+                                    setInspectedChar((prev) => (prev === ch ? null : ch))
+                                  }
+                                  title={`${ch}${info?.[0] ? ` (${info[0]})` : ""} — 눌러서 자세히 보기`}
+                                  className={`inline-flex flex-col items-center justify-end rounded-lg px-0 py-0.5 transition-all cursor-pointer ${
+                                    isSelected
+                                      ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10"
+                                      : "hover:bg-[#b83a2d]/10"
+                                  }`}
+                                >
+                                  {viewMode === "kaishu" || !isSealable ? (
+                                    <span
+                                      className="inline-flex items-center justify-center font-serif font-bold leading-none"
+                                      style={{
+                                        width: `${Math.round(glyphSize * 0.85)}px`,
+                                        height: `${glyphSize}px`,
+                                        fontSize: `${Math.round(glyphSize * 0.78)}px`,
+                                        color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
+                                        fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                                      }}
+                                    >
+                                      {ch}
+                                    </span>
+                                  ) : (
+                                    <InlineSealGlyph
+                                      ch={ch}
+                                      sw={sw}
+                                      code={code}
+                                      size={glyphSize}
+                                      tone={inkTone}
+                                      useVectorFont={sealFontReady}
+                                    />
+                                  )}
+                                  {viewMode === "both" && (
+                                    <span className="mt-0.5 text-[11px] font-serif font-bold text-foreground/65 leading-tight">
+                                      {ch}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            }
+
+                            return (
+                              <span
+                                key={ci}
+                                className="inline-flex items-center justify-center font-serif font-bold leading-none select-text"
+                                style={{
+                                  minWidth: `${Math.round(glyphSize * 0.6)}px`,
+                                  height: `${glyphSize}px`,
+                                  fontSize: `${Math.round(glyphSize * 0.56)}px`,
+                                  color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
+                                  fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                                  marginBottom: viewMode === "both" ? "16px" : "0px",
+                                }}
+                              >
+                                {ch}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 낙관 위치: 글자 바로 아래 (below) */}
+                  {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
+                    <div className="mt-4 pb-2 flex items-center justify-center gap-2">
+                      {colophonText.trim() && (
+                        <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest">
+                          {colophonText.trim()}
+                        </span>
+                      )}
+                      {stampEnabled && renderPreviewSeal(primaryStamp, stPreviewPx)}
+                      {stampEnabled && secondaryStamp && renderPreviewSeal(secondaryStamp, Math.round(stPreviewPx * 0.94))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 낙관 위치: 우측하단 / 좌측하단 / 우측상단 */}
+                {effPos !== "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setStampPanelOpen((v) => !v)}
+                    title="눌러서 낙관 서명 · 직인 위치 · 크기 · 쌍인 설정 열기"
+                    className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 cursor-pointer transition-all ${
+                      effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
+                    } ${
+                      effPos === "tr"
+                        ? isScrollFrame
+                          ? "top-5 sm:top-6"
+                          : "top-3 sm:top-4"
+                        : isScrollFrame
+                          ? "bottom-5 sm:bottom-6"
+                          : "bottom-3 sm:bottom-4"
+                    }`}
+                  >
+                    {colophonText.trim() && (
+                      <span
+                        className="text-[11px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest"
+                        style={{ writingMode: "vertical-rl" }}
+                      >
+                        {colophonText.trim()}
+                      </span>
+                    )}
+                    {stampEnabled && renderPreviewSeal(primaryStamp, stPreviewPx)}
+                    {stampEnabled && secondaryStamp && renderPreviewSeal(secondaryStamp, Math.round(stPreviewPx * 0.94))}
+                  </button>
+                )}
+
+                {/* 전통 족자 하단 축봉 & 배접 띠 */}
+                {isScrollFrame && (
+                  <div className="relative h-3 bg-[#e3d6be] border-b-[4px] border-[#5c402c]">
+                    <span className="absolute left-0 -bottom-[4px] w-3 h-[4px] bg-[#c9a86a]" />
+                    <span className="absolute right-0 -bottom-[4px] w-3 h-[4px] bg-[#c9a86a]" />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 족자 · 낙관 · 다중 직인 꾸미기 서랍 (펼치기/접기) */}
+          {stampPanelOpen && (
+            <div className="mt-3 p-3.5 sm:p-4 rounded-2xl bg-[#faf6ee]/90 border border-[#b83a2d]/20 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black text-[#9c2f24]">🏮 족자 표구 · 낙관 · 다중 직인 설정</span>
+                  <label className="inline-flex items-center gap-1 text-xs font-bold text-foreground/80 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={stampEnabled}
+                      onChange={(e) => setStampEnabled(e.target.checked)}
+                      className="accent-[#b83a2d]"
+                    />
+                    직인 찍기
+                  </label>
+                </div>
+                <Link
+                  href="/sojeon-stamp"
+                  className="px-2.5 py-1 rounded-full bg-[#b83a2d] text-white text-[11px] font-bold hover:bg-[#9c2f24]"
+                >
+                  + 새 도장 만들기 →
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {/* 표구 스타일 */}
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10">
+                  <div className="text-[11px] font-bold text-foreground/60 mb-1.5">표구 스타일 (한지)</div>
+                  <div className="flex gap-1">
+                    {(
+                      [
+                        { id: "scroll", label: "전통 족자" },
+                        { id: "plaque", label: "현판 액자" },
+                        { id: "plain", label: "화선지" },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setPaperBg("hanji");
+                          setFrameStyle(f.id);
+                        }}
+                        className={`flex-1 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                          paperBg === "hanji" && frameStyle === f.id
+                            ? "bg-foreground text-white border-foreground"
+                            : "bg-background text-foreground/70 border-primary/15"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 직인 위치 */}
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10">
+                  <div className="text-[11px] font-bold text-foreground/60 mb-1.5">낙관 · 직인 위치</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: "auto", label: "자동" },
+                        { id: "br", label: "우측하단" },
+                        { id: "bl", label: "좌측하단" },
+                        { id: "tr", label: "우측상단" },
+                        { id: "below", label: "글자아래" },
+                      ] as const
+                    ).map((pos) => (
+                      <button
+                        key={pos.id}
+                        type="button"
+                        onClick={() => setStampPosition(pos.id)}
+                        className={`py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                          stampPosition === pos.id
+                            ? "bg-[#b83a2d] text-white border-[#b83a2d]"
+                            : "bg-background text-foreground/70 border-primary/15"
+                        }`}
+                      >
+                        {pos.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 직인 크기 + 낙관 글씨 */}
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-foreground/60">직인 크기</span>
+                    <div className="flex gap-1">
+                      {(
+                        [
+                          { id: "sm", label: "소" },
+                          { id: "md", label: "중" },
+                          { id: "lg", label: "대" },
+                        ] as const
+                      ).map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() => setStampSize(sz.id)}
+                          className={`px-2 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer ${
+                            stampSize === sz.id
+                              ? "bg-foreground text-white border-foreground"
+                              : "bg-background text-foreground/70 border-primary/15"
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={colophonText}
+                    maxLength={16}
+                    onChange={(e) => setColophonText(e.target.value)}
+                    placeholder="낙관 서명 (예: 丙午年 冥想農夫)"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-primary/15 bg-background text-xs font-serif focus:outline-none focus:border-[#b83a2d]"
+                  />
+                </div>
+              </div>
+
+              {/* 내 직인함 다중 선택 (주 직인 / 쌍인 2번째 / 두인 머리 직인) */}
+              {stampVault.length > 0 ? (
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
+                  <div className="text-[11px] font-bold text-foreground/65">
+                    내 직인함 ({stampVault.length}개) — 여러 개의 직인을 주 직인 · 쌍인(아래) · 두인(시작 위)으로 조합하세요
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {stampVault.map((st) => {
+                      const isPrimary = primaryStamp?.id === st.id;
+                      const isSecond = secondaryStampId === st.id;
+                      const isHead = headStampId === st.id;
+                      return (
+                        <div
+                          key={st.id}
+                          className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+                            isPrimary || isSecond || isHead
+                              ? "border-[#b83a2d] bg-[#faf6ee]"
+                              : "border-primary/10 bg-background"
+                          }`}
+                        >
+                          <img src={st.dataUrl} alt={st.label} className="h-10 w-auto max-w-[52px] object-contain" />
+                          <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[64px]">
+                            {st.label}
+                          </span>
+                          <div className="flex gap-0.5">
                             <button
-                              key={ci}
                               type="button"
-                              onClick={() =>
-                                setInspectedChar((prev) => (prev === ch ? null : ch))
-                              }
-                              title={`${ch}${info?.[0] ? ` (${info[0]})` : ""} — 눌러서 자세히 보기`}
-                              className={`inline-flex flex-col items-center justify-end rounded-lg px-0 py-0.5 transition-all cursor-pointer ${
-                                isSelected
-                                  ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10"
-                                  : "hover:bg-[#b83a2d]/10"
+                              onClick={() => {
+                                setStampEnabled(true);
+                                setPrimaryStampId(st.id);
+                              }}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                isPrimary ? "bg-[#b83a2d] text-white" : "bg-foreground/10 text-foreground/70"
                               }`}
                             >
-                              {viewMode === "kaishu" || !isSealable ? (
-                                <span
-                                  className="inline-flex items-center justify-center font-serif font-bold leading-none"
-                                  style={{
-                                    width: `${Math.round(glyphSize * 0.85)}px`,
-                                    height: `${glyphSize}px`,
-                                    fontSize: `${Math.round(glyphSize * 0.78)}px`,
-                                    color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
-                                    fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
-                                  }}
-                                >
-                                  {ch}
-                                </span>
-                              ) : (
-                                <InlineSealGlyph
-                                  ch={ch}
-                                  sw={sw}
-                                  code={code}
-                                  size={glyphSize}
-                                  tone={inkTone}
-                                  useVectorFont={sealFontReady}
-                                />
-                              )}
-                              {viewMode === "both" && (
-                                <span className="mt-0.5 text-[11px] font-serif font-bold text-foreground/65 leading-tight">
-                                  {ch}
-                                </span>
-                              )}
+                              주
                             </button>
-                          );
-                        }
-
-                        // 한글·숫자·부호
-                        return (
-                          <span
-                            key={ci}
-                            className="inline-flex items-center justify-center font-serif font-bold leading-none select-text"
-                            style={{
-                              minWidth: `${Math.round(glyphSize * 0.6)}px`,
-                              height: `${glyphSize}px`,
-                              fontSize: `${Math.round(glyphSize * 0.56)}px`,
-                              color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
-                              fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
-                              marginBottom: viewMode === "both" ? "16px" : "0px",
-                            }}
-                          >
-                            {ch}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStampEnabled(true);
+                                setSecondaryStampId((prev) => (prev === st.id ? "" : st.id));
+                              }}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                isSecond ? "bg-amber-700 text-white" : "bg-foreground/10 text-foreground/70"
+                              }`}
+                            >
+                              쌍인
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStampEnabled(true);
+                                setHeadStampId((prev) => (prev === st.id ? "" : st.id));
+                              }}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                isHead ? "bg-emerald-700 text-white" : "bg-foreground/10 text-foreground/70"
+                              }`}
+                            >
+                              두인
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs text-foreground/65 bg-white p-2.5 rounded-xl border border-primary/10">
+                  아직 내 직인함에 저장된 도장이 없습니다.{" "}
+                  <Link href="/sojeon-stamp" className="text-[#9c2f24] font-bold underline">
+                    소전도장 만들기
+                  </Link>
+                  에서 도장을 여러 개 저장하면 여기서 주 직인·쌍인·두인으로 동시에 찍을 수 있어요!
                 </div>
               )}
             </div>
-
-            {/* 족자 구석에 꽝! 찍히는 내 도장 직인 미리보기 */}
-            {stampEnabled && text.trim().length > 0 && (
-              <Link
-                href="/sojeon-stamp"
-                title={
-                  myStamp
-                    ? `등록된 내 직인(${myStamp.label}) · 클릭하면 도장 바꾸기`
-                    : "기본 직인(參農之印) · 클릭하면 내 도장 직접 만들기"
-                }
-                className={`absolute ${
-                  writingDir === "horizontal" ? "right-4 sm:right-6" : "left-4 sm:left-6"
-                } ${
-                  paperBg === "hanji" ? "bottom-5 sm:bottom-6" : "bottom-3 sm:bottom-4"
-                } opacity-90 hover:opacity-100 hover:scale-105 transition-all`}
-              >
-                {myStamp?.dataUrl ? (
-                  <img
-                    src={myStamp.dataUrl}
-                    alt={`내 직인 ${myStamp.label}`}
-                    className="h-9 sm:h-11 w-auto object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
-                  />
-                ) : (
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[4px] bg-[#B8291E] text-[#faf6ee] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] sm:text-xs font-serif font-bold leading-none p-0.5 shadow-xs">
-                    <span>之</span>
-                    <span>參</span>
-                    <span>印</span>
-                    <span>農</span>
-                  </div>
-                )}
-              </Link>
-            )}
-
-            {paperBg === "hanji" && (
-              <div className="h-2.5 bg-[#e8dec9] border-b-[3px] border-[#6b4f3a]" />
-            )}
-          </div>
+          )}
 
           {/* 클릭한 한자 상세 공부 카드 */}
           {inspectedChar && (
