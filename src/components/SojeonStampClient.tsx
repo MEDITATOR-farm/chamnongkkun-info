@@ -12,7 +12,15 @@ interface KeyboardDict {
   w: Record<string, Array<[string, string]>>;
 }
 
-type StampShape = "circle" | "oval" | "square" | "vrect" | "hrect";
+type StampShape =
+  | "circle"
+  | "oval"
+  | "square"
+  | "vrect"
+  | "hrect"
+  | "octagon"
+  | "hexagon"
+  | "diamond";
 type StampDirection = "v-rtl" | "v-ltr" | "h-ltr" | "h-rtl";
 type StampCarveStyle = "yang" | "yin"; // 양각(朱文: 빨간 글씨) / 음각(白文: 빨간 바탕 흰 글씨)
 type TextureLevel = "clean" | "mild" | "classic";
@@ -28,29 +36,32 @@ const SHAPE_LIST: Array<{
   sub: string;
   w: number;
   h: number;
+  canWarp: boolean;
 }> = [
-  { id: "circle", label: "원형", sub: "圓印", w: 500, h: 500 },
-  { id: "oval", label: "세로 타원", sub: "橢圓印", w: 340, h: 520 },
-  { id: "square", label: "정사각형", sub: "方印", w: 500, h: 500 },
-  { id: "vrect", label: "세로 직사각", sub: "長方印", w: 310, h: 520 },
-  { id: "hrect", label: "가로 직사각", sub: "橫印", w: 540, h: 300 },
+  { id: "circle", label: "원형", sub: "圓印", w: 500, h: 500, canWarp: true },
+  { id: "oval", label: "세로 타원", sub: "橢圓印", w: 340, h: 520, canWarp: true },
+  { id: "square", label: "정사각", sub: "方印", w: 500, h: 500, canWarp: false },
+  { id: "vrect", label: "세로 직사각", sub: "長方印", w: 310, h: 520, canWarp: false },
+  { id: "hrect", label: "가로 직사각", sub: "橫印", w: 540, h: 300, canWarp: false },
+  { id: "octagon", label: "팔각형", sub: "八角印", w: 500, h: 500, canWarp: true },
+  { id: "hexagon", label: "육각형", sub: "六角印", w: 500, h: 460, canWarp: true },
+  { id: "diamond", label: "마름모", sub: "菱印", w: 500, h: 500, canWarp: true },
 ];
 
 const DIRECTION_LIST: Array<{
   id: StampDirection;
   label: string;
-  desc: string;
 }> = [
-  { id: "v-rtl", label: "세로 (우→좌)", desc: "전통 전각 방식" },
-  { id: "v-ltr", label: "세로 (좌→우)", desc: "읽기 편한 세로" },
-  { id: "h-ltr", label: "가로 (좌→우)", desc: "일반 가로쓰기" },
-  { id: "h-rtl", label: "가로 (우→좌)", desc: "전통 현판식" },
+  { id: "v-rtl", label: "세로 우→좌" },
+  { id: "v-ltr", label: "세로 좌→우" },
+  { id: "h-ltr", label: "가로 좌→우" },
+  { id: "h-rtl", label: "가로 우→좌" },
 ];
 
 const INK_COLORS = [
   { id: "vermilion", label: "전통 주홍", hex: "#B8291E" },
   { id: "deep", label: "진한 인주", hex: "#921B15" },
-  { id: "bright", label: "선명한 빨강", hex: "#D22B20" },
+  { id: "bright", label: "선명 빨강", hex: "#D22B20" },
   { id: "ink", label: "먹색", hex: "#1C1917" },
 ] as const;
 
@@ -60,13 +71,16 @@ const STAMP_PRESETS: Array<{
   shape: StampShape;
   dir: StampDirection;
   carve: StampCarveStyle;
+  warp: number;
+  stroke: number;
 }> = [
-  { label: "大韓民國 (정사각)", text: "大韓民國", shape: "square", dir: "v-rtl", carve: "yin" },
-  { label: "參農之印 (원형)", text: "參農之印", shape: "circle", dir: "v-rtl", carve: "yang" },
-  { label: "參農印 (세로타원)", text: "參農印", shape: "oval", dir: "v-rtl", carve: "yang" },
-  { label: "無爲自然 (세로직사각)", text: "無爲自然", shape: "vrect", dir: "v-rtl", carve: "yin" },
-  { label: "福 (원형 1자)", text: "福", shape: "circle", dir: "v-rtl", carve: "yang" },
-  { label: "一心同體 (가로직사각)", text: "一心同體", shape: "hrect", dir: "h-ltr", carve: "yang" },
+  { label: "大韓民國 (정사각)", text: "大韓民國", shape: "square", dir: "v-rtl", carve: "yin", warp: 0, stroke: 2 },
+  { label: "參農之印 (원형 맞춤)", text: "參農之印", shape: "circle", dir: "v-rtl", carve: "yang", warp: 0.82, stroke: 1 },
+  { label: "參農印 (세로타원)", text: "參農印", shape: "oval", dir: "v-rtl", carve: "yang", warp: 0.72, stroke: 1 },
+  { label: "大韓獨立 (팔각형)", text: "大韓獨立", shape: "octagon", dir: "v-rtl", carve: "yin", warp: 0.85, stroke: 2 },
+  { label: "無爲自然 (육각형)", text: "無爲自然", shape: "hexagon", dir: "v-rtl", carve: "yang", warp: 0.8, stroke: 0 },
+  { label: "福 (마름모 1자)", text: "福", shape: "diamond", dir: "v-rtl", carve: "yin", warp: 0.7, stroke: 2 },
+  { label: "一心同體 (가로직사각)", text: "一心同體", shape: "hrect", dir: "h-ltr", carve: "yang", warp: 0, stroke: 1 },
 ];
 
 function isHangulSyllable(ch: string): boolean {
@@ -92,7 +106,6 @@ function hexToSealUnicode(hex: string): string {
   }
 }
 
-// 결정적(시드 기반) 난수 생성기 — 슬라이더 조절 시 돌 질감이 깜빡이지 않도록 고정
 function mulberry32(seed: number) {
   let a = seed >>> 0;
   return function () {
@@ -104,7 +117,6 @@ function mulberry32(seed: number) {
   };
 }
 
-// 說文 스프라이트 이미지 캐시
 const spriteCache = new Map<string, Promise<HTMLImageElement | null>>();
 function loadSprite(page: number): Promise<HTMLImageElement | null> {
   const url = `${SHUOWEN_BASE}p${String(page).padStart(3, "0")}.png`;
@@ -138,7 +150,26 @@ function loadSprite(page: number): Promise<HTMLImageElement | null> {
   return p;
 }
 
-// 도장 모양에 따른 외곽 경로 생성
+// 다각형(팔각·육각·마름모) 꼭짓점 좌표 생성
+function getPolygonVertices(
+  shape: "octagon" | "hexagon" | "diamond",
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): Array<[number, number]> {
+  const sides = shape === "octagon" ? 8 : shape === "hexagon" ? 6 : 4;
+  // 팔각형은 위·아래·좌·우 평면(π/8 오프셋), 육각형은 좌·우 꼭짓점(0 오프셋), 마름모는 상·하·좌·우 꼭짓점(0 오프셋)
+  const startAngle = shape === "octagon" ? Math.PI / 8 : 0;
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < sides; i++) {
+    const ang = startAngle + (i * Math.PI * 2) / sides;
+    pts.push([cx + Math.cos(ang) * rx, cy + Math.sin(ang) * ry]);
+  }
+  return pts;
+}
+
+// 도장 모양 외곽 경로 그리기 (원형·타원·정사각·직사각·팔각·육각·마름모)
 function traceShapePath(
   ctx: CanvasRenderingContext2D,
   shape: StampShape,
@@ -148,9 +179,40 @@ function traceShapePath(
   h: number,
   cornerRadius: number
 ) {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const rx = w / 2;
+  const ry = h / 2;
+
   ctx.beginPath();
   if (shape === "circle" || shape === "oval") {
-    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  } else if (shape === "octagon" || shape === "hexagon" || shape === "diamond") {
+    const pts = getPolygonVertices(shape, cx, cy, rx, ry);
+    const r = Math.min(cornerRadius * 0.45, Math.min(w, h) * 0.08);
+    if (r <= 1) {
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    } else {
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[(i - 1 + pts.length) % pts.length];
+        const curr = pts[i];
+        const next = pts[(i + 1) % pts.length];
+        const dx1 = prev[0] - curr[0];
+        const dy1 = prev[1] - curr[1];
+        const len1 = Math.hypot(dx1, dy1) || 1;
+        const dx2 = next[0] - curr[0];
+        const dy2 = next[1] - curr[1];
+        const len2 = Math.hypot(dx2, dy2) || 1;
+        const p1x = curr[0] + (dx1 / len1) * r;
+        const p1y = curr[1] + (dy1 / len1) * r;
+        const p2x = curr[0] + (dx2 / len2) * r;
+        const p2y = curr[1] + (dy2 / len2) * r;
+        if (i === 0) ctx.moveTo(p1x, p1y);
+        else ctx.lineTo(p1x, p1y);
+        ctx.quadraticCurveTo(curr[0], curr[1], p2x, p2y);
+      }
+    }
   } else {
     const r = Math.min(cornerRadius, w / 4, h / 4);
     ctx.moveTo(x + r, y);
@@ -166,6 +228,155 @@ function traceShapePath(
   ctx.closePath();
 }
 
+// 정다각형 정규화 반경 함수 R_poly(theta) (원점 중심, 꼭짓점 반지름 = 1)
+function polygonRadiusAtAngle(shape: "octagon" | "hexagon" | "diamond", theta: number): number {
+  const sides = shape === "octagon" ? 8 : shape === "hexagon" ? 6 : 4;
+  const sector = (Math.PI * 2) / sides;
+  const startAngle = shape === "octagon" ? Math.PI / 8 : 0;
+  let a = (theta - startAngle) % sector;
+  if (a < 0) a += sector;
+  const half = sector / 2;
+  return Math.cos(half) / Math.max(0.001, Math.cos(a - half));
+}
+
+// 핵심 전각 변형 엔진 (隨形入印):
+// 정사각/직사각 격자에 꽉 차게 그린 소전 글씨를 원형·타원·팔각·육각·마름모 모양에
+// 그림처럼 부드럽게 녹아들도록 쌍선형 보간(Bilinear) 기하 변형!
+function warpTextLayerToShape(
+  srcCanvas: HTMLCanvasElement,
+  shape: StampShape,
+  innerRect: { x: number; y: number; w: number; h: number },
+  warpStrength: number
+): HTMLCanvasElement {
+  if (
+    warpStrength <= 0.01 ||
+    shape === "square" ||
+    shape === "vrect" ||
+    shape === "hrect"
+  ) {
+    return srcCanvas;
+  }
+
+  const W = srcCanvas.width;
+  const H = srcCanvas.height;
+  const srcCtx = srcCanvas.getContext("2d");
+  if (!srcCtx) return srcCanvas;
+
+  const srcImg = srcCtx.getImageData(0, 0, W, H);
+  const srcData = srcImg.data;
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = W;
+  outCanvas.height = H;
+  const outCtx = outCanvas.getContext("2d");
+  if (!outCtx) return srcCanvas;
+
+  const outImg = outCtx.createImageData(W, H);
+  const outData = outImg.data;
+
+  const cx = innerRect.x + innerRect.w / 2;
+  const cy = innerRect.y + innerRect.h / 2;
+  const rx = innerRect.w / 2;
+  const ry = innerRect.h / 2;
+  const SQRT2_2 = 2 * Math.SQRT2;
+  const s = Math.max(0, Math.min(1, warpStrength));
+
+  const minX = Math.max(0, Math.floor(innerRect.x) - 2);
+  const maxX = Math.min(W - 1, Math.ceil(innerRect.x + innerRect.w) + 2);
+  const minY = Math.max(0, Math.floor(innerRect.y) - 2);
+  const maxY = Math.min(H - 1, Math.ceil(innerRect.y + innerRect.h) + 2);
+
+  for (let py = minY; py <= maxY; py++) {
+    const ny = (py - cy) / ry;
+    const ny2 = ny * ny;
+    for (let px = minX; px <= maxX; px++) {
+      const nx = (px - cx) / rx;
+      const nx2 = nx * nx;
+
+      let u = nx;
+      let v = ny;
+
+      if (shape === "circle" || shape === "oval") {
+        const r2 = nx2 + ny2;
+        if (r2 > 1.01) continue;
+        const clampedR = r2 > 1 ? Math.sqrt(r2) : 1;
+        const x0 = nx / clampedR;
+        const y0 = ny / clampedR;
+        const x02 = x0 * x0;
+        const y02 = y0 * y0;
+        const a = 2 + x02 - y02;
+        const b = 2 - x02 + y02;
+        const c = SQRT2_2 * x0;
+        const d = SQRT2_2 * y0;
+        const uDisk = 0.5 * Math.sqrt(Math.max(0, a + c)) - 0.5 * Math.sqrt(Math.max(0, a - c));
+        const vDisk = 0.5 * Math.sqrt(Math.max(0, b + d)) - 0.5 * Math.sqrt(Math.max(0, b - d));
+        u = nx * (1 - s) + uDisk * s;
+        v = ny * (1 - s) + vDisk * s;
+      } else {
+        // octagon / hexagon / diamond
+        const r = Math.hypot(nx, ny);
+        if (r > 0.0001) {
+          const theta = Math.atan2(ny, nx);
+          const rPoly = polygonRadiusAtAngle(shape, theta);
+          if (r > rPoly * 1.01) continue;
+          const rSq = 1 / Math.max(Math.abs(Math.cos(theta)), Math.abs(Math.sin(theta)));
+          const t = Math.min(1, r / rPoly);
+          const rMapped = t * rSq;
+          const uPoly = rMapped * Math.cos(theta);
+          const vPoly = rMapped * Math.sin(theta);
+          u = nx * (1 - s) + uPoly * s;
+          v = ny * (1 - s) + vPoly * s;
+        }
+      }
+
+      const sx = cx + u * rx;
+      const sy = cy + v * ry;
+      if (sx < 0 || sx >= W - 1 || sy < 0 || sy >= H - 1) continue;
+
+      // 쌍선형 보간 (부드럽고 선명한 획 유지)
+      const x0 = sx | 0;
+      const y0 = sy | 0;
+      const fx = sx - x0;
+      const fy = sy - y0;
+      const w00 = (1 - fx) * (1 - fy);
+      const w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy;
+      const w11 = fx * fy;
+
+      const i00 = (y0 * W + x0) * 4;
+      const i10 = i00 + 4;
+      const i01 = i00 + W * 4;
+      const i11 = i01 + 4;
+
+      const aVal =
+        srcData[i00 + 3] * w00 +
+        srcData[i10 + 3] * w10 +
+        srcData[i01 + 3] * w01 +
+        srcData[i11 + 3] * w11;
+      if (aVal < 1) continue;
+
+      const oi = (py * W + px) * 4;
+      outData[oi] =
+        (srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11) | 0;
+      outData[oi + 1] =
+        (srcData[i00 + 1] * w00 +
+          srcData[i10 + 1] * w10 +
+          srcData[i01 + 1] * w01 +
+          srcData[i11 + 1] * w11) |
+        0;
+      outData[oi + 2] =
+        (srcData[i00 + 2] * w00 +
+          srcData[i10 + 2] * w10 +
+          srcData[i01 + 2] * w01 +
+          srcData[i11 + 2] * w11) |
+        0;
+      outData[oi + 3] = Math.min(255, Math.round(aVal));
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  return outCanvas;
+}
+
 interface GlyphSlot {
   ch: string;
   cx: number;
@@ -174,16 +385,16 @@ interface GlyphSlot {
   cellH: number;
 }
 
-// 모양 + 글자 수 + 방향에 맞춰 가장 아름다운 전각 배치 좌표 계산
+// 꽉 찬 전각 격자 계산 (innerRect 전체를 100% 꽉 채워 놓고, 원·다각형은 워프 엔진이 곡선으로 녹임!)
 function computeStampSlots(
   chars: string[],
   shape: StampShape,
   direction: StampDirection,
   colMode: "auto" | 1 | 2,
-  w: number,
-  h: number,
-  borderWidth: number,
-  spacingFactor: number
+  innerW: number,
+  innerH: number,
+  spacingPct: number, // -12 ~ 30 (%)
+  useWarp: boolean
 ): GlyphSlot[] {
   const n = chars.length;
   if (n === 0) return [];
@@ -191,44 +402,39 @@ function computeStampSlots(
   const isVertical = direction === "v-rtl" || direction === "v-ltr";
   const isRtl = direction === "v-rtl" || direction === "h-rtl";
 
-  // 도장 내부 안전 영역 계산 (원·타원은 곡선 안쪽에 자연스럽게 들어가도록 보정)
-  const padBase = borderWidth + Math.min(w, h) * 0.055;
-  let innerW = w - padBase * 2;
-  let innerH = h - padBase * 2;
-
-  if (shape === "circle") {
-    const k = n === 1 ? 0.72 : n === 2 ? 0.68 : 0.65;
-    innerW = (w - borderWidth * 2) * k;
-    innerH = (h - borderWidth * 2) * k;
-  } else if (shape === "oval") {
-    const kX = n <= 3 && isVertical && colMode !== 2 ? 0.68 : 0.65;
-    const kY = n <= 3 && isVertical && colMode !== 2 ? 0.76 : 0.67;
-    innerW = (w - borderWidth * 2) * kX;
-    innerH = (h - borderWidth * 2) * kY;
+  // 워프를 꺼둔 원형·다각형일 때만 직사각형 안전영역을 살짝 축소, 워프 ON이면 전체 100% 꽉 채움!
+  let boxW = innerW;
+  let boxH = innerH;
+  if (!useWarp && (shape === "circle" || shape === "octagon" || shape === "hexagon")) {
+    const k = n === 1 ? 0.8 : 0.74;
+    boxW = innerW * k;
+    boxH = innerH * k;
+  } else if (!useWarp && shape === "diamond") {
+    boxW = innerW * 0.56;
+    boxH = innerH * 0.56;
+  } else if (!useWarp && shape === "oval") {
+    boxW = innerW * 0.76;
+    boxH = innerH * 0.8;
   }
 
-  const startX = (w - innerW) / 2;
-  const startY = (h - innerH) / 2;
+  const startX = (innerW - boxW) / 2;
+  const startY = (innerH - boxH) / 2;
 
-  // 줄(열/행) 개수 결정
   let linesCount = 1;
   if (colMode === 1) {
     linesCount = 1;
   } else if (colMode === 2) {
     linesCount = n >= 2 ? 2 : 1;
   } else {
-    // 자동 배치: 모양과 글자 수에 따라 전통 전각 비율 선택
     if (isVertical) {
       if (shape === "oval" || shape === "vrect") {
         linesCount = n <= 3 ? 1 : 2;
       } else if (shape === "hrect") {
         linesCount = Math.min(n, Math.max(2, Math.ceil(n / 2)));
       } else {
-        // 원형·정사각형: 1자는 1줄, 2~4자는 2열(전통 방인/원인), 5~6자는 2열, 7~9자는 3열
         linesCount = n === 1 ? 1 : n <= 6 ? 2 : 3;
       }
     } else {
-      // 가로쓰기
       if (shape === "hrect") {
         linesCount = n <= 4 ? 1 : 2;
       } else if (shape === "oval" || shape === "vrect") {
@@ -239,8 +445,6 @@ function computeStampSlots(
     }
   }
 
-  // 글자들을 각 줄(열 또는 행)에 분배
-  // 전통 3자 방인(2열): 첫 열에 2자, 둘째 열에 1자 (단독 1자는 세로로 균형 배치!)
   const buckets: string[][] = Array.from({ length: linesCount }, () => []);
   const perLine = Math.ceil(n / linesCount);
   for (let i = 0; i < n; i++) {
@@ -249,58 +453,46 @@ function computeStampSlots(
   }
 
   const slots: GlyphSlot[] = [];
-  const gapRatio = Math.max(0, Math.min(0.28, (spacingFactor - 1) * 0.35));
+  const gapRatio = spacingPct / 100; // 음수면 바짝 밀착, 0이면 딱 붙음, 양수면 여유
 
   if (isVertical) {
-    const colGap = linesCount > 1 ? innerW * gapRatio * 0.6 : 0;
-    const colW = (innerW - colGap * (linesCount - 1)) / linesCount;
+    const colGap = linesCount > 1 ? boxW * gapRatio * 0.55 : 0;
+    const colW = (boxW - colGap * (linesCount - 1)) / linesCount;
 
     buckets.forEach((colChars, li) => {
       if (colChars.length === 0) return;
       const visualColIdx = isRtl ? linesCount - 1 - li : li;
       const colX = startX + visualColIdx * (colW + colGap);
       const count = colChars.length;
-      const rowGap = count > 1 ? innerH * gapRatio * 0.5 : 0;
-      const rowH = (innerH - rowGap * (count - 1)) / count;
+      const rowGap = count > 1 ? boxH * gapRatio * 0.45 : 0;
+      const rowH = (boxH - rowGap * (count - 1)) / count;
 
       colChars.forEach((ch, ri) => {
-        const cy = startY + ri * (rowH + rowGap) + rowH / 2;
-        // 타원·원형 1열일 때 위/아래 끝 글자가 테두리에 닿지 않도록 살짝 안쪽 너비 보정
-        let effW = colW;
-        if ((shape === "oval" || shape === "circle") && linesCount === 1 && count >= 2) {
-          const ry = (h - borderWidth * 2) / 2;
-          const rx = (w - borderWidth * 2) / 2;
-          const dy = Math.min(ry * 0.92, Math.abs(cy - h / 2));
-          const chordHalf = rx * Math.sqrt(Math.max(0.15, 1 - (dy / ry) ** 2));
-          effW = Math.min(colW, chordHalf * 1.58);
-        }
         slots.push({
           ch,
           cx: colX + colW / 2,
-          cy,
-          cellW: effW,
+          cy: startY + ri * (rowH + rowGap) + rowH / 2,
+          cellW: colW,
           cellH: rowH,
         });
       });
     });
   } else {
-    // 가로쓰기: 각 bucket이 가로 1줄
-    const rowGap = linesCount > 1 ? innerH * gapRatio * 0.6 : 0;
-    const rowH = (innerH - rowGap * (linesCount - 1)) / linesCount;
+    const rowGap = linesCount > 1 ? boxH * gapRatio * 0.55 : 0;
+    const rowH = (boxH - rowGap * (linesCount - 1)) / linesCount;
 
     buckets.forEach((rowChars, li) => {
       if (rowChars.length === 0) return;
       const rowY = startY + li * (rowH + rowGap);
       const count = rowChars.length;
-      const colGap = count > 1 ? innerW * gapRatio * 0.5 : 0;
-      const colW = (innerW - colGap * (count - 1)) / count;
+      const colGap = count > 1 ? boxW * gapRatio * 0.45 : 0;
+      const colW = (boxW - colGap * (count - 1)) / count;
 
       rowChars.forEach((ch, ci) => {
         const visualColIdx = isRtl ? count - 1 - ci : ci;
-        const cx = startX + visualColIdx * (colW + colGap) + colW / 2;
         slots.push({
           ch,
-          cx,
+          cx: startX + visualColIdx * (colW + colGap) + colW / 2,
           cy: rowY + rowH / 2,
           cellW: colW,
           cellH: rowH,
@@ -322,7 +514,7 @@ export default function SojeonStampClient() {
   const [hanjaOpen, setHanjaOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // 도장 옵션
+  // 도장 옵션 — 기본값부터 "테두리에 꽉 차고 힘이 넘치는 전통 전각"으로 세팅!
   const [shape, setShape] = useState<StampShape>("square");
   const [direction, setDirection] = useState<StampDirection>("v-rtl");
   const [colMode, setColMode] = useState<"auto" | 1 | 2>("auto");
@@ -330,18 +522,23 @@ export default function SojeonStampClient() {
   const [inkHex, setInkHex] = useState<string>(INK_COLORS[0].hex);
   const [textureLevel, setTextureLevel] = useState<TextureLevel>("mild");
   const [textureSeed, setTextureSeed] = useState<number>(2026);
-  const [borderThick, setBorderThick] = useState<number>(16); // 6 ~ 32
-  const [fontScale, setFontScale] = useState<number>(0.92); // 0.72 ~ 1.12
-  const [spacing, setSpacing] = useState<number>(1.08); // 0.95 ~ 1.35
-  const [cornerRadius, setCornerRadius] = useState<number>(18); // 사각 둥글기 0 ~ 60
-  const [showCarveGuide, setShowCarveGuide] = useState<boolean>(true); // 새길 모양 중심 십자 안내선
 
-  // 캔버스 참조 (찍힌 모양 / 새길 모양)
+  // 세밀 조절 슬라이더 (전부 도장 미리보기 바로 아래에 배치!)
+  const [fontScale, setFontScale] = useState<number>(1.06);     // 0.72 ~ 1.32 (기본 106% 꽉 참!)
+  const [strokeWeight, setStrokeWeight] = useState<number>(2);  // -3(아주 가늘게) ~ +8(아주 굵게)
+  const [borderThick, setBorderThick] = useState<number>(14);   // 2 ~ 36px
+  const [innerMargin, setInnerMargin] = useState<number>(6);    // 0(테두리 밀착!) ~ 42px
+  const [spacingPct, setSpacingPct] = useState<number>(2);      // -10 ~ 28%
+  const [shapeWarp, setShapeWarp] = useState<number>(0.82);     // 0 ~ 1 (원·다각형 모양 녹아들기!)
+  const [cornerRadius, setCornerRadius] = useState<number>(22); // 0 ~ 70px
+  const [showCarveGuide, setShowCarveGuide] = useState<boolean>(true);
+
   const imprintCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const carveCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [toast, setToast] = useState("");
   const toastTimerRef = useRef<number | null>(null);
+  const [savedMyStampLabel, setSavedMyStampLabel] = useState("");
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -349,7 +546,18 @@ export default function SojeonStampClient() {
     toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
   }, []);
 
-  // 사전 불러오기
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(MY_SEAL_STAMP_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.label) setSavedMyStampLabel(parsed.label);
+      }
+    } catch {
+      /* 무시 */
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetch("/data/sojeon-keyboard-dict.json?v=20261210", { cache: "no-cache" })
@@ -363,7 +571,6 @@ export default function SojeonStampClient() {
     };
   }, []);
 
-  // 개원소전 벡터 웹폰트 로드
   useEffect(() => {
     if (typeof window === "undefined" || typeof FontFace === "undefined") return;
     let cancelled = false;
@@ -384,14 +591,16 @@ export default function SojeonStampClient() {
     };
   }, []);
 
-  // 도장에 들어갈 실제 글자 배열 (공백·줄바꿈 제외, 최대 9자)
   const stampChars = useMemo(() => {
     return Array.from(text.replace(/\s+/g, "")).slice(0, 9);
   }, [text]);
 
-  // 커서 앞 한글 → 한자 후보 찾기
   const hanjaCandidates = useMemo(() => {
-    if (!dict) return { reading: "", items: [] as Array<{ hanja: string; hun: string; replaceLen: number; hasSeal: boolean }> };
+    if (!dict)
+      return {
+        reading: "",
+        items: [] as Array<{ hanja: string; hun: string; replaceLen: number; hasSeal: boolean }>,
+      };
     const pos = Math.max(0, Math.min(cursorPos, text.length));
     const before = Array.from(text.slice(0, pos));
     if (before.length === 0) return { reading: "", items: [] };
@@ -399,7 +608,6 @@ export default function SojeonStampClient() {
     if (!isHangulSyllable(last)) return { reading: "", items: [] };
 
     const items: Array<{ hanja: string; hun: string; replaceLen: number; hasSeal: boolean }> = [];
-    // 단어(2~4자) 우선
     for (let len = 4; len >= 2; len--) {
       if (before.length < len) continue;
       const chunk = before.slice(before.length - len).join("");
@@ -410,18 +618,12 @@ export default function SojeonStampClient() {
         }
       }
     }
-    // 1글자 후보 (소전 있는 한자 우선)
     const str = dict.y[last] || "";
     for (const ch of Array.from(str)) {
       const info = dict.c[ch];
       const hasSeal = !!(info && (info[1] || info[2]));
       if (!hasSeal) continue;
-      items.push({
-        hanja: ch,
-        hun: info?.[0] || "",
-        replaceLen: 1,
-        hasSeal,
-      });
+      items.push({ hanja: ch, hun: info?.[0] || "", replaceLen: 1, hasSeal });
       if (items.length >= 24) break;
     }
     return { reading: last, items };
@@ -452,7 +654,6 @@ export default function SojeonStampClient() {
     setCursorPos(next.length);
   };
 
-  // 모양 바꿀 때 가장 어울리는 방향 자동 추천
   const handleSelectShape = (nextShape: StampShape) => {
     setShape(nextShape);
     if (nextShape === "hrect" && (direction === "v-rtl" || direction === "v-ltr")) {
@@ -462,7 +663,9 @@ export default function SojeonStampClient() {
     }
   };
 
-  // 핵심 도장 렌더링 함수 (mirror=false: 찍힌 모양, mirror=true: 도장에 새길 모양)
+  const currentShapeSpec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
+
+  // 핵심 도장 렌더링 엔진 (꽉 찬 테두리 + 원·다각형 모양 녹아들기 + 세밀~굵게 획 굵기!)
   const renderStampToCanvas = useCallback(
     async (
       targetCanvas: HTMLCanvasElement,
@@ -484,16 +687,14 @@ export default function SojeonStampClient() {
 
       ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
 
-      // 오프스크린에서 도장을 투명 바탕 위에 그린 뒤, mirror/가이드를 적용
       const work = document.createElement("canvas");
       work.width = targetCanvas.width;
       work.height = targetCanvas.height;
       const wCtx = work.getContext("2d");
       if (!wCtx) return;
-
       wCtx.scale(scale, scale);
 
-      // 필요한 說文 스프라이트 미리 로드 (웹폰트에 없는 희귀자 fallback)
+      // 說文 스프라이트 fallback 로드
       const neededPages = new Set<number>();
       for (const ch of stampChars) {
         const info = dict?.c[ch];
@@ -511,23 +712,22 @@ export default function SojeonStampClient() {
         );
       }
 
-      const margin = 14;
+      const outerPad = 12;
       const bw = borderThick;
-      const outerX = margin;
-      const outerY = margin;
-      const outerW = W - margin * 2;
-      const outerH = H - margin * 2;
+      const outerX = outerPad;
+      const outerY = outerPad;
+      const outerW = W - outerPad * 2;
+      const outerH = H - outerPad * 2;
 
-      // 1) 바탕 / 테두리 그리기
+      // 1) 도장 외곽 / 몸통 그리기
       if (carveStyle === "yin") {
-        // 음각(白文): 빨간색으로 꽉 채운 몸통
         wCtx.fillStyle = inkHex;
         traceShapePath(wCtx, shape, outerX, outerY, outerW, outerH, cornerRadius);
         wCtx.fill();
       } else {
-        // 양각(朱文): 빨간 테두리 (안쪽으로 그리기 위해 bw/2 오프셋)
         wCtx.strokeStyle = inkHex;
         wCtx.lineWidth = bw;
+        wCtx.lineJoin = "round";
         traceShapePath(
           wCtx,
           shape,
@@ -540,19 +740,27 @@ export default function SojeonStampClient() {
         wCtx.stroke();
       }
 
-      // 2) 소전체 글자 배치 계산 및 그리기
+      // 2) 글자가 들어갈 내부 꽉 찬 영역 계산 (테두리 굵기 + 안쪽 여백만 제외 → 꽉 찬 느낌!)
+      const effectiveBorder = carveStyle === "yin" ? Math.max(4, bw * 0.55) : bw;
+      const insetTotal = effectiveBorder + innerMargin;
+      const innerX = outerX + insetTotal;
+      const innerY = outerY + insetTotal;
+      const innerW = Math.max(40, outerW - insetTotal * 2);
+      const innerH = Math.max(40, outerH - insetTotal * 2);
+
+      const useWarp = spec.canWarp && shapeWarp > 0.01;
       const slots = computeStampSlots(
         stampChars,
         shape,
         direction,
         colMode,
-        outerW,
-        outerH,
-        carveStyle === "yin" ? Math.max(10, bw * 0.7) : bw,
-        spacing
+        innerW,
+        innerH,
+        spacingPct,
+        useWarp
       );
 
-      // 글자 레이어 별도 캔버스 (음각은 destination-out으로 투명하게 파내기 위함!)
+      // 글자 전용 캔버스에 꽉 차게 그림 (필요 시 가늘게/굵게 획 조절!)
       const textLayer = document.createElement("canvas");
       textLayer.width = targetCanvas.width;
       textLayer.height = targetCanvas.height;
@@ -560,7 +768,6 @@ export default function SojeonStampClient() {
 
       if (tCtx && slots.length > 0) {
         tCtx.scale(scale, scale);
-
         const serifFallback = '"Nanum Myeongjo", "Batang", serif';
         const tintBuf = document.createElement("canvas");
         const tintPx = 256;
@@ -576,38 +783,67 @@ export default function SojeonStampClient() {
 
           const drawW = slot.cellW * fontScale;
           const drawH = slot.cellH * fontScale;
-          const cx = outerX + slot.cx;
-          const cy = outerY + slot.cy;
+          const cx = innerX + slot.cx;
+          const cy = innerY + slot.cy;
 
           tCtx.save();
           tCtx.translate(cx, cy);
 
-          // 1순위: 개원소전 벡터 웹폰트 (전각 칸 비율에 맞게 우아하게 스케일)
           if (sealFontReady && code && isHanjaChar(ch)) {
             const sealStr = hexToSealUnicode(code);
             if (sealStr) {
-              // 원본 소전은 가로:세로 ≈ 0.56:1 → 셀 비율에 맞춰 부드럽게 보정 (과도한 왜곡 제한)
-              const baseSize = drawH * 1.05;
-              const estGlyphW = baseSize * 0.58;
-              const desiredSx = Math.max(0.75, Math.min(1.52, drawW / Math.max(1, estGlyphW)));
-              const desiredSy = Math.max(0.85, Math.min(1.18, drawH / Math.max(1, baseSize * 0.85)));
+              // 바탕3 황금비율 웹폰트(약 0.78:1)를 셀 크기에 꽉 차게 맞춤
+              const baseSize = drawH * 1.04;
+              const estGlyphW = baseSize * 0.76;
+              const desiredSx = Math.max(0.68, Math.min(1.55, drawW / Math.max(1, estGlyphW)));
+              const desiredSy = Math.max(0.75, Math.min(1.25, drawH / Math.max(1, baseSize * 0.88)));
               tCtx.scale(desiredSx, desiredSy);
-              tCtx.fillStyle = inkHex;
               tCtx.font = `400 ${Math.round(baseSize)}px "${SEAL_WEBFONT_NAME}"`;
               tCtx.textAlign = "center";
               tCtx.textBaseline = "middle";
-              // 전각 느낌을 살리기 위해 미세한 획 굵기 보강
               tCtx.lineJoin = "round";
-              tCtx.lineWidth = Math.max(1, baseSize * 0.018);
-              tCtx.strokeStyle = inkHex;
-              tCtx.strokeText(sealStr, 0, baseSize * 0.04);
-              tCtx.fillText(sealStr, 0, baseSize * 0.04);
+              tCtx.lineCap = "round";
+              const yOff = baseSize * 0.03;
+
+              if (strokeWeight > 0) {
+                // 굵게 (전각의 힘 있는 획)
+                tCtx.fillStyle = inkHex;
+                tCtx.strokeStyle = inkHex;
+                tCtx.lineWidth = Math.max(1, baseSize * strokeWeight * 0.0115);
+                tCtx.strokeText(sealStr, 0, yOff);
+                tCtx.fillText(sealStr, 0, yOff);
+              } else if (strokeWeight < 0) {
+                // 세밀하게/가늘게 (세주문 細朱文 스타일: 외곽선에서 균일하게 깎아냄!)
+                const gBuf = document.createElement("canvas");
+                const gSize = Math.round(Math.max(120, baseSize * 1.5) * scale);
+                gBuf.width = gSize;
+                gBuf.height = gSize;
+                const gCtx = gBuf.getContext("2d");
+                if (gCtx) {
+                  gCtx.scale(scale, scale);
+                  const half = gSize / (2 * scale);
+                  gCtx.font = `400 ${Math.round(baseSize)}px "${SEAL_WEBFONT_NAME}"`;
+                  gCtx.textAlign = "center";
+                  gCtx.textBaseline = "middle";
+                  gCtx.lineJoin = "round";
+                  gCtx.fillStyle = inkHex;
+                  gCtx.fillText(sealStr, half, half + yOff);
+                  gCtx.globalCompositeOperation = "destination-out";
+                  gCtx.strokeStyle = "#000000";
+                  gCtx.lineWidth = Math.max(0.8, baseSize * Math.abs(strokeWeight) * 0.0095);
+                  gCtx.strokeText(sealStr, half, half + yOff);
+                  const drawSpan = gSize / scale;
+                  tCtx.drawImage(gBuf, -drawSpan / 2, -drawSpan / 2, drawSpan, drawSpan);
+                }
+              } else {
+                tCtx.fillStyle = inkHex;
+                tCtx.fillText(sealStr, 0, yOff);
+              }
               tCtx.restore();
               continue;
             }
           }
 
-          // 2순위: 說文 스프라이트
           if (sw && isHanjaChar(ch) && tintCtx) {
             const img = spriteMap.get(sw[0]);
             if (img && img.naturalWidth > 0) {
@@ -621,15 +857,13 @@ export default function SojeonStampClient() {
               tintCtx.fillStyle = inkHex;
               tintCtx.fillRect(0, 0, tintPx, tintPx);
               tintCtx.globalCompositeOperation = "source-over";
-              const side = Math.min(drawW, drawH);
-              tCtx.drawImage(tintBuf, -side / 2, -side / 2, side, side);
+              tCtx.drawImage(tintBuf, -drawW / 2, -drawH / 2, drawW, drawH);
               tCtx.restore();
               continue;
             }
           }
 
-          // 3순위: 한글·영문·미등록 문자 (명조체)
-          const fSize = Math.min(drawW, drawH) * 0.84;
+          const fSize = Math.min(drawW, drawH) * 0.86;
           tCtx.fillStyle = inkHex;
           tCtx.font = `700 ${Math.round(fSize)}px ${serifFallback}`;
           tCtx.textAlign = "center";
@@ -638,58 +872,86 @@ export default function SojeonStampClient() {
           tCtx.restore();
         }
 
-        // 글자 레이어를 도장 본체에 합성
+        // 원형·타원·팔각·육각·마름모 모양에 글씨가 그림처럼 녹아들도록 워프 적용!
+        const finalTextLayer = useWarp
+          ? warpTextLayerToShape(
+              textLayer,
+              shape,
+              {
+                x: innerX * scale,
+                y: innerY * scale,
+                w: innerW * scale,
+                h: innerH * scale,
+              },
+              shapeWarp
+            )
+          : textLayer;
+
+        // 도장 내부 모양으로 깔끔하게 클리핑 (양각은 테두리에 자연스럽게 접변, 음각은 바깥 뚫림 방지)
         wCtx.save();
+        const clipInset = carveStyle === "yin" ? Math.max(3, bw * 0.35) : Math.max(2, bw * 0.55);
+        traceShapePath(
+          wCtx,
+          shape,
+          outerX + clipInset,
+          outerY + clipInset,
+          outerW - clipInset * 2,
+          outerH - clipInset * 2,
+          Math.max(0, cornerRadius - clipInset * 0.4)
+        );
+        wCtx.clip();
+
         wCtx.setTransform(1, 0, 0, 1, 0, 0);
         if (carveStyle === "yin") {
-          // 음각(白文): 빨간 도장 몸통에서 글자 모양을 투명하게 파냄!
           wCtx.globalCompositeOperation = "destination-out";
-          wCtx.drawImage(textLayer, 0, 0);
+          wCtx.drawImage(finalTextLayer, 0, 0);
         } else {
-          // 양각(朱文): 빨간 글씨를 그대로 올림
           wCtx.globalCompositeOperation = "source-over";
-          wCtx.drawImage(textLayer, 0, 0);
+          wCtx.drawImage(finalTextLayer, 0, 0);
         }
         wCtx.restore();
       }
 
-      // 3) 전각 돌 질감 (파임·인주 결 효과) 적용
+      // 3) 전각 돌 질감 (파임·인주 결 효과)
       if (textureLevel !== "clean") {
         const rand = mulberry32(textureSeed);
         const isClassic = textureLevel === "classic";
-        const speckleCount = isClassic ? 680 : 280;
-        const edgeChips = isClassic ? 28 : 11;
+        const speckleCount = isClassic ? 620 : 240;
+        const edgeChips = isClassic ? 26 : 10;
 
         wCtx.save();
         wCtx.globalCompositeOperation = "destination-out";
 
-        // (a) 인주 표면의 미세한 한지·돌결 기공
         for (let i = 0; i < speckleCount; i++) {
           const px = outerX + rand() * outerW;
           const py = outerY + rand() * outerH;
-          const rx = (isClassic ? 0.9 : 0.65) + rand() * (isClassic ? 2.6 : 1.6);
-          const ry = (isClassic ? 0.7 : 0.5) + rand() * (isClassic ? 2.0 : 1.3);
+          const rx = (isClassic ? 0.85 : 0.6) + rand() * (isClassic ? 2.4 : 1.4);
+          const ry = (isClassic ? 0.65 : 0.45) + rand() * (isClassic ? 1.8 : 1.1);
           const rot = rand() * Math.PI;
-          const alpha = (isClassic ? 0.45 : 0.28) + rand() * (isClassic ? 0.55 : 0.45);
+          const alpha = (isClassic ? 0.42 : 0.25) + rand() * (isClassic ? 0.52 : 0.42);
           wCtx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
           wCtx.beginPath();
           wCtx.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2);
           wCtx.fill();
         }
 
-        // (b) 테두리(변란) 가장자리 자연스러운 칼 파임(殘破) 효과
         for (let i = 0; i < edgeChips; i++) {
           let ex = outerX;
           let ey = outerY;
+          const ang = rand() * Math.PI * 2;
           if (shape === "circle" || shape === "oval") {
-            const ang = rand() * Math.PI * 2;
-            const rOffset = (rand() - 0.5) * bw * 0.65;
-            ex = outerX + outerW / 2 + Math.cos(ang) * (outerW / 2 + rOffset);
-            ey = outerY + outerH / 2 + Math.sin(ang) * (outerH / 2 + rOffset);
+            const rOff = (rand() - 0.5) * bw * 0.6;
+            ex = outerX + outerW / 2 + Math.cos(ang) * (outerW / 2 + rOff);
+            ey = outerY + outerH / 2 + Math.sin(ang) * (outerH / 2 + rOff);
+          } else if (shape === "octagon" || shape === "hexagon" || shape === "diamond") {
+            const rp = polygonRadiusAtAngle(shape, ang);
+            const rOff = (rand() - 0.5) * bw * 0.5;
+            ex = outerX + outerW / 2 + Math.cos(ang) * (outerW / 2 * rp + rOff);
+            ey = outerY + outerH / 2 + Math.sin(ang) * (outerH / 2 * rp + rOff);
           } else {
             const side = Math.floor(rand() * 4);
             const t = rand();
-            const jitter = (rand() - 0.5) * bw * 0.7;
+            const jitter = (rand() - 0.5) * bw * 0.65;
             if (side === 0) {
               ex = outerX + t * outerW;
               ey = outerY + jitter;
@@ -704,7 +966,7 @@ export default function SojeonStampClient() {
               ey = outerY + t * outerH;
             }
           }
-          const chipR = (isClassic ? 2.5 : 1.6) + rand() * (isClassic ? 5.2 : 3.2);
+          const chipR = (isClassic ? 2.4 : 1.5) + rand() * (isClassic ? 4.8 : 2.8);
           wCtx.fillStyle = `rgba(0,0,0,${(0.65 + rand() * 0.35).toFixed(2)})`;
           wCtx.beginPath();
           wCtx.ellipse(ex, ey, chipR, chipR * (0.45 + rand() * 0.55), rand() * Math.PI, 0, Math.PI * 2);
@@ -713,7 +975,7 @@ export default function SojeonStampClient() {
         wCtx.restore();
       }
 
-      // 4) 최종 캔버스에 출력 (새길 모양이면 좌우 반전!)
+      // 4) 최종 출력 (새길 모양이면 좌우 반전)
       ctx.save();
       if (options.mirror) {
         ctx.translate(targetCanvas.width, 0);
@@ -722,7 +984,7 @@ export default function SojeonStampClient() {
       ctx.drawImage(work, 0, 0);
       ctx.restore();
 
-      // 5) 새길 모양 전용 십자 중심 가이드선 (미리보기용 — 전각돌 옮겨 그리기 도우미)
+      // 5) 새길 모양 십자 안내선
       if (options.withGuide) {
         ctx.save();
         ctx.scale(scale, scale);
@@ -744,52 +1006,50 @@ export default function SojeonStampClient() {
       dict,
       sealFontReady,
       borderThick,
+      innerMargin,
       carveStyle,
       inkHex,
       cornerRadius,
       direction,
       colMode,
-      spacing,
+      spacingPct,
       fontScale,
+      strokeWeight,
+      shapeWarp,
       textureLevel,
       textureSeed,
     ]
   );
 
-  // 설정 변경 시 2가지 캔버스 실시간 재렌더링
+  // 실시간 2종 캔버스 렌더링 (슬라이더 조절 시 부드럽게 즉시 반영!)
   useEffect(() => {
     let cancelled = false;
-    const run = async () => {
+    const timer = window.setTimeout(async () => {
       if (imprintCanvasRef.current && !cancelled) {
         await renderStampToCanvas(imprintCanvasRef.current, {
           mirror: false,
           withGuide: false,
-          pixelScale: 1.5,
+          pixelScale: 1.25,
         });
       }
       if (carveCanvasRef.current && !cancelled) {
         await renderStampToCanvas(carveCanvasRef.current, {
           mirror: true,
           withGuide: showCarveGuide,
-          pixelScale: 1.5,
+          pixelScale: 1.25,
         });
       }
-    };
-    run();
+    }, 16);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [renderStampToCanvas, showCarveGuide]);
 
-  // 고화질(1000px+) 투명 PNG 다운로드
   const handleDownloadPng = async (mirror: boolean) => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
     const hiCanvas = document.createElement("canvas");
-    await renderStampToCanvas(hiCanvas, {
-      mirror,
-      withGuide: false, // 저장 PNG는 항상 깨끗한 투명 도장!
-      pixelScale: 2.2,
-    });
+    await renderStampToCanvas(hiCanvas, { mirror, withGuide: false, pixelScale: 2.2 });
     const blob = await new Promise<Blob | null>((res) => hiCanvas.toBlob((b) => res(b), "image/png"));
     if (!blob) return showToast("이미지를 만들지 못했습니다.");
     const url = URL.createObjectURL(blob);
@@ -808,7 +1068,6 @@ export default function SojeonStampClient() {
     );
   };
 
-  // 2종 비교 도안 한 장에 저장 (왼쪽: 새길 모양 / 오른쪽: 찍힌 모양)
   const handleDownloadComparison = async () => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
     const cLeft = document.createElement("canvas");
@@ -826,7 +1085,6 @@ export default function SojeonStampClient() {
     const ctx = out.getContext("2d");
     if (!ctx) return;
 
-    // 따뜻한 한지 배경
     ctx.fillStyle = "#faf6ee";
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.strokeStyle = "rgba(184, 58, 45, 0.22)";
@@ -860,28 +1118,10 @@ export default function SojeonStampClient() {
     showToast("새길 모양 + 찍힌 모양 2종 비교 도안을 저장했습니다!");
   };
 
-  // 내 직인으로 저장 (소전자판 족자에 꽝 찍기 연동!)
-  const [savedMyStampLabel, setSavedMyStampLabel] = useState("");
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(MY_SEAL_STAMP_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.label) setSavedMyStampLabel(parsed.label);
-      }
-    } catch {
-      /* 무시 */
-    }
-  }, []);
-
   const handleRegisterMyStamp = async () => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
     const stampCanvas = document.createElement("canvas");
-    await renderStampToCanvas(stampCanvas, {
-      mirror: false,
-      withGuide: false,
-      pixelScale: 1.2,
-    });
+    await renderStampToCanvas(stampCanvas, { mirror: false, withGuide: false, pixelScale: 1.25 });
     const dataUrl = stampCanvas.toDataURL("image/png");
     const spec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
     const label = stampChars.join("");
@@ -903,7 +1143,6 @@ export default function SojeonStampClient() {
     }
   };
 
-  // 클립보드 바로 복사 (아래아한글·MS워드·카톡 Ctrl+V용)
   const handleCopyImage = async (mirror: boolean) => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
     const hiCanvas = document.createElement("canvas");
@@ -926,15 +1165,15 @@ export default function SojeonStampClient() {
     handleDownloadPng(mirror);
   };
 
-  const currentShapeSpec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
-  const sealCount = stampChars.filter((ch) => {
-    const info = dict?.c[ch];
-    return isHanjaChar(ch) && !!(info && (info[1] || info[2]));
-  }).length;
+  const strokeWeightLabel =
+    strokeWeight < 0
+      ? `세밀 ${strokeWeight}`
+      : strokeWeight === 0
+        ? "기본"
+        : `굵게 +${strokeWeight}`;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* 알림 토스트 */}
+    <div className="space-y-4">
       {toast && (
         <div
           role="status"
@@ -945,91 +1184,85 @@ export default function SojeonStampClient() {
       )}
 
       {/* ================================================================= */}
-      {/* 1. 결과 미리보기 2종 (찍힌 모양 + 도장에 새길 모양)                     */}
+      {/* 1. 도장 실시간 미리보기 + 바로 아래 밀착 조절 바 (한 화면 실시간 편집!)    */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] sm:rounded-[28px] bg-white/90 border border-[#b83a2d]/15 shadow-sm p-3.5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <section className="rounded-[24px] sm:rounded-[28px] bg-white/95 border border-[#b83a2d]/15 shadow-sm overflow-hidden">
+        {/* 상단 제목줄 */}
+        <div className="px-4 sm:px-6 py-3 bg-[#faf6ee]/70 border-b border-[#b83a2d]/10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#b83a2d] text-white text-sm font-serif font-black">
               印
             </span>
             <h2 className="text-sm sm:text-base font-bold text-foreground">
-              도장 실시간 미리보기 (2가지 모양)
+              도장 실시간 미리보기 (찍힌 모양 · 새길 모양)
             </h2>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {sealFontReady && (
               <span className="px-2.5 py-1 rounded-full bg-emerald-600/10 text-emerald-700 text-[11px] font-bold">
-                ✓ 소전 글꼴 적용됨
+                ✓ 소전 글꼴
               </span>
             )}
             <button
               type="button"
-              onClick={handleDownloadComparison}
-              className="px-3 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold cursor-pointer transition-colors"
+              onClick={handleRegisterMyStamp}
+              className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors"
             >
-              🖼️ 2종 한 장에 저장
+              🏮 내 직인 등록{savedMyStampLabel ? ` (${savedMyStampLabel})` : ""}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadComparison}
+              className="px-3 py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold cursor-pointer transition-colors"
+            >
+              🖼️ 2종 저장
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* ① 찍힌 모양 (완성 도장 / 정방향) */}
-          <div className="rounded-2xl border border-[#b83a2d]/20 bg-[#faf6ee] p-4 flex flex-col items-center">
+        {/* 2가지 도장 미리보기 카드 */}
+        <div className="p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* ① 찍힌 모양 */}
+          <div className="rounded-2xl border border-[#b83a2d]/20 bg-[#faf6ee] p-3.5 flex flex-col items-center">
             <div className="w-full flex items-center justify-between mb-2">
               <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-bold">
                 ① 찍힌 모양 (완성 도장)
               </span>
-              <span className="text-[11px] text-foreground/55 font-medium">
-                종이에 찍혔을 때 정방향
-              </span>
+              <span className="text-[11px] text-foreground/55 font-medium">정방향</span>
             </div>
 
-            <div className="w-full min-h-[240px] sm:min-h-[280px] flex items-center justify-center rounded-xl bg-[repeating-conic-gradient(#efe8dc_0%_25%,#faf6ee_0%_50%)_50%/18px_18px] border border-[#b83a2d]/10 p-4">
+            <div className="w-full min-h-[210px] sm:min-h-[240px] flex items-center justify-center rounded-xl bg-[repeating-conic-gradient(#efe8dc_0%_25%,#faf6ee_0%_50%)_50%/16px_16px] border border-[#b83a2d]/10 p-3">
               <canvas
                 ref={imprintCanvasRef}
                 style={{
                   maxWidth: "100%",
-                  maxHeight: currentShapeSpec.h >= currentShapeSpec.w ? "250px" : "180px",
+                  maxHeight: currentShapeSpec.h >= currentShapeSpec.w ? "220px" : "165px",
                   width: "auto",
                   height: "auto",
                 }}
               />
             </div>
 
-            <div className="w-full flex items-center justify-center gap-2 mt-3">
+            <div className="w-full flex items-center gap-2 mt-2.5">
               <button
                 type="button"
                 onClick={() => handleDownloadPng(false)}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
               >
                 💾 투명 PNG 저장
               </button>
               <button
                 type="button"
                 onClick={() => handleCopyImage(false)}
-                className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs sm:text-sm font-bold active:scale-95 transition-all cursor-pointer"
+                className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
               >
                 📋 복사
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleRegisterMyStamp}
-              className="w-full mt-2 py-2 px-3 rounded-xl bg-amber-600/10 hover:bg-amber-600/20 text-amber-900 border border-amber-600/25 text-xs font-bold active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <span>🏮 내 직인으로 등록 (소전자판 족자에 꽝 찍기)</span>
-              {savedMyStampLabel && (
-                <span className="px-1.5 py-0.5 rounded bg-white/80 text-[10px] text-[#9c2f24]">
-                  현재: {savedMyStampLabel}
-                </span>
-              )}
-            </button>
           </div>
 
-          {/* ② 도장에 새길 모양 (좌우 반전 / 전각용) */}
-          <div className="rounded-2xl border border-foreground/15 bg-stone-50 p-4 flex flex-col items-center">
+          {/* ② 도장에 새길 모양 (좌우 반전) */}
+          <div className="rounded-2xl border border-foreground/15 bg-stone-50 p-3.5 flex flex-col items-center">
             <div className="w-full flex items-center justify-between mb-2">
               <span className="px-2.5 py-0.5 rounded-full bg-stone-800 text-white text-[11px] font-bold">
                 ② 도장에 새길 모양 (좌우 반전)
@@ -1041,210 +1274,248 @@ export default function SojeonStampClient() {
                   onChange={(e) => setShowCarveGuide(e.target.checked)}
                   className="accent-stone-700"
                 />
-                십자 안내선
+                십자선
               </label>
             </div>
 
-            <div className="w-full min-h-[240px] sm:min-h-[280px] flex items-center justify-center rounded-xl bg-white border border-dashed border-stone-300 p-4">
+            <div className="w-full min-h-[210px] sm:min-h-[240px] flex items-center justify-center rounded-xl bg-white border border-dashed border-stone-300 p-3">
               <canvas
                 ref={carveCanvasRef}
                 style={{
                   maxWidth: "100%",
-                  maxHeight: currentShapeSpec.h >= currentShapeSpec.w ? "250px" : "180px",
+                  maxHeight: currentShapeSpec.h >= currentShapeSpec.w ? "220px" : "165px",
                   width: "auto",
                   height: "auto",
                 }}
               />
             </div>
 
-            <div className="w-full flex items-center justify-center gap-2 mt-3">
+            <div className="w-full flex items-center gap-2 mt-2.5">
               <button
                 type="button"
                 onClick={() => handleDownloadPng(true)}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
               >
                 💾 새길 도안 저장 (반전)
               </button>
               <button
                 type="button"
                 onClick={() => handleCopyImage(true)}
-                className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs sm:text-sm font-bold active:scale-95 transition-all cursor-pointer"
+                className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
               >
                 📋 복사
               </button>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* ================================================================= */}
-      {/* 2. 글자 입력 + 한글→해서→소전 변환기                                  */}
-      {/* ================================================================= */}
-      <section className="rounded-[24px] bg-white/90 border border-primary/10 shadow-sm p-4 sm:p-6 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-foreground">
-            1. 도장에 넣을 글자 입력 (1~9자)
-          </h2>
-          <span className="text-xs text-foreground/55">
-            현재 <strong>{stampChars.length}자</strong> (소전체 변환{" "}
-            <strong className="text-[#9c2f24]">{sealCount}자</strong>)
-          </span>
-        </div>
-
-        <div className="flex gap-2">
-          <input
-            ref={inputRef}
-            type="text"
-            value={text}
-            maxLength={12}
-            onChange={(e) => {
-              setText(e.target.value);
-              setCursorPos(e.target.selectionStart ?? e.target.value.length);
-            }}
-            onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
-            onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
-            onKeyDown={(e) => {
-              if (e.key === "F9" || e.key === "HanjaMode") {
-                e.preventDefault();
-                setHanjaOpen(true);
-              }
-            }}
-            placeholder="예: 한글 입력 후 「漢 한자」 누르거나 한자 직접 입력 (大韓民國)"
-            className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-primary/20 bg-background text-base sm:text-lg font-serif font-bold focus:outline-none focus:ring-2 focus:ring-[#b83a2d]/30"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              if (hanjaCandidates.items.length === 0) {
-                showToast("커서 바로 앞에 한글을 먼저 입력해 주세요 (예: 대, 한, 인)");
-                inputRef.current?.focus();
-              } else {
-                setHanjaOpen((v) => !v);
-              }
-            }}
-            className="px-4 py-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-sm font-black shrink-0 active:scale-95 transition-all cursor-pointer"
-          >
-            漢 한자
-          </button>
-        </div>
-
-        {/* 한자 후보 선택 바 */}
-        {(hanjaOpen || hanjaCandidates.items.length > 0) && hanjaCandidates.items.length > 0 && (
-          <div className="p-3 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20">
-            <div className="text-[11px] font-bold text-[#9c2f24] mb-2">
-              「{hanjaCandidates.reading}」 한자 선택 → 누르면 바로 소전체 도장에 들어갑니다
+        {/* ================================================================= */}
+        {/* 2. 도장 바로 아래 밀착 조절 메뉴 바 (보면서 바로 다듬기!)                */}
+        {/* ================================================================= */}
+        <div className="px-4 sm:px-6 py-4 bg-primary/[0.025] border-t border-primary/10 space-y-4">
+          {/* (A) 한 줄 글자 입력 + 漢 한자 변환 + 끝글자 */}
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                ref={inputRef}
+                type="text"
+                value={text}
+                maxLength={12}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setCursorPos(e.target.selectionStart ?? e.target.value.length);
+                }}
+                onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
+                onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
+                onKeyDown={(e) => {
+                  if (e.key === "F9" || e.key === "HanjaMode") {
+                    e.preventDefault();
+                    setHanjaOpen(true);
+                  }
+                }}
+                placeholder="한글 입력 후 「漢 한자」 누르거나 한자 직접 입력 (1~9자)"
+                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-primary/20 bg-white text-base font-serif font-bold focus:outline-none focus:ring-2 focus:ring-[#b83a2d]/30"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (hanjaCandidates.items.length === 0) {
+                    showToast("커서 바로 앞에 한글을 먼저 입력해 주세요 (예: 대, 한, 인)");
+                    inputRef.current?.focus();
+                  } else {
+                    setHanjaOpen((v) => !v);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-sm font-black shrink-0 active:scale-95 transition-all cursor-pointer"
+              >
+                漢 한자
+              </button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {hanjaCandidates.items.map((item, idx) => (
-                <button
-                  key={`${item.hanja}-${idx}`}
-                  type="button"
-                  onClick={() => applyCandidate(item.hanja, item.replaceLen)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#b83a2d] hover:text-white border border-[#b83a2d]/20 text-left transition-colors cursor-pointer group"
-                >
-                  <span className="text-base font-serif font-bold mr-1">{item.hanja}</span>
-                  <span className="text-[11px] text-foreground/60 group-hover:text-white/85">
-                    {item.hun.split(",")[0]}
-                  </span>
-                </button>
-              ))}
-            </div>
+
+            {/* 한자 후보 선택 바 */}
+            {(hanjaOpen || hanjaCandidates.items.length > 0) && hanjaCandidates.items.length > 0 && (
+              <div className="p-2.5 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20">
+                <div className="text-[11px] font-bold text-[#9c2f24] mb-1.5">
+                  「{hanjaCandidates.reading}」 한자 선택 → 누르면 바로 소전체 도장에 들어갑니다
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {hanjaCandidates.items.map((item, idx) => (
+                    <button
+                      key={`${item.hanja}-${idx}`}
+                      type="button"
+                      onClick={() => applyCandidate(item.hanja, item.replaceLen)}
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#b83a2d] hover:text-white border border-[#b83a2d]/20 text-left transition-colors cursor-pointer group"
+                    >
+                      <span className="text-sm font-serif font-bold mr-1">{item.hanja}</span>
+                      <span className="text-[11px] text-foreground/60 group-hover:text-white/85">
+                        {item.hun.split(",")[0]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
 
-        {/* 자주 쓰는 도장 끝글자 + 예시 도장 */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-[11px] font-bold text-foreground/55 mr-1">도장 끝글자:</span>
-          {[
-            { ch: "印", label: "+ 印 (도장 인)" },
-            { ch: "之印", label: "+ 之印 (의 도장)" },
-            { ch: "章", label: "+ 章 (도장 장)" },
-          ].map((btn) => (
-            <button
-              key={btn.ch}
-              type="button"
-              onClick={() => appendEndingChar(btn.ch)}
-              className="px-2.5 py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold cursor-pointer"
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
+          {/* (B) 핵심 슬라이더 6종 — 도장을 눈으로 보면서 바로 미세 조절! */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 p-3.5 rounded-2xl bg-white border border-primary/10">
+            <label className="block">
+              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <span>글자 굵기</span>
+                <span className="text-[#9c2f24]">{strokeWeightLabel}</span>
+              </div>
+              <input
+                type="range"
+                min={-3}
+                max={8}
+                step={1}
+                value={strokeWeight}
+                onChange={(e) => setStrokeWeight(parseInt(e.target.value, 10))}
+                className="w-full accent-[#b83a2d]"
+              />
+            </label>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-foreground/55 mr-1">빠른 예시:</span>
-          {STAMP_PRESETS.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => {
-                setText(p.text);
-                setCursorPos(p.text.length);
-                setShape(p.shape);
-                setDirection(p.dir);
-                setCarveStyle(p.carve);
-                setColMode("auto");
-              }}
-              className="px-2.5 py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/75 text-xs font-semibold cursor-pointer"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </section>
+            <label className="block">
+              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <span>글자 크기</span>
+                <span className="text-[#9c2f24]">{Math.round(fontScale * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.72}
+                max={1.32}
+                step={0.02}
+                value={fontScale}
+                onChange={(e) => setFontScale(parseFloat(e.target.value))}
+                className="w-full accent-[#b83a2d]"
+              />
+            </label>
 
-      {/* ================================================================= */}
-      {/* 3. 도장 모양 · 방향 · 양각/음각 · 질감 상세 설정                         */}
-      {/* ================================================================= */}
-      <section className="rounded-[24px] bg-white/90 border border-primary/10 shadow-sm p-4 sm:p-6 space-y-5">
-        {/* 도장 모양 선택 */}
-        <div>
-          <h3 className="text-sm font-bold text-foreground mb-2.5">2. 도장 모양 선택</h3>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-            {SHAPE_LIST.map((s) => {
-              const active = shape === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => handleSelectShape(s.id)}
-                  className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                    active
-                      ? "bg-[#b83a2d] text-white border-[#b83a2d] shadow-xs"
-                      : "bg-background hover:bg-primary/5 text-foreground border-primary/15"
-                  }`}
-                >
-                  <div className="text-xs sm:text-sm font-bold">{s.label}</div>
-                  <div className={`text-[10px] mt-0.5 ${active ? "text-white/80" : "text-foreground/50"}`}>
-                    {s.sub}
-                  </div>
-                </button>
-              );
-            })}
+            <label className="block">
+              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <span>테두리 밀착</span>
+                <span className="text-[#9c2f24]">{innerMargin === 0 ? "꽉참" : `${innerMargin}px`}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={42}
+                step={1}
+                value={innerMargin}
+                onChange={(e) => setInnerMargin(parseInt(e.target.value, 10))}
+                className="w-full accent-[#b83a2d]"
+              />
+            </label>
+
+            <label className="block">
+              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <span>테두리 굵기</span>
+                <span className="text-[#9c2f24]">{borderThick}px</span>
+              </div>
+              <input
+                type="range"
+                min={2}
+                max={36}
+                step={1}
+                value={borderThick}
+                onChange={(e) => setBorderThick(parseInt(e.target.value, 10))}
+                className="w-full accent-[#b83a2d]"
+              />
+            </label>
+
+            <label className="block">
+              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <span>글자 간격</span>
+                <span className="text-[#9c2f24]">{spacingPct}%</span>
+              </div>
+              <input
+                type="range"
+                min={-10}
+                max={28}
+                step={1}
+                value={spacingPct}
+                onChange={(e) => setSpacingPct(parseInt(e.target.value, 10))}
+                className="w-full accent-[#b83a2d]"
+              />
+            </label>
+
+            {currentShapeSpec.canWarp ? (
+              <label className="block">
+                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                  <span>모양 녹아들기</span>
+                  <span className="text-[#9c2f24]">{Math.round(shapeWarp * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={shapeWarp}
+                  onChange={(e) => setShapeWarp(parseFloat(e.target.value))}
+                  className="w-full accent-[#b83a2d]"
+                />
+              </label>
+            ) : (
+              <label className="block">
+                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                  <span>모서리 둥글기</span>
+                  <span className="text-[#9c2f24]">{cornerRadius}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={70}
+                  step={2}
+                  value={cornerRadius}
+                  onChange={(e) => setCornerRadius(parseInt(e.target.value, 10))}
+                  className="w-full accent-[#b83a2d]"
+                />
+              </label>
+            )}
           </div>
-        </div>
 
-        {/* 글자 배치 방향 + 줄 수 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* (C) 도장 모양 8종 (원·타원·사각·팔각·육각·마름모) */}
           <div>
-            <h3 className="text-sm font-bold text-foreground mb-2">3. 글자 방향</h3>
-            <div className="grid grid-cols-2 gap-1.5">
-              {DIRECTION_LIST.map((d) => {
-                const active = direction === d.id;
+            <div className="text-[11px] font-bold text-foreground/60 mb-1.5">
+              도장 모양 (원형·타원·다각형은 서체가 모양에 맞게 곡선으로 녹아듭니다)
+            </div>
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+              {SHAPE_LIST.map((s) => {
+                const active = shape === s.id;
                 return (
                   <button
-                    key={d.id}
+                    key={s.id}
                     type="button"
-                    onClick={() => setDirection(d.id)}
-                    className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    onClick={() => handleSelectShape(s.id)}
+                    className={`py-2 px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
                       active
-                        ? "bg-foreground text-white border-foreground"
-                        : "bg-background hover:bg-primary/5 text-foreground border-primary/15"
+                        ? "bg-[#b83a2d] text-white border-[#b83a2d] shadow-xs"
+                        : "bg-white hover:bg-primary/5 text-foreground border-primary/15"
                     }`}
                   >
-                    <div className="text-xs font-bold">{d.label}</div>
-                    <div className={`text-[10px] ${active ? "text-white/75" : "text-foreground/50"}`}>
-                      {d.desc}
+                    <div className="text-[11px] sm:text-xs font-bold leading-tight">{s.label}</div>
+                    <div className={`text-[9px] mt-0.5 ${active ? "text-white/80" : "text-foreground/45"}`}>
+                      {s.sub}
                     </div>
                   </button>
                 );
@@ -1252,25 +1523,43 @@ export default function SojeonStampClient() {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <h3 className="text-sm font-bold text-foreground mb-2">줄(열) 배치</h3>
-              <div className="flex gap-1.5">
+          {/* (D) 방향 · 줄수 · 양각/음각 · 돌질감 · 인주색 한눈에 */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* 방향 & 줄 수 */}
+            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+              <div className="text-[11px] font-bold text-foreground/60">글자 방향 · 줄 수</div>
+              <div className="grid grid-cols-2 gap-1">
+                {DIRECTION_LIST.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDirection(d.id)}
+                    className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                      direction === d.id
+                        ? "bg-foreground text-white border-foreground"
+                        : "bg-background text-foreground/75 border-primary/15 hover:bg-primary/5"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-1">
                 {(
                   [
-                    { id: "auto", label: "자동 추천" },
-                    { id: 1, label: "1줄로 나란히" },
-                    { id: 2, label: "2줄 나누기" },
+                    { id: "auto", label: "자동" },
+                    { id: 1, label: "1줄" },
+                    { id: 2, label: "2줄" },
                   ] as const
                 ).map((m) => (
                   <button
                     key={String(m.id)}
                     type="button"
                     onClick={() => setColMode(m.id)}
-                    className={`flex-1 py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                    className={`flex-1 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
                       colMode === m.id
-                        ? "bg-foreground text-white border-foreground"
-                        : "bg-background hover:bg-primary/5 text-foreground/75 border-primary/15"
+                        ? "bg-primary text-white border-primary"
+                        : "bg-background text-foreground/70 border-primary/15"
                     }`}
                   >
                     {m.label}
@@ -1279,185 +1568,148 @@ export default function SojeonStampClient() {
               </div>
             </div>
 
-            <div>
-              <h3 className="text-sm font-bold text-foreground mb-2">새김 방식 (양각 · 음각)</h3>
+            {/* 양각/음각 + 인주색 */}
+            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+              <div className="text-[11px] font-bold text-foreground/60">새김 방식 · 인주 색상</div>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setCarveStyle("yang")}
-                  className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                  className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
                     carveStyle === "yang"
                       ? "bg-[#b83a2d] text-white border-[#b83a2d]"
-                      : "bg-background hover:bg-primary/5 text-foreground border-primary/15"
+                      : "bg-background text-foreground/75 border-primary/15"
                   }`}
                 >
-                  양각 · 朱文 (빨간 글씨)
+                  양각 (朱文)
                 </button>
                 <button
                   type="button"
                   onClick={() => setCarveStyle("yin")}
-                  className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                  className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
                     carveStyle === "yin"
                       ? "bg-[#b83a2d] text-white border-[#b83a2d]"
-                      : "bg-background hover:bg-primary/5 text-foreground border-primary/15"
+                      : "bg-background text-foreground/75 border-primary/15"
                   }`}
                 >
-                  음각 · 白文 (빨간 바탕)
+                  음각 (白文)
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 전각 돌 질감 + 인주 색상 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1 border-t border-primary/10">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-foreground">4. 전각 돌 질감 (파임 효과)</h3>
-              {textureLevel !== "clean" && (
-                <button
-                  type="button"
-                  onClick={() => setTextureSeed((s) => s + 137)}
-                  className="text-xs font-bold text-[#9c2f24] hover:underline cursor-pointer"
-                >
-                  🎲 질감 새로 찍기
-                </button>
-              )}
-            </div>
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { id: "clean", label: "깔끔 (선명)" },
-                  { id: "mild", label: "은은한 돌질감" },
-                  { id: "classic", label: "고전 전각" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTextureLevel(t.id)}
-                  className={`flex-1 py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
-                    textureLevel === t.id
-                      ? "bg-foreground text-white border-foreground"
-                      : "bg-background hover:bg-primary/5 text-foreground/75 border-primary/15"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-bold text-foreground mb-2">인주 색상</h3>
-            <div className="flex flex-wrap gap-2">
-              {INK_COLORS.map((c) => {
-                const active = inkHex === c.hex;
-                return (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {INK_COLORS.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setInkHex(c.hex)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
-                      active
-                        ? "border-foreground bg-foreground/5 ring-2 ring-foreground/20"
-                        : "border-primary/15 bg-background hover:bg-primary/5"
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
+                      inkHex === c.hex
+                        ? "border-foreground bg-foreground/5 ring-1 ring-foreground/20"
+                        : "border-primary/15 bg-background"
                     }`}
                   >
                     <span
-                      className="w-3.5 h-3.5 rounded-full inline-block border border-black/15"
+                      className="w-3 h-3 rounded-full inline-block"
                       style={{ backgroundColor: c.hex }}
                     />
                     {c.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+            </div>
+
+            {/* 전각 돌 질감 + 끝글자 추가 */}
+            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-foreground/60">전각 돌 질감</span>
+                {textureLevel !== "clean" && (
+                  <button
+                    type="button"
+                    onClick={() => setTextureSeed((s) => s + 137)}
+                    className="text-[11px] font-bold text-[#9c2f24] hover:underline cursor-pointer"
+                  >
+                    🎲 새로 찍기
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-1">
+                {(
+                  [
+                    { id: "clean", label: "깔끔" },
+                    { id: "mild", label: "은은" },
+                    { id: "classic", label: "고전" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTextureLevel(t.id)}
+                    className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                      textureLevel === t.id
+                        ? "bg-foreground text-white border-foreground"
+                        : "bg-background text-foreground/75 border-primary/15"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {[
+                  { ch: "印", label: "+ 印" },
+                  { ch: "之印", label: "+ 之印" },
+                  { ch: "章", label: "+ 章" },
+                ].map((btn) => (
+                  <button
+                    key={btn.ch}
+                    type="button"
+                    onClick={() => appendEndingChar(btn.ch)}
+                    className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[11px] font-bold cursor-pointer"
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* 세부 크기·여백 슬라이더 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-primary/10">
-          <label className="block">
-            <div className="flex justify-between text-xs font-bold text-foreground/75 mb-1">
-              <span>글자 크기</span>
-              <span>{Math.round(fontScale * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0.72}
-              max={1.12}
-              step={0.02}
-              value={fontScale}
-              onChange={(e) => setFontScale(parseFloat(e.target.value))}
-              className="w-full accent-[#b83a2d]"
-            />
-          </label>
-
-          <label className="block">
-            <div className="flex justify-between text-xs font-bold text-foreground/75 mb-1">
-              <span>테두리 굵기</span>
-              <span>{borderThick}px</span>
-            </div>
-            <input
-              type="range"
-              min={6}
-              max={32}
-              step={1}
-              value={borderThick}
-              onChange={(e) => setBorderThick(parseInt(e.target.value, 10))}
-              className="w-full accent-[#b83a2d]"
-            />
-          </label>
-
-          <label className="block">
-            <div className="flex justify-between text-xs font-bold text-foreground/75 mb-1">
-              <span>글자 간격</span>
-              <span>{Math.round((spacing - 0.9) * 200)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0.95}
-              max={1.35}
-              step={0.02}
-              value={spacing}
-              onChange={(e) => setSpacing(parseFloat(e.target.value))}
-              className="w-full accent-[#b83a2d]"
-            />
-          </label>
-
-          {shape !== "circle" && shape !== "oval" && (
-            <label className="block">
-              <div className="flex justify-between text-xs font-bold text-foreground/75 mb-1">
-                <span>모서리 둥글기</span>
-                <span>{cornerRadius}px</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={60}
-                step={2}
-                value={cornerRadius}
-                onChange={(e) => setCornerRadius(parseInt(e.target.value, 10))}
-                className="w-full accent-[#b83a2d]"
-              />
-            </label>
-          )}
+          {/* (E) 빠른 예시 도장 */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold text-foreground/55 mr-1">빠른 예시:</span>
+            {STAMP_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => {
+                  setText(p.text);
+                  setCursorPos(p.text.length);
+                  setShape(p.shape);
+                  setDirection(p.dir);
+                  setCarveStyle(p.carve);
+                  setShapeWarp(p.warp);
+                  setStrokeWeight(p.stroke);
+                  setColMode("auto");
+                }}
+                className="px-2.5 py-1 rounded-full bg-white hover:bg-foreground/5 border border-primary/15 text-foreground/80 text-[11px] font-semibold cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 하단 안내 & 소전 자판 이동 */}
+      {/* 하단 안내 & 소전자판 족자 연동 링크 */}
       <div className="rounded-2xl bg-primary/[0.04] border border-primary/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground/70">
         <div>
-          <strong className="text-foreground">💡 활용 팁:</strong>{" "}
-          <strong>① 찍힌 모양 투명 PNG</strong>는 아래아한글·MS워드·서예 작품 사진 위에 그대로 얹어 낙관처럼 쓸 수 있고,{" "}
-          <strong>② 도장에 새길 모양(좌우 반전)</strong>은 실제 전각돌·나무 도장을 새길 때 거울 도안으로 그대로 쓰시면 됩니다!
+          <strong className="text-foreground">💡 전각 꿀팁:</strong>{" "}
+          원형·타원·팔각·육각·마름모에서 <strong>「모양 녹아들기」</strong>를 높이면 서체가 테두리 곡선을 따라 그림처럼 꽉 채워집니다! 완성된 도장은{" "}
+          <strong>「🏮 내 직인 등록」</strong>을 누르면 <strong>소전자판 족자</strong> 구석에 자동으로 꽝 찍힙니다.
         </div>
         <Link
           href="/sojeon-keyboard"
           className="px-3.5 py-1.5 rounded-full bg-white border border-primary/20 text-primary font-bold hover:bg-primary/5 whitespace-nowrap"
         >
-          ⌨️ 소전 한자 키보드 가기 →
+          ⌨️ 소전자판 족자에 찍으러 가기 →
         </Link>
       </div>
     </div>
