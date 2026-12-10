@@ -2,35 +2,35 @@
   "poetry": [
     {
       "rank": 1,
-      "title": "어쩌다 한국인",
-      "author": "나태주"
+      "title": "모든 별은 당신에게 닿아 있다",
+      "author": "정호승"
     },
     {
       "rank": 2,
-      "title": "우리가 스쳐 지나간",
-      "author": "이해인"
+      "title": "내가 사랑하는 사람",
+      "author": "정호승"
     },
     {
       "rank": 3,
-      "title": "서른의 반격",
-      "author": "류시화"
+      "title": "너무 한낮의 연애",
+      "author": "김금희"
     }
   ],
   "farming": [
     {
       "rank": 1,
-      "title": "귀농귀촌 교과서",
-      "author": "농민신문사"
+      "title": "시골에서 살 만한가",
+      "author": "이성보"
     },
     {
       "rank": 2,
       "title": "주말농장 텃밭 가꾸기",
-      "author": "국립원예특작과학원"
+      "author": "김정호"
     },
     {
       "rank": 3,
-      "title": "도시농부를 위한 텃밭 백과",
-      "author": "박경호"
+      "title": "귀농사계절",
+      "author": "박영환"
     }
   ]
 }

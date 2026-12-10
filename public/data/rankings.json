@@ -3,56 +3,56 @@
     "id": 1,
     "name": "삼성전자",
     "symbol": "005930.KS",
-    "value": "187,900",
-    "change": "3.02%",
+    "value": "186,900",
+    "change": "2.47%",
     "isUp": true
   },
   {
     "id": 2,
     "name": "SK하이닉스",
     "symbol": "000660.KS",
-    "value": "1,281,000",
-    "change": "4.23%",
+    "value": "1,268,000",
+    "change": "3.17%",
     "isUp": true
   },
   {
     "id": 3,
     "name": "LG에너지솔루션",
     "symbol": "373220.KS",
-    "value": "342,000",
-    "change": "2.86%",
+    "value": "340,000",
+    "change": "2.26%",
     "isUp": true
   },
   {
     "id": 4,
     "name": "현대차",
     "symbol": "005380.KS",
-    "value": "279,000",
-    "change": "1.64%",
+    "value": "278,000",
+    "change": "1.28%",
     "isUp": true
   },
   {
     "id": 5,
     "name": "POSCO홀딩스",
     "symbol": "005490.KS",
-    "value": "288,500",
-    "change": "0.52%",
-    "isUp": true
+    "value": "286,000",
+    "change": "0.35%",
+    "isUp": false
   },
   {
     "id": 6,
     "name": "셀트리온",
     "symbol": "068270.KS",
-    "value": "222,000",
-    "change": "0.00%",
-    "isUp": true
+    "value": "220,500",
+    "change": "0.68%",
+    "isUp": false
   },
   {
     "id": 7,
     "name": "기아",
     "symbol": "000270.KS",
-    "value": "98,600",
-    "change": "0.61%",
+    "value": "98,200",
+    "change": "0.20%",
     "isUp": true
   }
 ]
