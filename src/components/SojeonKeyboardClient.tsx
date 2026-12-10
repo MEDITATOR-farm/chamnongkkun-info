@@ -648,7 +648,7 @@ export default function SojeonKeyboardClient() {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/\n/g, "<br>");
-    const html = `<html><body><!--StartFragment--><span style="font-family:'참농꾼 소전 바탕','Chamnongkkun Sojeon Batang','참농꾼 소전 HWP',serif;font-size:18pt;">${escaped}</span><!--EndFragment--></body></html>`;
+    const html = `<html><body><!--StartFragment--><span style="font-family:'참농꾼 소전 바탕3','Chamnongkkun Sojeon Batang3','참농꾼 소전 바탕','Chamnongkkun Sojeon Batang',serif;font-size:16pt;">${escaped}</span><!--EndFragment--></body></html>`;
     try {
       if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
         await navigator.clipboard.write([
@@ -657,7 +657,7 @@ export default function SojeonKeyboardClient() {
             "text/plain": new Blob([text], { type: "text/plain" }),
           }),
         ]);
-        showToast("한글(HWP)·워드용 소전 복사 완료! 문서에서 Ctrl+V 하세요.");
+        showToast("한글(HWP)·워드용 소전(바탕3) 복사 완료! 문서에서 Ctrl+V 하세요.");
         return;
       }
     } catch {
@@ -665,7 +665,7 @@ export default function SojeonKeyboardClient() {
     }
     copyTextHelper(
       text,
-      "해서체 복사 완료! 한글(HWP)에 붙여넣은 뒤 글꼴을 '참농꾼 소전 바탕'으로 바꾸세요."
+      "해서체 복사 완료! 한글(HWP)에 붙여넣은 뒤 글꼴을 '참농꾼 소전 바탕3'으로 바꾸세요."
     );
   };
 
