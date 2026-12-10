@@ -315,10 +315,10 @@ export default function SojeonKeyboardClient() {
     toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
   }, []);
 
-  // 사전 불러오기
+  // 사전 불러오기 (브라우저 구버전 캐시 방지)
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/sojeon-keyboard-dict.json", { cache: "force-cache" })
+    fetch("/data/sojeon-keyboard-dict.json?v=20261210", { cache: "no-cache" })
       .then((res) => {
         if (!res.ok) throw new Error("사전 파일을 불러오지 못했습니다.");
         return res.json();
@@ -638,6 +638,35 @@ export default function SojeonKeyboardClient() {
   const handleCopyKaishu = () => {
     if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
     copyTextHelper(text, "해서체 원문이 복사되었습니다!");
+  };
+
+  // 아래아한글(.hwp)·MS워드 전용 소전 서식 복사 (붙여넣기 즉시 '참농꾼 소전 바탕' 글꼴 자동 적용!)
+  const handleCopyForHwp = async () => {
+    if (!text.trim()) return showToast("먼저 내용을 입력해 주세요.");
+    const escaped = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\n/g, "<br>");
+    const html = `<html><body><!--StartFragment--><span style="font-family:'참농꾼 소전 바탕','Chamnongkkun Sojeon Batang','참농꾼 소전 HWP',serif;font-size:18pt;">${escaped}</span><!--EndFragment--></body></html>`;
+    try {
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([html], { type: "text/html" }),
+            "text/plain": new Blob([text], { type: "text/plain" }),
+          }),
+        ]);
+        showToast("한글(HWP)·워드용 소전 복사 완료! 문서에서 Ctrl+V 하세요.");
+        return;
+      }
+    } catch {
+      /* fallback */
+    }
+    copyTextHelper(
+      text,
+      "해서체 복사 완료! 한글(HWP)에 붙여넣은 뒤 글꼴을 '참농꾼 소전 바탕'으로 바꾸세요."
+    );
   };
 
   const handleCopyStudyFormat = () => {
@@ -1592,6 +1621,14 @@ export default function SojeonKeyboardClient() {
 
             {textCopyMenuOpen && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopyForHwp}
+                  className="px-3 py-1.5 rounded-full bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-800 text-xs font-bold cursor-pointer"
+                  title="아래아한글(.hwp)·MS워드에 Ctrl+V 하면 '참농꾼 소전 바탕' 글꼴로 바로 붙여넣기!"
+                >
+                  📄 한글(HWP)·워드 복사
+                </button>
                 <button
                   type="button"
                   onClick={handleCopyUnicodeSeal}
