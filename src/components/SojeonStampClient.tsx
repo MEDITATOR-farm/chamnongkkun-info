@@ -19,7 +19,8 @@ type TextureLevel = "clean" | "mild" | "classic";
 
 const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const SEAL_WEBFONT_NAME = "KaiyuanSmallSealStampWeb";
-const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210";
+const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210-b3";
+const MY_SEAL_STAMP_KEY = "chamnongkkun-my-seal-stamp-v1";
 
 const SHAPE_LIST: Array<{
   id: StampShape;
@@ -859,6 +860,49 @@ export default function SojeonStampClient() {
     showToast("새길 모양 + 찍힌 모양 2종 비교 도안을 저장했습니다!");
   };
 
+  // 내 직인으로 저장 (소전자판 족자에 꽝 찍기 연동!)
+  const [savedMyStampLabel, setSavedMyStampLabel] = useState("");
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(MY_SEAL_STAMP_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.label) setSavedMyStampLabel(parsed.label);
+      }
+    } catch {
+      /* 무시 */
+    }
+  }, []);
+
+  const handleRegisterMyStamp = async () => {
+    if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
+    const stampCanvas = document.createElement("canvas");
+    await renderStampToCanvas(stampCanvas, {
+      mirror: false,
+      withGuide: false,
+      pixelScale: 1.2,
+    });
+    const dataUrl = stampCanvas.toDataURL("image/png");
+    const spec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
+    const label = stampChars.join("");
+    try {
+      localStorage.setItem(
+        MY_SEAL_STAMP_KEY,
+        JSON.stringify({
+          label,
+          shape,
+          aspect: spec.w / spec.h,
+          dataUrl,
+          savedAt: new Date().toISOString(),
+        })
+      );
+      setSavedMyStampLabel(label);
+      showToast(`「${label}」 내 직인으로 등록 완료! 소전자판 족자에 바로 찍힙니다.`);
+    } catch {
+      showToast("브라우저 저장 공간이 부족해 등록하지 못했습니다.");
+    }
+  };
+
   // 클립보드 바로 복사 (아래아한글·MS워드·카톡 Ctrl+V용)
   const handleCopyImage = async (mirror: boolean) => {
     if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
@@ -969,6 +1013,19 @@ export default function SojeonStampClient() {
                 📋 복사
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={handleRegisterMyStamp}
+              className="w-full mt-2 py-2 px-3 rounded-xl bg-amber-600/10 hover:bg-amber-600/20 text-amber-900 border border-amber-600/25 text-xs font-bold active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>🏮 내 직인으로 등록 (소전자판 족자에 꽝 찍기)</span>
+              {savedMyStampLabel && (
+                <span className="px-1.5 py-0.5 rounded bg-white/80 text-[10px] text-[#9c2f24]">
+                  현재: {savedMyStampLabel}
+                </span>
+              )}
+            </button>
           </div>
 
           {/* ② 도장에 새길 모양 (좌우 반전 / 전각용) */}
