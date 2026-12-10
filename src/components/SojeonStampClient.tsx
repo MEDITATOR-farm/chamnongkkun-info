@@ -6,7 +6,10 @@ import {
   addStampToVault,
   loadStampVault,
   removeStampFromVault,
+  SEAL_KIND_MAP,
+  SEAL_KINDS,
   type SavedSealStamp,
+  type SealKind,
 } from "@/lib/stampVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX 또는 null, 교육용1800 여부]
@@ -520,6 +523,7 @@ export default function SojeonStampClient() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // 도장 옵션 — 기본값부터 "테두리에 꽉 차고 힘이 넘치는 전통 전각"으로 세팅!
+  const [sealKind, setSealKind] = useState<SealKind>("name");
   const [shape, setShape] = useState<StampShape>("square");
   const [direction, setDirection] = useState<StampDirection>("v-rtl");
   const [colMode, setColMode] = useState<"auto" | 1 | 2>("auto");
@@ -658,6 +662,73 @@ export default function SojeonStampClient() {
     } else if (nextShape !== "hrect" && (direction === "h-ltr" || direction === "h-rtl")) {
       setDirection("v-rtl");
     }
+  };
+
+  // 전통 낙인 6종 용도 선택 시 전통 전각 규격 자동 추천
+  const handleSelectSealKind = (kind: SealKind) => {
+    setSealKind(kind);
+    if (kind === "name") {
+      // 성명인: 정사각 음각(白文), 굵고 당당한 획
+      setShape("square");
+      setDirection("v-rtl");
+      setColMode("auto");
+      setCarveStyle("yin");
+      setStrokeWeight(2);
+      setBorderThick(14);
+      setInnerMargin(6);
+      setCornerRadius(20);
+    } else if (kind === "pen") {
+      // 아호인: 정사각 양각(朱文), 단정하고 세밀한 세주문
+      setShape("square");
+      setDirection("v-rtl");
+      setColMode("auto");
+      setCarveStyle("yang");
+      setStrokeWeight(-1);
+      setBorderThick(10);
+      setInnerMargin(6);
+      setCornerRadius(16);
+    } else if (kind === "head") {
+      // 두인(引首印): 세로 직사각 양각, 세로 1줄
+      setShape("vrect");
+      setDirection("v-rtl");
+      setColMode(1);
+      setCarveStyle("yang");
+      setStrokeWeight(0);
+      setBorderThick(10);
+      setInnerMargin(5);
+      setCornerRadius(14);
+    } else if (kind === "leisure") {
+      // 유인(遊印): 원형 양각, 모양에 그림처럼 녹아들기
+      setShape("circle");
+      setDirection("v-rtl");
+      setColMode("auto");
+      setCarveStyle("yang");
+      setStrokeWeight(0);
+      setBorderThick(10);
+      setInnerMargin(4);
+      setShapeWarp(0.85);
+    } else if (kind === "collector") {
+      // 수장인(收藏印): 세로 직사각 양각, 정갈한 세주문
+      setShape("vrect");
+      setDirection("v-rtl");
+      setColMode("auto");
+      setCarveStyle("yang");
+      setStrokeWeight(-1);
+      setBorderThick(9);
+      setInnerMargin(5);
+      setCornerRadius(10);
+    } else if (kind === "appreciation") {
+      // 감상인(鑑賞印): 팔각형 양각, 모양 녹아들기
+      setShape("octagon");
+      setDirection("v-rtl");
+      setColMode("auto");
+      setCarveStyle("yang");
+      setStrokeWeight(0);
+      setBorderThick(10);
+      setInnerMargin(5);
+      setShapeWarp(0.85);
+    }
+    showToast(`${SEAL_KIND_MAP[kind].label}(${SEAL_KIND_MAP[kind].hanja}) 전통 규격으로 맞췄습니다!`);
   };
 
   const currentShapeSpec = SHAPE_LIST.find((s) => s.id === shape) || SHAPE_LIST[2];
@@ -1124,12 +1195,15 @@ export default function SojeonStampClient() {
     const label = stampChars.join("");
     const next = addStampToVault({
       label,
+      kind: sealKind,
       shape,
       aspect: spec.w / spec.h,
       dataUrl,
     });
     setStampVault(next);
-    showToast(`「${label}」 내 직인함에 저장 완료! (총 ${next.length}개 · 소전자판 족자에서 여러 개 동시 날인 가능)`);
+    showToast(
+      `[${SEAL_KIND_MAP[sealKind].label}] 「${label}」 내 직인함에 저장 완료! (총 ${next.length}/12개)`
+    );
   };
 
   const handleDeleteVaultStamp = (id: string) => {
@@ -1203,7 +1277,7 @@ export default function SojeonStampClient() {
               onClick={handleRegisterMyStamp}
               className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors"
             >
-              🏮 내 직인함에 추가 ({stampVault.length}/8)
+              🏮 {SEAL_KIND_MAP[sealKind].label} 저장 ({stampVault.length}/12)
             </button>
             <button
               type="button"
@@ -1489,6 +1563,40 @@ export default function SojeonStampClient() {
             )}
           </div>
 
+          {/* (B-0) 전통 낙인 6종 용도 선택 (성명인·아호인·두인·유인·수장인·감상인) */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+              <span className="text-[11px] font-bold text-foreground/65">
+                낙인 용도 6종 (누르면 전통 모양·음각/양각 자동 추천 · 직인함 저장 시 자동 분류)
+              </span>
+              <span className="text-[11px] font-semibold text-[#9c2f24]">
+                {SEAL_KIND_MAP[sealKind].label}({SEAL_KIND_MAP[sealKind].hanja}): {SEAL_KIND_MAP[sealKind].desc}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {SEAL_KINDS.map((k) => {
+                const active = sealKind === k.id;
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    onClick={() => handleSelectSealKind(k.id)}
+                    className={`py-2 px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
+                      active
+                        ? `${k.badgeColor} border-transparent shadow-xs`
+                        : "bg-white hover:bg-primary/5 text-foreground border-primary/15"
+                    }`}
+                  >
+                    <div className="text-xs font-bold leading-tight">{k.label}</div>
+                    <div className={`text-[9px] mt-0.5 ${active ? "text-white/85" : "text-foreground/45"}`}>
+                      {k.hanja} · {k.scrollPosDesc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* (C) 도장 모양 8종 (원·타원·사각·팔각·육각·마름모) */}
           <div>
             <div className="text-[11px] font-bold text-foreground/60 mb-1.5">
@@ -1711,30 +1819,37 @@ export default function SojeonStampClient() {
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
-            {stampVault.map((st, idx) => (
-              <div
-                key={st.id}
-                className="relative group flex flex-col items-center gap-1 p-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/15 min-w-[72px]"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleDeleteVaultStamp(st.id)}
-                  title="직인함에서 삭제"
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground/80 text-white text-[10px] font-bold flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer"
+            {stampVault.map((st) => {
+              const kindMeta = st.kind ? SEAL_KIND_MAP[st.kind] : null;
+              return (
+                <div
+                  key={st.id}
+                  className="relative group flex flex-col items-center gap-1 p-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/15 min-w-[78px]"
                 >
-                  ✕
-                </button>
-                <img
-                  src={st.dataUrl}
-                  alt={st.label}
-                  className="h-12 w-auto max-w-[60px] object-contain"
-                />
-                <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[64px]">
-                  {idx === 0 ? "★ " : ""}
-                  {st.label}
-                </span>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteVaultStamp(st.id)}
+                    title="직인함에서 삭제"
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground/80 text-white text-[10px] font-bold flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                  {kindMeta && (
+                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${kindMeta.badgeColor}`}>
+                      {kindMeta.label}
+                    </span>
+                  )}
+                  <img
+                    src={st.dataUrl}
+                    alt={st.label}
+                    className="h-11 w-auto max-w-[58px] object-contain"
+                  />
+                  <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[68px]">
+                    {st.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

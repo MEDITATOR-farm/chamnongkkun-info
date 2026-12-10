@@ -2,7 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { loadStampVault, type SavedSealStamp } from "@/lib/stampVault";
+import {
+  loadStampVault,
+  SEAL_KIND_MAP,
+  SEAL_KINDS,
+  type SavedSealStamp,
+  type SealKind,
+} from "@/lib/stampVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX(예:"3D003") 또는 null, 교육용1800 여부(1), 이체자/본자 메모]
 type CharTuple = [string, [number, number] | null, string | null, number?, string?];
@@ -343,9 +349,14 @@ export default function SojeonKeyboardClient() {
   const [stampEnabled, setStampEnabled] = useState<boolean>(true);
   const [stampPanelOpen, setStampPanelOpen] = useState<boolean>(false);
   const [stampVault, setStampVault] = useState<SavedSealStamp[]>([]);
-  const [primaryStampId, setPrimaryStampId] = useState<string>("");
-  const [secondaryStampId, setSecondaryStampId] = useState<string>(""); // 쌍인 (2번째 직인)
-  const [headStampId, setHeadStampId] = useState<string>("");           // 두인 (引首印 · 첫 글자 위)
+  const [sealSlots, setSealSlots] = useState<Record<SealKind, string>>({
+    name: "",         // 성명인 (낙관 아래 1번)
+    pen: "",          // 아호인 (성명인 아래 2번 · 쌍인)
+    head: "",         // 두인 (引首印 · 첫 글자 위)
+    leisure: "",      // 유인 (遊印 · 상단 반대 여백)
+    collector: "",    // 수장인 (收藏印 · 하단 반대 모서리)
+    appreciation: "", // 감상인 (鑑賞印 · 수장인 위/옆)
+  });
   const [stampPosition, setStampPosition] = useState<StampPosition>("auto");
   const [stampSize, setStampSize] = useState<StampSizeOpt>("md");
   const [colophonText, setColophonText] = useState<string>("");         // 낙관 서명 (예: 丙午年 冥想農夫)
@@ -451,33 +462,84 @@ export default function SojeonKeyboardClient() {
       }
       const vault = loadStampVault();
       setStampVault(vault);
-      if (vault[0]) setPrimaryStampId(vault[0].id);
+      if (vault.length > 0) {
+        const autoSlots: Record<SealKind, string> = {
+          name: "",
+          pen: "",
+          head: "",
+          leisure: "",
+          collector: "",
+          appreciation: "",
+        };
+        for (const st of vault) {
+          if (st.kind && !autoSlots[st.kind]) autoSlots[st.kind] = st.id;
+        }
+        if (!autoSlots.name && !autoSlots.pen) {
+          autoSlots.name = vault[0].id;
+        }
+        setSealSlots(autoSlots);
+      }
     } catch {
       /* 브라우저 저장소 접근 불가 무시 */
     }
     const reloadVault = () => {
       const vault = loadStampVault();
       setStampVault(vault);
-      setPrimaryStampId((prev) =>
-        vault.some((v) => v.id === prev) ? prev : vault[0]?.id || ""
-      );
+      const idSet = new Set(vault.map((v) => v.id));
+      setSealSlots((prev) => {
+        const next: Record<SealKind, string> = {
+          name: idSet.has(prev.name) ? prev.name : "",
+          pen: idSet.has(prev.pen) ? prev.pen : "",
+          head: idSet.has(prev.head) ? prev.head : "",
+          leisure: idSet.has(prev.leisure) ? prev.leisure : "",
+          collector: idSet.has(prev.collector) ? prev.collector : "",
+          appreciation: idSet.has(prev.appreciation) ? prev.appreciation : "",
+        };
+        const hasAny = Object.values(next).some(Boolean);
+        if (!hasAny && vault.length > 0) {
+          for (const st of vault) {
+            if (st.kind && !next[st.kind]) next[st.kind] = st.id;
+          }
+          if (!next.name && !next.pen) next.name = vault[0].id;
+        }
+        return next;
+      });
     };
     window.addEventListener("focus", reloadVault);
     return () => window.removeEventListener("focus", reloadVault);
   }, []);
 
-  const primaryStamp = useMemo(
-    () => stampVault.find((s) => s.id === primaryStampId) || stampVault[0] || null,
-    [stampVault, primaryStampId]
-  );
-  const secondaryStamp = useMemo(
-    () => (secondaryStampId ? stampVault.find((s) => s.id === secondaryStampId) || null : null),
-    [stampVault, secondaryStampId]
-  );
-  const headStamp = useMemo(
-    () => (headStampId ? stampVault.find((s) => s.id === headStampId) || null : null),
-    [stampVault, headStampId]
-  );
+  const resolvedSeals = useMemo(() => {
+    const byId = new Map(stampVault.map((s) => [s.id, s]));
+    return {
+      name: sealSlots.name ? byId.get(sealSlots.name) || null : null,
+      pen: sealSlots.pen ? byId.get(sealSlots.pen) || null : null,
+      head: sealSlots.head ? byId.get(sealSlots.head) || null : null,
+      leisure: sealSlots.leisure ? byId.get(sealSlots.leisure) || null : null,
+      collector: sealSlots.collector ? byId.get(sealSlots.collector) || null : null,
+      appreciation: sealSlots.appreciation ? byId.get(sealSlots.appreciation) || null : null,
+    };
+  }, [stampVault, sealSlots]);
+
+  const handleAutoAssignSealsByKind = () => {
+    const next: Record<SealKind, string> = {
+      name: "",
+      pen: "",
+      head: "",
+      leisure: "",
+      collector: "",
+      appreciation: "",
+    };
+    for (const st of stampVault) {
+      if (st.kind && !next[st.kind]) next[st.kind] = st.id;
+    }
+    if (!next.name && !next.pen && stampVault[0]) {
+      next.name = stampVault[0].id;
+    }
+    setSealSlots(next);
+    setStampEnabled(true);
+    showToast("저장된 직인을 종류별(성명·아호·두·유·수장·감상인) 전통 위치에 자동 배치했습니다!");
+  };
 
   // 작성 중인 글 자동 저장
   useEffect(() => {
@@ -971,13 +1033,16 @@ export default function SojeonKeyboardClient() {
             })
           : Promise.resolve(null);
 
-      const [primaryImg, secondaryImg, headImg] = stampEnabled
+      const [nameImg, penImg, headImg, leisureImg, collectorImg, appreciationImg] = stampEnabled
         ? await Promise.all([
-            loadDataUrlImg(primaryStamp?.dataUrl),
-            loadDataUrlImg(secondaryStamp?.dataUrl),
-            loadDataUrlImg(headStamp?.dataUrl),
+            loadDataUrlImg(resolvedSeals.name?.dataUrl),
+            loadDataUrlImg(resolvedSeals.pen?.dataUrl),
+            loadDataUrlImg(resolvedSeals.head?.dataUrl),
+            loadDataUrlImg(resolvedSeals.leisure?.dataUrl),
+            loadDataUrlImg(resolvedSeals.collector?.dataUrl),
+            loadDataUrlImg(resolvedSeals.appreciation?.dataUrl),
           ])
-        : [null, null, null];
+        : [null, null, null, null, null, null];
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(logicalW * scale);
@@ -1238,28 +1303,36 @@ export default function SojeonKeyboardClient() {
         ctx.restore();
       };
 
-      // 3) 낙관 서명 줄 + 다중 직인 (주 직인 + 쌍인 + 두인) 날인!!
+      // 3) 낙관 서명 줄 + 전통 6종 낙인 (성명인 · 아호인 · 두인 · 유인 · 수장인 · 감상인) 동시 날인!!
       const safeX = frameSide + (isHanji ? 26 : 16);
       const safeYTop = scrollBarH + (isHanji ? 24 : 16);
       const safeYBot = scrollBarH + (isHanji ? 24 : 16);
+      const stampGap = 8;
 
       if (hasColophonOrStamp) {
-        const d1 = stampEnabled ? fitStampDims(primaryImg, stampBaseSize) : { w: 0, h: 0 };
-        const d2 =
-          stampEnabled && secondaryImg
-            ? fitStampDims(secondaryImg, Math.round(stampBaseSize * 0.96))
-            : { w: 0, h: 0 };
-        const stampGap = 8;
+        // 낙관 자리 1·2번: 성명인(name) → 아호인(pen). 둘 다 비었고 직인함도 비었으면 기본 소전 직인 1개
+        const colophonStamps: Array<HTMLImageElement | null> = [];
+        if (stampEnabled) {
+          if (nameImg) colophonStamps.push(nameImg);
+          if (penImg) colophonStamps.push(penImg);
+          const anyOther = !!(headImg || leisureImg || collectorImg || appreciationImg);
+          if (colophonStamps.length === 0 && !anyOther) {
+            colophonStamps.push(null); // 기본 參農之印
+          }
+        }
+
+        const cDims = colophonStamps.map((im, idx) =>
+          fitStampDims(im, Math.round(stampBaseSize * (idx === 0 ? 1 : 0.96)))
+        );
         const colFontSize = Math.max(15, Math.min(24, Math.round(cellH * 0.17)));
 
         if (effectivePos === "below") {
-          // 글자 아래 중앙 낙관 줄 (서명 + 주 직인 + 쌍인 나란히)
-          const centerY = logicalH - safeYBot - Math.max(d1.h, d2.h, colFontSize) / 2;
+          const maxH = Math.max(colFontSize, ...cDims.map((d) => d.h), 0);
+          const centerY = logicalH - safeYBot - maxH / 2;
           ctx.font = `600 ${colFontSize}px ${serifFont}`;
           const textW = trimmedColophon ? ctx.measureText(trimmedColophon).width + 14 : 0;
-          const totalW =
-            textW + (stampEnabled ? d1.w : 0) + (d2.w > 0 ? stampGap + d2.w : 0);
-          let curColX = Math.round((logicalW - totalW) / 2);
+          const stampsW = cDims.reduce((acc, d, i) => acc + d.w + (i > 0 ? stampGap : 0), 0);
+          let curColX = Math.round((logicalW - (textW + stampsW)) / 2);
 
           if (trimmedColophon) {
             ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
@@ -1268,29 +1341,21 @@ export default function SojeonKeyboardClient() {
             ctx.fillText(trimmedColophon, curColX, centerY);
             curColX += textW;
           }
-          if (stampEnabled) {
-            drawOneStamp(primaryImg, curColX, centerY - d1.h / 2, d1.w, d1.h);
-            curColX += d1.w + stampGap;
-            if (secondaryImg && d2.w > 0) {
-              drawOneStamp(secondaryImg, curColX, centerY - d2.h / 2, d2.w, d2.h);
-            }
-          }
+          colophonStamps.forEach((im, i) => {
+            drawOneStamp(im, curColX, centerY - cDims[i].h / 2, cDims[i].w, cDims[i].h);
+            curColX += cDims[i].w + stampGap;
+          });
         } else {
-          // 모서리 낙관 (우측하단 br / 좌측하단 bl / 우측상단 tr)
-          const maxStampW = Math.max(d1.w, d2.w, colFontSize + 6);
+          const maxStampW = Math.max(colFontSize + 6, ...cDims.map((d) => d.w));
           const colCenterX =
             effectivePos === "bl"
               ? safeX + maxStampW / 2
               : logicalW - safeX - maxStampW / 2;
 
-          const totalStampsH =
-            (stampEnabled ? d1.h : 0) + (d2.h > 0 ? stampGap + d2.h : 0);
+          const totalStampsH = cDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
           let stampTopY =
-            effectivePos === "tr"
-              ? safeYTop
-              : logicalH - safeYBot - totalStampsH;
+            effectivePos === "tr" ? safeYTop : logicalH - safeYBot - totalStampsH;
 
-          // 낙관 서명 (세로 쓰기로 주 직인 바로 위쪽에 품격 있게 배치!)
           if (trimmedColophon) {
             const cChars = Array.from(trimmedColophon);
             const cStep = Math.round(colFontSize * 1.15);
@@ -1299,9 +1364,7 @@ export default function SojeonKeyboardClient() {
               effectivePos === "tr"
                 ? safeYTop
                 : Math.max(safeYTop + 6, stampTopY - cTotalH - 10);
-            if (effectivePos === "tr") {
-              stampTopY = cStartY + cTotalH + 10;
-            }
+            if (effectivePos === "tr") stampTopY = cStartY + cTotalH + 10;
             ctx.save();
             ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
             ctx.font = `600 ${colFontSize}px ${serifFont}`;
@@ -1313,29 +1376,55 @@ export default function SojeonKeyboardClient() {
             ctx.restore();
           }
 
-          if (stampEnabled) {
-            drawOneStamp(primaryImg, Math.round(colCenterX - d1.w / 2), Math.round(stampTopY), d1.w, d1.h);
-            if (secondaryImg && d2.w > 0) {
-              drawOneStamp(
-                secondaryImg,
-                Math.round(colCenterX - d2.w / 2),
-                Math.round(stampTopY + d1.h + stampGap),
-                d2.w,
-                d2.h
-              );
-            }
-          }
+          let curY = stampTopY;
+          colophonStamps.forEach((im, i) => {
+            drawOneStamp(im, Math.round(colCenterX - cDims[i].w / 2), Math.round(curY), cDims[i].w, cDims[i].h);
+            curY += cDims[i].h + stampGap;
+          });
         }
 
-        // 두인 (引首印 · 시작 머리 직인): 세로 족자 우측 상단 / 가로 족자 좌측 상단
+        // 두인 (頭印 · 引首印): 세로 족자 우측 상단 / 가로 족자 좌측 상단 (첫 글자 시작 옆)
         if (stampEnabled && headImg) {
-          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.82));
+          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.84));
           const hx =
             writingDir === "vertical"
               ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
               : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
           const hy = Math.max(safeYTop, firstGlyphPos.y + 4);
           drawOneStamp(headImg, Math.round(hx), Math.round(hy), dh.w, dh.h);
+        }
+
+        // 유인 (遊印 · 閑印): 상단 반대 여백 (세로 족자 좌측 상단 / 가로 족자 우측 상단)
+        if (stampEnabled && leisureImg) {
+          const dl = fitStampDims(leisureImg, Math.round(stampBaseSize * 0.86));
+          const lx = writingDir === "vertical" ? safeX : logicalW - safeX - dl.w;
+          const ly = safeYTop;
+          drawOneStamp(leisureImg, Math.round(lx), Math.round(ly), dl.w, dl.h);
+        }
+
+        // 수장인 (收藏印) & 감상인 (鑑賞印): 하단 반대 모서리 (압각·소장·감상 자리!)
+        if (stampEnabled && (collectorImg || appreciationImg)) {
+          const oppOnLeft = effectivePos !== "bl"; // 주 낙관이 오른쪽이면 반대쪽은 왼쪽 하단!
+          const oppStamps: HTMLImageElement[] = [];
+          if (appreciationImg) oppStamps.push(appreciationImg);
+          if (collectorImg) oppStamps.push(collectorImg);
+          const oDims = oppStamps.map((im) =>
+            fitStampDims(im, Math.round(stampBaseSize * 0.84))
+          );
+          const totalOH = oDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
+          const maxOW = Math.max(...oDims.map((d) => d.w));
+          const oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
+          let curOY = logicalH - safeYBot - totalOH;
+          oppStamps.forEach((im, i) => {
+            drawOneStamp(
+              im,
+              Math.round(oppCenterX - oDims[i].w / 2),
+              Math.round(curOY),
+              oDims[i].w,
+              oDims[i].h
+            );
+            curOY += oDims[i].h + stampGap;
+          });
         }
       }
 
@@ -1363,9 +1452,7 @@ export default function SojeonKeyboardClient() {
       dict,
       sealFontReady,
       stampEnabled,
-      primaryStamp,
-      secondaryStamp,
-      headStamp,
+      resolvedSeals,
       stampPosition,
       stampSize,
       colophonText,
@@ -1373,7 +1460,7 @@ export default function SojeonKeyboardClient() {
     ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${primaryStamp?.id || ""}|${secondaryStamp?.id || ""}|${headStamp?.id || ""}|${stampPosition}|${stampSize}|${colophonText}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -1847,15 +1934,27 @@ export default function SojeonKeyboardClient() {
                   </>
                 )}
 
-                {/* 두인 (引首印 · 첫 글자 위 머리 직인) */}
-                {stampEnabled && headStamp && text.trim().length > 0 && (
+                {/* 두인 (頭印 · 引首印 · 첫 글자 위 머리 직인) */}
+                {stampEnabled && resolvedSeals.head && text.trim().length > 0 && (
                   <div
                     className={`absolute z-10 opacity-92 ${
                       writingDir === "vertical" ? "right-4 sm:right-6" : "left-4 sm:left-6"
                     } ${isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"}`}
-                    title={`두인(引首印): ${headStamp.label}`}
+                    title={`두인(頭印): ${resolvedSeals.head.label}`}
                   >
-                    {renderPreviewSeal(headStamp, Math.round(stPreviewPx * 0.8))}
+                    {renderPreviewSeal(resolvedSeals.head, Math.round(stPreviewPx * 0.82))}
+                  </div>
+                )}
+
+                {/* 유인 (遊印 · 상단 반대 여백 직인) */}
+                {stampEnabled && resolvedSeals.leisure && text.trim().length > 0 && (
+                  <div
+                    className={`absolute z-10 opacity-92 ${
+                      writingDir === "vertical" ? "left-4 sm:left-6" : "right-4 sm:right-6"
+                    } ${isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"}`}
+                    title={`유인(遊印): ${resolvedSeals.leisure.label}`}
+                  >
+                    {renderPreviewSeal(resolvedSeals.leisure, Math.round(stPreviewPx * 0.84))}
                   </div>
                 )}
 
@@ -1985,18 +2084,30 @@ export default function SojeonKeyboardClient() {
                           {colophonText.trim()}
                         </span>
                       )}
-                      {stampEnabled && renderPreviewSeal(primaryStamp, stPreviewPx)}
-                      {stampEnabled && secondaryStamp && renderPreviewSeal(secondaryStamp, Math.round(stPreviewPx * 0.94))}
+                      {stampEnabled &&
+                        (resolvedSeals.name || resolvedSeals.pen ? (
+                          <>
+                            {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, stPreviewPx)}
+                            {resolvedSeals.pen &&
+                              renderPreviewSeal(resolvedSeals.pen, Math.round(stPreviewPx * 0.94))}
+                          </>
+                        ) : (
+                          !resolvedSeals.head &&
+                          !resolvedSeals.leisure &&
+                          !resolvedSeals.collector &&
+                          !resolvedSeals.appreciation &&
+                          renderPreviewSeal(null, stPreviewPx)
+                        ))}
                     </div>
                   )}
                 </div>
 
-                {/* 낙관 위치: 우측하단 / 좌측하단 / 우측상단 */}
+                {/* 낙관 위치: 우측하단 / 좌측하단 / 우측상단 (성명인 + 아호인 쌍인!) */}
                 {effPos !== "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => setStampPanelOpen((v) => !v)}
-                    title="눌러서 낙관 서명 · 직인 위치 · 크기 · 쌍인 설정 열기"
+                    title="눌러서 낙관 서명 · 6종 낙인(성명·아호·두·유·수장·감상인) 설정 열기"
                     className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 cursor-pointer transition-all ${
                       effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
                     } ${
@@ -2017,10 +2128,39 @@ export default function SojeonKeyboardClient() {
                         {colophonText.trim()}
                       </span>
                     )}
-                    {stampEnabled && renderPreviewSeal(primaryStamp, stPreviewPx)}
-                    {stampEnabled && secondaryStamp && renderPreviewSeal(secondaryStamp, Math.round(stPreviewPx * 0.94))}
+                    {stampEnabled &&
+                      (resolvedSeals.name || resolvedSeals.pen ? (
+                        <>
+                          {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, stPreviewPx)}
+                          {resolvedSeals.pen &&
+                            renderPreviewSeal(resolvedSeals.pen, Math.round(stPreviewPx * 0.94))}
+                        </>
+                      ) : (
+                        !resolvedSeals.head &&
+                        !resolvedSeals.leisure &&
+                        !resolvedSeals.collector &&
+                        !resolvedSeals.appreciation &&
+                        renderPreviewSeal(null, stPreviewPx)
+                      ))}
                   </button>
                 )}
+
+                {/* 수장인 (收藏印) & 감상인 (鑑賞印): 하단 반대 모서리 */}
+                {stampEnabled &&
+                  (resolvedSeals.collector || resolvedSeals.appreciation) &&
+                  text.trim().length > 0 && (
+                    <div
+                      className={`absolute flex flex-col items-center gap-1 opacity-92 ${
+                        effPos !== "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
+                      } ${isScrollFrame ? "bottom-5 sm:bottom-6" : "bottom-3 sm:bottom-4"}`}
+                      title="수장인·감상인"
+                    >
+                      {resolvedSeals.appreciation &&
+                        renderPreviewSeal(resolvedSeals.appreciation, Math.round(stPreviewPx * 0.82))}
+                      {resolvedSeals.collector &&
+                        renderPreviewSeal(resolvedSeals.collector, Math.round(stPreviewPx * 0.82))}
+                    </div>
+                  )}
 
                 {/* 전통 족자 하단 축봉 & 배접 띠 */}
                 {isScrollFrame && (
@@ -2155,67 +2295,86 @@ export default function SojeonKeyboardClient() {
                 </div>
               </div>
 
-              {/* 내 직인함 다중 선택 (주 직인 / 쌍인 2번째 / 두인 머리 직인) */}
+              {/* 내 직인함 — 전통 6종 낙인(성명·아호·두·유·수장·감상인) 다중 배치! */}
               {stampVault.length > 0 ? (
-                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
-                  <div className="text-[11px] font-bold text-foreground/65">
-                    내 직인함 ({stampVault.length}개) — 여러 개의 직인을 주 직인 · 쌍인(아래) · 두인(시작 위)으로 조합하세요
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-foreground/70">
+                      내 직인함 ({stampVault.length}개) — 원하는 도장을 6종 전통 자리에 동시에 찍으세요
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleAutoAssignSealsByKind}
+                        className="px-2 py-0.5 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 text-[10px] font-bold cursor-pointer"
+                      >
+                        ✨ 종류별 자동 배치
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSealSlots({
+                            name: "",
+                            pen: "",
+                            head: "",
+                            leisure: "",
+                            collector: "",
+                            appreciation: "",
+                          })
+                        }
+                        className="px-2 py-0.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/65 text-[10px] font-bold cursor-pointer"
+                      >
+                        비우기
+                      </button>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {stampVault.map((st) => {
-                      const isPrimary = primaryStamp?.id === st.id;
-                      const isSecond = secondaryStampId === st.id;
-                      const isHead = headStampId === st.id;
+                      const kindMeta = st.kind ? SEAL_KIND_MAP[st.kind] : null;
+                      const isAnyActive = SEAL_KINDS.some((k) => sealSlots[k.id] === st.id);
                       return (
                         <div
                           key={st.id}
                           className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
-                            isPrimary || isSecond || isHead
+                            isAnyActive
                               ? "border-[#b83a2d] bg-[#faf6ee]"
                               : "border-primary/10 bg-background"
                           }`}
                         >
+                          {kindMeta && (
+                            <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${kindMeta.badgeColor}`}>
+                              {kindMeta.label}
+                            </span>
+                          )}
                           <img src={st.dataUrl} alt={st.label} className="h-10 w-auto max-w-[52px] object-contain" />
-                          <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[64px]">
+                          <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[78px]">
                             {st.label}
                           </span>
-                          <div className="flex gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStampEnabled(true);
-                                setPrimaryStampId(st.id);
-                              }}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                                isPrimary ? "bg-[#b83a2d] text-white" : "bg-foreground/10 text-foreground/70"
-                              }`}
-                            >
-                              주
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStampEnabled(true);
-                                setSecondaryStampId((prev) => (prev === st.id ? "" : st.id));
-                              }}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                                isSecond ? "bg-amber-700 text-white" : "bg-foreground/10 text-foreground/70"
-                              }`}
-                            >
-                              쌍인
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStampEnabled(true);
-                                setHeadStampId((prev) => (prev === st.id ? "" : st.id));
-                              }}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                                isHead ? "bg-emerald-700 text-white" : "bg-foreground/10 text-foreground/70"
-                              }`}
-                            >
-                              두인
-                            </button>
+                          <div className="grid grid-cols-3 gap-0.5 pt-0.5">
+                            {SEAL_KINDS.map((k) => {
+                              const active = sealSlots[k.id] === st.id;
+                              return (
+                                <button
+                                  key={k.id}
+                                  type="button"
+                                  title={`${k.label}(${k.hanja}) · ${k.scrollPosDesc}`}
+                                  onClick={() => {
+                                    setStampEnabled(true);
+                                    setSealSlots((prev) => ({
+                                      ...prev,
+                                      [k.id]: prev[k.id] === st.id ? "" : st.id,
+                                    }));
+                                  }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-colors ${
+                                    active
+                                      ? k.badgeColor
+                                      : "bg-foreground/10 text-foreground/70 hover:bg-foreground/15"
+                                  }`}
+                                >
+                                  {k.shortLabel}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       );
@@ -2228,7 +2387,7 @@ export default function SojeonKeyboardClient() {
                   <Link href="/sojeon-stamp" className="text-[#9c2f24] font-bold underline">
                     소전도장 만들기
                   </Link>
-                  에서 도장을 여러 개 저장하면 여기서 주 직인·쌍인·두인으로 동시에 찍을 수 있어요!
+                  에서 성명인·아호인·두인·유인·수장인·감상인을 저장하면 여기서 족자의 전통 위치에 한 번에 찍을 수 있어요!
                 </div>
               )}
             </div>
