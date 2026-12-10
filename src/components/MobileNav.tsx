@@ -20,6 +20,7 @@ const MORE_ITEMS = [
   { href: "/haru-sojeon",    icon: "篆", label: "하루소전",  desc: "소전체 81자 공부" },
   { href: "/sojeon-idiom",   icon: "四", label: "소전성어",  desc: "거꾸로 사자성어 퀴즈" },
   { href: "/sojeon-keyboard",icon: "⌨️", label: "소전자판",  desc: "해서→소전 입력기" },
+  { href: "/sojeon-stamp",   icon: "🏮", label: "소전도장",  desc: "전각 도장 만들기" },
   { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 사자성어 · 논어 · 도덕경" },
   { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
   { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },

@@ -226,6 +226,33 @@ export default function AppsPage() {
               />
             </div>
           </div>
+
+          <div className="mt-3 p-4 md:p-5 rounded-2xl bg-[#b83a2d]/[0.04] border border-[#b83a2d]/20 hover:border-[#b83a2d]/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#b83a2d]/10 border border-[#b83a2d]/25 text-[#b83a2d] font-serif font-black text-2xl flex items-center justify-center shrink-0">
+                印
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-[17px] font-serif font-bold text-foreground">소전체 도장 만들기 (전각·낙관)</h3>
+                  <span className="text-[12px] font-bold px-2 py-0.5 rounded-md bg-[#b83a2d]/10 text-[#9c2f24]">
+                    신규 · 투명 PNG
+                  </span>
+                </div>
+                <p className="text-[14px] text-foreground/70 mt-1 leading-relaxed">
+                  원형·타원·정사각·직사각 모양에 소전체를 넣어 찍힌 모양과 도장에 새길 좌우 반전 모양 2가지를 바로 만듭니다.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <Link
+                href="/sojeon-stamp"
+                className="px-5 py-2.5 rounded-xl bg-[#b83a2d] text-white text-[13px] font-bold shadow-md hover:bg-[#9c2f24] transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+              >
+                <span>▶ 도장 만들기</span>
+              </Link>
+            </div>
+          </div>
         </section>
 
         {/* ① 업로드 카드 (관리자용 · /apps?admin=1 에서만 보임) */}
