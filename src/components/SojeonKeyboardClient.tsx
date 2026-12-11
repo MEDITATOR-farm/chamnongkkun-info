@@ -372,6 +372,9 @@ export default function SojeonKeyboardClient() {
   const [stampPosition, setStampPosition] = useState<StampPosition>("auto");
   const [stampSize, setStampSize] = useState<StampSizeOpt>("md");
   const [colophonText, setColophonText] = useState<string>("");         // 낙관 서명 (예: 丙午年 冥想農夫)
+  const [showKaishuSubtitle, setShowKaishuSubtitle] = useState<boolean>(false); // 족자 아래 해서체 원문 추가
+  const [showCommentary, setShowCommentary] = useState<boolean>(false);         // 족자 아래 해설(풀이) 추가
+  const [commentaryText, setCommentaryText] = useState<string>("");             // 해설 내용
 
   // 선택한 글자 공부 팝업
   const [inspectedChar, setInspectedChar] = useState<string | null>(null);
@@ -571,6 +574,44 @@ export default function SojeonKeyboardClient() {
     setStampEnabled(true);
     showToast("저장된 직인을 종류별(성명·아호·두·유·수장·감상인) 전통 위치에 자동 배치했습니다!");
   };
+
+  // 본문 한자의 사전 뜻(사자성어 우선 → 개별 훈음 조합)으로 해설 자동 채우기
+  const handleAutoFillCommentary = useCallback(() => {
+    if (!dict) return;
+    const hanjaOnly = Array.from(text).filter((ch) => isHanjaChar(ch));
+    if (hanjaOnly.length === 0) {
+      showToast("본문에 한자가 있어야 뜻을 자동으로 채울 수 있어요.");
+      return;
+    }
+    const joined = hanjaOnly.join("");
+    for (const entries of Object.values(dict.w)) {
+      for (const [hw, meaning] of entries) {
+        if (hw === joined && meaning) {
+          setCommentaryText(meaning);
+          setShowCommentary(true);
+          showToast("사자성어 뜻을 해설에 자동으로 채웠습니다!");
+          return;
+        }
+      }
+    }
+    const parts: string[] = [];
+    const seen = new Set<string>();
+    for (const ch of hanjaOnly) {
+      if (seen.has(ch)) continue;
+      seen.add(ch);
+      const hun = dict.c[ch]?.[0];
+      if (hun) {
+        parts.push(`${ch}(${hun.split(",")[0].trim()})`);
+      }
+    }
+    if (parts.length > 0) {
+      setCommentaryText(parts.join(" · "));
+      setShowCommentary(true);
+      showToast("한자 훈음을 해설에 자동으로 채웠습니다!");
+    } else {
+      showToast("사전에 등록된 뜻이 없어 직접 입력해 주세요.");
+    }
+  }, [dict, text, showToast]);
 
   // 작성 중인 글 자동 저장
   useEffect(() => {
@@ -950,6 +991,18 @@ export default function SojeonKeyboardClient() {
           : stampPosition;
       const trimmedColophon = colophonText.trim();
       const hasColophonOrStamp = stampEnabled || trimmedColophon.length > 0;
+      const trimmedKaishuSub = showKaishuSubtitle
+        ? text
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .join("  /  ")
+        : "";
+      const trimmedCommentary = showCommentary ? commentaryText.trim() : "";
+
+      const kaishuSubFontSize = Math.max(18, Math.min(28, Math.round(cellH * 0.2)));
+      const commentaryFontSize = Math.max(15, Math.min(22, Math.round(cellH * 0.16)));
+      const commentaryLineH = Math.round(commentaryFontSize * 1.55);
 
       const measureHorizontalLineW = (line: string[]) => {
         if (line.length === 0) return 0;
@@ -998,34 +1051,74 @@ export default function SojeonKeyboardClient() {
             ? Math.round(stampBaseSize * 0.45)
             : 0;
 
+      // 1차 가로폭 먼저 산출 (해설 자동 줄바꿈 계산용)
       if (writingDir === "horizontal") {
         contentW = Math.max(cellW, ...lines.map(measureHorizontalLineW));
         contentH = lineCount * (cellH + captionH) + Math.max(0, lineCount - 1) * lineGap;
-        // 양쪽 대칭 패딩으로 본문이 종이 정중앙에!
         const symPadX = Math.max(padX, padX * 0.7 + extraSideForStamp);
         logicalW = frameSide * 2 + symPadX * 2 + contentW;
-        const rawH = scrollBarH * 2 + padY * 2 + contentH + extraBottomForBelow;
-        const minHForKakao = Math.round(logicalW / 1.72);
-        logicalH = Math.max(rawH, minHForKakao);
+        if (trimmedKaishuSub || trimmedCommentary) {
+          logicalW = Math.max(logicalW, 420);
+        }
       } else {
-        // 전통 세로 족자: 위아래 시원한 족자 비율 + 양쪽 대칭 여백
         const colW = cellW + (viewMode === "both" ? Math.round(cellW * 0.34) : 0);
         contentW = lineCount * colW + Math.max(0, lineCount - 1) * lineGap;
         contentH = Math.max(cellH, ...lines.map(measureVerticalLineH));
         const symPadX = Math.max(padX + 18, padX * 0.8 + extraSideForStamp);
         logicalW = Math.max(Math.round(cellW * 2.5), frameSide * 2 + symPadX * 2 + contentW);
+        if (trimmedKaishuSub || trimmedCommentary) {
+          logicalW = Math.max(logicalW, 380);
+        }
+      }
+
+      // 해설 문구 자동 줄바꿈 (양쪽 낙인 여백 피해 안전 폭 안에 단정하게 배치)
+      const noteMaxW = Math.max(
+        200,
+        logicalW - frameSide * 2 - Math.max(64, extraSideForStamp * 2 + 44)
+      );
+      const wrapTextLines = (raw: string, fontPx: number): string[] => {
+        if (!raw) return [];
+        const approxChars = Math.max(10, Math.floor(noteMaxW / (fontPx * 0.92)));
+        const out: string[] = [];
+        for (const para of raw.split("\n")) {
+          const p = para.trim();
+          if (!p) continue;
+          const chars = Array.from(p);
+          for (let i = 0; i < chars.length; i += approxChars) {
+            out.push(chars.slice(i, i + approxChars).join(""));
+          }
+        }
+        return out;
+      };
+      const kaishuSubLines = wrapTextLines(trimmedKaishuSub, kaishuSubFontSize);
+      const commentaryLines = wrapTextLines(trimmedCommentary, commentaryFontSize);
+      const hasBottomNote = kaishuSubLines.length > 0 || commentaryLines.length > 0;
+      const bottomNoteBlockH = hasBottomNote
+        ? 22 +
+          (kaishuSubLines.length > 0 ? kaishuSubLines.length * Math.round(kaishuSubFontSize * 1.45) : 0) +
+          (kaishuSubLines.length > 0 && commentaryLines.length > 0 ? 8 : 0) +
+          (commentaryLines.length > 0 ? commentaryLines.length * commentaryLineH : 0) +
+          10
+        : 0;
+
+      if (writingDir === "horizontal") {
+        const rawH = scrollBarH * 2 + padY * 2 + contentH + bottomNoteBlockH + extraBottomForBelow;
+        const minHForKakao = Math.round(logicalW / 1.72);
+        logicalH = Math.max(rawH, minHForKakao);
+      } else {
         const vertPadY = Math.max(padY + 14, 64);
-        const minScrollH = Math.round(logicalW * 1.25); // 세로 족자다운 세로 비율 보장
+        const minScrollH = Math.round(logicalW * 1.25);
         logicalH = Math.max(
           minScrollH,
-          scrollBarH * 2 + vertPadY * 2 + contentH + extraBottomForBelow
+          scrollBarH * 2 + vertPadY * 2 + contentH + bottomNoteBlockH + extraBottomForBelow
         );
       }
 
+      const totalVisualH = contentH + bottomNoteBlockH;
       const startY =
         writingDir === "horizontal"
-          ? Math.round((logicalH - extraBottomForBelow * 0.55 - contentH) / 2)
-          : Math.round((logicalH - extraBottomForBelow * 0.45 - contentH) / 2);
+          ? Math.round((logicalH - extraBottomForBelow * 0.55 - totalVisualH) / 2)
+          : Math.round((logicalH - extraBottomForBelow * 0.45 - totalVisualH) / 2);
 
       // 벡터 웹폰트로 못 그리는 글자만 說文 스프라이트 / SVG 추가 로드
       const neededSprites = new Set<number>();
@@ -1341,6 +1434,48 @@ export default function SojeonKeyboardClient() {
         ctx.restore();
       };
 
+      // 2-2) 족자 본문 아래 해서체 원문 · 해설(풀이) 그리기
+      if (hasBottomNote) {
+        ctx.save();
+        let noteY = startY + contentH + 14;
+        const divW = Math.min(noteMaxW * 0.65, 220);
+        ctx.strokeStyle = isHanji ? "rgba(184, 58, 45, 0.22)" : "rgba(28, 25, 23, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(logicalW / 2 - divW / 2, noteY);
+        ctx.lineTo(logicalW / 2 + divW / 2, noteY);
+        ctx.stroke();
+
+        noteY += 16;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        if (kaishuSubLines.length > 0) {
+          ctx.fillStyle = inkTone === "seal-red" ? "rgba(156, 47, 36, 0.86)" : "rgba(28, 25, 23, 0.82)";
+          ctx.font = `700 ${kaishuSubFontSize}px ${serifFont}`;
+          const stepK = Math.round(kaishuSubFontSize * 1.45);
+          kaishuSubLines.forEach((ln) => {
+            const spaced = Array.from(ln).join(" ");
+            ctx.fillText(spaced, logicalW / 2, noteY + stepK * 0.35, noteMaxW);
+            noteY += stepK;
+          });
+        }
+
+        if (kaishuSubLines.length > 0 && commentaryLines.length > 0) {
+          noteY += 6;
+        }
+
+        if (commentaryLines.length > 0) {
+          ctx.fillStyle = "rgba(28, 25, 23, 0.72)";
+          ctx.font = `500 ${commentaryFontSize}px ${serifFont}`;
+          commentaryLines.forEach((ln) => {
+            ctx.fillText(ln, logicalW / 2, noteY + commentaryLineH * 0.35, noteMaxW);
+            noteY += commentaryLineH;
+          });
+        }
+        ctx.restore();
+      }
+
       // 3) 낙관 서명 줄 + 전통 6종 낙인 (성명인 · 아호인 · 두인 · 유인 · 수장인 · 감상인) 동시 날인!!
       const safeX = frameSide + (isHanji ? 26 : 16);
       const safeYTop = scrollBarH + (isHanji ? 24 : 16);
@@ -1494,11 +1629,14 @@ export default function SojeonKeyboardClient() {
       stampPosition,
       stampSize,
       colophonText,
+      showKaishuSubtitle,
+      showCommentary,
+      commentaryText,
       showToast,
     ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -1896,7 +2034,7 @@ export default function SojeonKeyboardClient() {
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {/* 먹색 / 인주빛 */}
               <button
                 type="button"
@@ -1908,6 +2046,34 @@ export default function SojeonKeyboardClient() {
                 }`}
               >
                 {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹"}
+              </button>
+
+              {/* 족자 아래 해서체 원문 추가 토글 */}
+              <button
+                type="button"
+                onClick={() => setShowKaishuSubtitle((v) => !v)}
+                className={`px-2.5 min-h-[32px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border ${
+                  showKaishuSubtitle
+                    ? "bg-primary text-white border-primary"
+                    : "bg-white text-foreground/70 border-foreground/15 hover:bg-primary/5"
+                }`}
+                title="족자 본문 아래에 해서체 원문을 함께 표시합니다"
+              >
+                {showKaishuSubtitle ? "✓ 해서체" : "+ 해서체"}
+              </button>
+
+              {/* 족자 아래 해설(풀이) 추가 토글 */}
+              <button
+                type="button"
+                onClick={() => setShowCommentary((v) => !v)}
+                className={`px-2.5 min-h-[32px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border ${
+                  showCommentary
+                    ? "bg-primary text-white border-primary"
+                    : "bg-white text-foreground/70 border-foreground/15 hover:bg-primary/5"
+                }`}
+                title="족자 본문 아래에 해설(풀이) 문구를 함께 표시합니다"
+              >
+                {showCommentary ? "✓ 해설" : "+ 해설"}
               </button>
 
               {/* 낙관·직인 꾸미기 패널 열기 */}
@@ -2138,6 +2304,36 @@ export default function SojeonKeyboardClient() {
                     </div>
                   )}
 
+                  {/* 족자 본문 아래 해서체 원문 · 해설 미리보기 */}
+                  {text.trim().length > 0 &&
+                    (showKaishuSubtitle || (showCommentary && commentaryText.trim().length > 0)) && (
+                      <div className="mt-3 pt-2.5 border-t border-[#b83a2d]/20 w-full max-w-[82%] text-center space-y-1">
+                        {showKaishuSubtitle && (
+                          <div
+                            className="text-sm sm:text-base font-serif font-bold tracking-[0.22em] break-keep"
+                            style={{
+                              color: inkTone === "seal-red" ? "rgba(156, 47, 36, 0.86)" : "rgba(28, 25, 23, 0.82)",
+                              fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                            }}
+                          >
+                            {text
+                              .split("\n")
+                              .map((l) => l.trim())
+                              .filter(Boolean)
+                              .join("  /  ")}
+                          </div>
+                        )}
+                        {showCommentary && commentaryText.trim().length > 0 && (
+                          <p
+                            className="text-xs sm:text-sm font-serif text-foreground/72 leading-relaxed whitespace-pre-wrap break-keep"
+                            style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+                          >
+                            {commentaryText.trim()}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                   {/* 낙관 위치: 글자 바로 아래 (below — 모바일 가로쓰기 기본, 글자와 절대 겹치지 않음!) */}
                   {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
                     <button
@@ -2239,6 +2435,43 @@ export default function SojeonKeyboardClient() {
               </div>
             );
           })()}
+
+          {/* 해설 입력 바 (「+ 해설」 버튼을 켜면 바로 나타나고 족자·카톡 공유 이미지에 즉시 반영!) */}
+          {showCommentary && (
+            <div className="mt-3 p-3 rounded-2xl bg-primary/[0.04] border border-primary/15 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black text-primary">
+                  📖 족자 아래 해설(풀이) 적기
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleAutoFillCommentary}
+                    className="px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-bold hover:opacity-95 cursor-pointer"
+                  >
+                    ✨ 사전 뜻 자동 채우기
+                  </button>
+                  {commentaryText && (
+                    <button
+                      type="button"
+                      onClick={() => setCommentaryText("")}
+                      className="px-2 py-1 rounded-full bg-white border border-primary/15 text-foreground/65 text-[11px] font-bold hover:text-red-600 cursor-pointer"
+                    >
+                      지우기
+                    </button>
+                  )}
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                value={commentaryText}
+                onChange={(e) => setCommentaryText(e.target.value)}
+                placeholder="족자 아래에 함께 넣을 해설이나 뜻을 적어 주세요 (예: 옛것을 익혀 새것을 알다)"
+                className="w-full px-3 py-2 rounded-xl border border-primary/20 bg-white text-xs sm:text-sm font-serif text-foreground focus:outline-none focus:border-primary resize-y"
+                style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+              />
+            </div>
+          )}
 
           {/* 족자 · 낙관 · 다중 직인 꾸미기 서랍 (펼치기/접기) */}
           {stampPanelOpen && (
