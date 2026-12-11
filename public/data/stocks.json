@@ -3,17 +3,17 @@
     "id": 1,
     "name": "KOSPI",
     "symbol": "^KS11",
-    "value": "5,351.09",
-    "change": "1.71%",
-    "isUp": true
+    "value": "5,064.32",
+    "change": "5.36%",
+    "isUp": false
   },
   {
     "id": 2,
     "name": "KOSDAQ",
     "symbol": "^KQ11",
-    "value": "733.78",
-    "change": "0.58%",
-    "isUp": true
+    "value": "707.88",
+    "change": "2.31%",
+    "isUp": false
   },
   {
     "id": 3,
@@ -35,8 +35,8 @@
     "id": 5,
     "name": "원/달러 환율",
     "symbol": "KRW=X",
-    "value": "1,329.49",
-    "change": "11.61원",
-    "isUp": true
+    "value": "1,324.39",
+    "change": "5.85원",
+    "isUp": false
   }
 ]
