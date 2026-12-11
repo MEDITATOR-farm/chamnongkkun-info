@@ -53,7 +53,7 @@ type ViewMode = "seal" | "both" | "kaishu";
 type PaperBg = "hanji" | "white" | "transparent";
 type ScrollFrameStyle = "scroll" | "plaque" | "plain";
 type StampPosition = "auto" | "br" | "bl" | "tr" | "below";
-type StampSizeOpt = "sm" | "md" | "lg";
+type StampSizeOpt = "xs" | "sm" | "md" | "lg";
 type InkTone = "ink" | "seal-red";
 type WritingDir = "horizontal" | "vertical";
 type ExportSize = "compact" | "medium" | "large";
@@ -930,10 +930,17 @@ export default function SojeonKeyboardClient() {
       const lineGap = Math.round(cellH * 0.24);
       const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
 
-      // 직인 크기(소/중/대) — 가는 세주문 직인도 또렷하게 보이도록 기본 중=0.60x!
-      const stampMult = stampSize === "lg" ? 0.76 : stampSize === "sm" ? 0.46 : 0.6;
+      // 직인 크기(극소/소/중/대) — 전통 서예 낙인 황금비율 (기본 중=0.44x, 본문 글자보다 단정하게!)
+      const stampMult =
+        stampSize === "lg"
+          ? 0.58
+          : stampSize === "sm"
+            ? 0.35
+            : stampSize === "xs"
+              ? 0.26
+              : 0.44;
       const stampBaseSize = stampEnabled
-        ? Math.max(54, Math.min(116, Math.round(cellH * stampMult)))
+        ? Math.max(28, Math.min(92, Math.round(cellH * stampMult)))
         : 0;
       const effectivePos: Exclude<StampPosition, "auto"> =
         stampPosition === "auto"
@@ -1280,17 +1287,17 @@ export default function SojeonKeyboardClient() {
         });
       });
 
-      // 직인 1개 그리기 헬퍼
+      // 직인 1개 그리기 헬퍼 (직사각 도장도 과하게 커지지 않도록 최대 1.22배로 단정하게 제한)
       const fitStampDims = (img: HTMLImageElement | null, base: number) => {
         if (!img || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
           return { w: base, h: base };
         }
         const asp = img.naturalWidth / img.naturalHeight;
         if (asp >= 1) {
-          const w = Math.round(base * Math.min(1.45, asp));
+          const w = Math.round(base * Math.min(1.24, asp));
           return { w, h: Math.round(w / asp) };
         }
-        const h = Math.round(base * Math.min(1.42, 1 / asp));
+        const h = Math.round(base * Math.min(1.22, 1 / asp));
         return { w: Math.round(h * asp), h };
       };
 
@@ -1933,15 +1940,19 @@ export default function SojeonKeyboardClient() {
                 : stampPosition;
             const stPreviewPx = isMobileView
               ? stampSize === "lg"
-                ? 42
+                ? 36
                 : stampSize === "sm"
-                  ? 28
-                  : 34
+                  ? 24
+                  : stampSize === "xs"
+                    ? 19
+                    : 29
               : stampSize === "lg"
-                ? 56
+                ? 48
                 : stampSize === "sm"
-                  ? 36
-                  : 46;
+                  ? 30
+                  : stampSize === "xs"
+                    ? 23
+                    : 37;
             const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
             const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
 
@@ -2320,6 +2331,7 @@ export default function SojeonKeyboardClient() {
                     <div className="flex gap-1">
                       {(
                         [
+                          { id: "xs", label: "극소" },
                           { id: "sm", label: "소" },
                           { id: "md", label: "중" },
                           { id: "lg", label: "대" },
