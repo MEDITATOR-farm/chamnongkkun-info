@@ -4,29 +4,46 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-// 하단 탭은 5개만 두고, 나머지 메뉴는 「더보기」 시트에서 엽니다.
+// 하단 탭은 5개만 두고, 나머지 메뉴는 「더보기」 시트에서 주제별로 엽니다.
 // (360px 화면에서도 가로 스크롤·라벨 가림 없이 한 줄에 들어갑니다.)
 const MAIN_TABS = [
   { href: "/",         icon: "🏡", label: "홈",      match: (p: string) => p === "/" },
   { href: "/diaries",  icon: "🌾", label: "농부일기", match: (p: string) => p.startsWith("/diaries") },
+  { href: "/daily",    icon: "📸", label: "오늘일상", match: (p: string) => p.startsWith("/daily") },
   { href: "/blog",     icon: "📰", label: "거제소식", match: (p: string) => p.startsWith("/blog") },
-  { href: "/events",   icon: "🎪", label: "행사",    match: (p: string) => p.startsWith("/events") },
 ];
 
-const MORE_ITEMS = [
-  { href: "/farming",      icon: "🌱", label: "실질농사",  desc: "매주 할 일 · 시나리오" },
-  { href: "/#map",         icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
-  { href: "/signboards",   icon: "🖌️", label: "현판",      desc: "현판과 글씨 이야기" },
-  { href: "/haru-sojeon",    icon: "篆", label: "하루소전",  desc: "소전체 81자 공부" },
-  { href: "/sojeon-idiom",   icon: "四", label: "소전성어",  desc: "거꾸로 사자성어 퀴즈" },
-  { href: "/sojeon-keyboard",icon: "⌨️", label: "소전자판",  desc: "해서→소전 입력기" },
-  { href: "/sojeon-stamp",   icon: "🏮", label: "소전도장",  desc: "전각 도장 만들기" },
-  { href: "/#wisdom",      icon: "📖", label: "오늘의 시", desc: "시 · 사자성어 · 논어 · 도덕경" },
-  { href: "/poems",        icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
-  { href: "/#daily-photo", icon: "📸", label: "나의 일상", desc: "농장 사진 기록" },
-  { href: "/tips",         icon: "💡", label: "생활정보",  desc: "보험·복지·지원금" },
-  { href: "/apps",         icon: "🧩", label: "놀이터",    desc: "작은 앱 모음" },
-  { href: "/about",        icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
+const MORE_GROUPS = [
+  {
+    title: "농사 · 일상",
+    items: [
+      { href: "/diaries",  icon: "🌾", label: "농부일기",  desc: "현장 기록 모음" },
+      { href: "/daily",    icon: "📸", label: "오늘의 일상", desc: "하루 사진 기록" },
+      { href: "/farming",  icon: "🌱", label: "실질농사",  desc: "매주 할 일 · 시나리오" },
+    ],
+  },
+  {
+    title: "소전 · 글씨",
+    items: [
+      { href: "/signboards",     icon: "🖌️", label: "현판이야기", desc: "현판과 글씨 해설" },
+      { href: "/haru-sojeon",    icon: "篆", label: "하루소전",   desc: "소전체 81자 공부" },
+      { href: "/sojeon-idiom",   icon: "四", label: "소전성어",   desc: "사자성어 퀴즈" },
+      { href: "/sojeon-keyboard",icon: "⌨️", label: "소전자판",   desc: "해서→소전 입력" },
+      { href: "/sojeon-stamp",   icon: "🏮", label: "소전도장",   desc: "전각 도장 만들기" },
+    ],
+  },
+  {
+    title: "시 · 고전 · 거제",
+    items: [
+      { href: "/#wisdom", icon: "📖", label: "오늘의 시", desc: "시 · 논어 · 도덕경" },
+      { href: "/poems",   icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
+      { href: "/#map",    icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
+      { href: "/events",  icon: "🎪", label: "거제행사",  desc: "축제 · 공연 일정" },
+      { href: "/tips",    icon: "💡", label: "생활정보",  desc: "보험·복지·지원금" },
+      { href: "/apps",    icon: "🧩", label: "앱 놀이터", desc: "작은 앱 모음" },
+      { href: "/about",   icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
+    ],
+  },
 ];
 
 export default function MobileNav() {
@@ -56,24 +73,24 @@ export default function MobileNav() {
 
   return (
     <>
-      {/* 더보기 시트 */}
+      {/* 더보기 시트 (세로 스크롤 지원으로 작은 화면에서도 모든 꼭지 잘림 없음!) */}
       {moreOpen && (
         <div
           className="fixed inset-0 z-[110] md:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="더보기 메뉴"
+          aria-label="전체 메뉴"
         >
           <div
             className="absolute inset-0 bg-foreground/40 backdrop-blur-[2px]"
             onClick={() => setMoreOpen(false)}
           />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-background border-t border-primary/10 shadow-[0_-10px_40px_rgba(0,0,0,0.12)] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-            <div className="flex items-center justify-between px-5 pt-3 pb-1">
+          <div className="absolute inset-x-0 bottom-0 max-h-[82vh] flex flex-col rounded-t-[26px] bg-background border-t border-primary/10 shadow-[0_-10px_40px_rgba(0,0,0,0.12)] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            <div className="shrink-0 flex items-center justify-between px-5 pt-3 pb-1">
               <span className="mx-auto h-1 w-10 rounded-full bg-foreground/15" aria-hidden="true" />
             </div>
-            <div className="flex items-center justify-between px-5 pb-2">
-              <h2 className="text-sm font-serif font-bold text-foreground">더보기</h2>
+            <div className="shrink-0 flex items-center justify-between px-5 pb-2 border-b border-primary/5">
+              <h2 className="text-sm font-serif font-bold text-foreground">전체 메뉴</h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
@@ -83,22 +100,33 @@ export default function MobileNav() {
                 ✕
               </button>
             </div>
-            <ul className="grid grid-cols-3 gap-1 px-3 pt-1">
-              {MORE_ITEMS.map(({ href, icon, label, desc }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    onClick={() => setMoreOpen(false)}
-                    className="flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
-                  >
-                    <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
-                    <span className="text-[12px] font-bold text-foreground">{label}</span>
-                    <span className="text-[12px] leading-tight text-foreground/70 line-clamp-1">{desc}</span>
-                  </Link>
-                </li>
+
+            <div className="overflow-y-auto px-3 pt-3 pb-2 space-y-4">
+              {MORE_GROUPS.map((group) => (
+                <div key={group.title}>
+                  <h3 className="px-2 mb-1.5 text-[11px] font-black tracking-wider text-primary/80">
+                    {group.title}
+                  </h3>
+                  <ul className="grid grid-cols-3 gap-1">
+                    {group.items.map(({ href, icon, label, desc }) => (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          onClick={() => setMoreOpen(false)}
+                          className="flex min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
+                        >
+                          <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
+                          <span className="text-[12px] font-bold text-foreground">{label}</span>
+                          <span className="text-[11px] leading-tight text-foreground/65 line-clamp-1">{desc}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
-            <div className="px-4 pt-2 pb-1">
+            </div>
+
+            <div className="shrink-0 px-4 pt-2 pb-1 border-t border-primary/5">
               <Link
                 href="/"
                 onClick={() => setMoreOpen(false)}
@@ -158,7 +186,7 @@ export default function MobileNav() {
               ⋯
             </span>
             <span className="text-[12px] leading-tight font-bold tracking-tight text-foreground/70">
-              더보기
+              전체메뉴
             </span>
           </button>
         </div>

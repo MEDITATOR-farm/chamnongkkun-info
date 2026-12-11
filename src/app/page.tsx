@@ -10,6 +10,7 @@ import DailyClassics from "@/components/DailyClassics";
 import DailyPoemClient from "@/components/DailyPoemClient";
 import DailyPhotoClient from "@/components/DailyPhotoClient";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
+import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 
 function readJson(filePath: string, fallback: any = []) {
@@ -121,7 +122,32 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ② 거제 마스터 가이드 (Maps) */}
+        {/* ② 오늘의 일상 (독립 섹션 · 최신 일상 사진 + 지난 일상 모아보기 연결) */}
+        {photos && photos.length > 0 && (
+          <section id="daily-photo" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
+            <div className="max-w-3xl mx-auto">
+              <div className="flex items-end justify-between gap-4 mb-2">
+                <SectionHeader
+                  title="오늘의 일상"
+                  subtitle="DAILY MOMENTS"
+                  icon="📸"
+                />
+                <Link
+                  href="/daily"
+                  className="mb-10 shrink-0 inline-flex items-center gap-1 min-h-[44px] px-4 rounded-full bg-primary/5 hover:bg-primary/10 text-primary text-xs sm:text-sm font-bold transition-colors"
+                >
+                  <span>지난 일상 보기</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+              <GlassCard className="!p-0 overflow-hidden border border-primary/10 reveal-up">
+                <DailyPhotoClient photos={photos} />
+              </GlassCard>
+            </div>
+          </section>
+        )}
+
+        {/* ③ 거제 마스터 가이드 (Maps) */}
         <section id="map" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
           <SectionHeader 
             title="거제의 숨은 보석" 
@@ -146,7 +172,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ③ 오늘의 인사이트 (시 · 사자성어 · 논어 · 도덕경) */}
+        {/* ④ 오늘의 인사이트 (시 · 사자성어 · 논어 · 도덕경) */}
         <section id="wisdom" className="pt-2 sm:pt-6 scroll-mt-20">
           {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다.
               제목도 같은 가운데 축에 두어 카드 좌측선과 어긋나지 않게 맞춥니다. */}
@@ -160,21 +186,10 @@ export default function Home() {
               <GlassCard className="!p-0 overflow-hidden border border-primary/10">
                 <DailyPoemClient poems={poems} />
               </GlassCard>
-
-              {photos && photos.length > 0 && (
-                <div id="daily-photo" className="scroll-mt-24">
-                  <GlassCard className="!p-0 overflow-hidden border border-primary/10 reveal-up">
-                    <div className="p-5 border-b border-primary/5 bg-primary/5">
-                      <h3 className="font-serif font-bold text-lg flex items-center gap-2 text-foreground/80">📸 나의 일상</h3>
-                    </div>
-                    <DailyPhotoClient photos={photos} />
-                  </GlassCard>
-                </div>
-              )}
             </div>
           </div>
 
-          {/* 고전 세 카드는 세 칸으로 나누어 보여야 해서, 시·사진 카드보다 조금 넓은 축(최대 1024px)을 씁니다. */}
+          {/* 고전 세 카드는 세 칸으로 나누어 보여야 해서, 시 카드보다 조금 넓은 축(최대 1024px)을 씁니다. */}
           <div className="max-w-5xl mx-auto mt-8 reveal-up reveal-delay-3">
             <DailyClassics idioms={idioms365} analects={analects} daodejing={daodejing} />
 
@@ -186,61 +201,8 @@ export default function Home() {
 
       </main>
 
-      {/* ── 푸터 ── */}
-      <footer className="bg-primary text-white/90 pt-12 pb-24 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
-          
-          <div className="max-w-sm mx-auto md:mx-0">
-            <h2 className="text-2xl md:text-3xl font-serif font-bold mb-3 md:mb-4">참농꾼</h2>
-            <p className="text-white/80 leading-relaxed font-serif text-base md:text-lg">
-              "자연과 함께 숨 쉬고, <br />
-              정직한 땀방울로 거제의 삶을 기록합니다."
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 mt-6 md:mt-0 w-full md:w-auto">
-            <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Menu</h4>
-              <ul className="space-y-0.5 text-sm font-medium">
-                <li><a href="/" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">홈</a></li>
-                <li><a href="/farming" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">실질농사 · 매주 할 일</a></li>
-                <li><a href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제지도</a></li>
-                <li><a href="/#wisdom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">지혜/인사이트</a></li>
-                <li><a href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</a></li>
-                <li><a href="/haru-sojeon" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">하루소전 · 소전체 81자</a></li>
-                <li><a href="/sojeon-idiom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거꾸로 소전 사자성어</a></li>
-                <li><a href="/blog" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 소식 · 블로그</a></li>
-                <li><a href="/events" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</a></li>
-              </ul>
-            </div>
-            <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Family</h4>
-              <ul className="space-y-0.5 text-sm font-medium">
-                <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">네이버 스토어</a></li>
-                <li><a href="/about" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">참농꾼 소개</a></li>
-              </ul>
-            </div>
-            <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
-              <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">Philosophy</h4>
-              <p className="text-xs text-white/70 leading-loose">
-                우리는 매일의 기록을 통해 <br />
-                누적된 신뢰의 가치를 믿습니다.
-              </p>
-            </div>
-          </div>
-          
-        </div>
-        
-        <div className="max-w-6xl mx-auto mt-12 md:mt-20 pt-8 md:pt-10 md:pr-14 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-3 text-[12px] uppercase tracking-widest font-bold text-white/75">
-          <p>© 2026 CHAMNONGKKUN INFO. ALL RIGHTS RESERVED.</p>
-          <div className="flex items-center gap-4 normal-case tracking-normal text-[12px] font-semibold text-white/70">
-            <a href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</a>
-            <span className="text-white/20">·</span>
-            <a href="/terms" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">이용약관</a>
-          </div>
-          <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
-        </div>
-      </footer>
+      {/* ── 공통 푸터 ── */}
+      <SiteFooter />
 
       <ScrollToTop />
     </div>

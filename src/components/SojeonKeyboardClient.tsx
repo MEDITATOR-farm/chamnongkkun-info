@@ -132,10 +132,10 @@ const QUICK_SAMPLES = [
 ];
 
 const SIZE_OPTIONS = [
-  { label: "작게", px: 38 },
-  { label: "보통", px: 52 },
-  { label: "크게", px: 68 },
-  { label: "특대", px: 88 },
+  { label: "작게", px: 38, mobilePx: 28 },
+  { label: "보통", px: 52, mobilePx: 36 },
+  { label: "크게", px: 68, mobilePx: 46 },
+  { label: "특대", px: 88, mobilePx: 58 },
 ];
 
 // 한글 완성형 음절인지 확인
@@ -190,8 +190,8 @@ function InlineSealGlyph({
       ? "invert(22%) sepia(72%) saturate(2600%) hue-rotate(348deg) brightness(86%) contrast(96%)"
       : "none";
 
-  // 1순위: 유니코드 18.0 개원소전 벡터 웹폰트 (바탕3 0.8:1 황금비율 꽉찬 셀!)
-  const boxW = Math.round(size * 0.8);
+  // 1순위: 유니코드 18.0 개원소전 벡터 웹폰트 (웹폰트·설문 그림·SVG 모두 0.84:1 동일 비율 셀로 통일!)
+  const boxW = Math.round(size * 0.84);
   if (useVectorFont && code) {
     const sealChar = hexToSealUnicode(code);
     if (sealChar) {
@@ -203,7 +203,8 @@ function InlineSealGlyph({
           style={{
             width: `${boxW}px`,
             height: `${size}px`,
-            fontSize: `${Math.round(size * 0.94)}px`,
+            fontSize: `${Math.round(size * 0.86)}px`,
+            lineHeight: 1,
             color: tone === "seal-red" ? "#9c2f24" : "#1c1917",
             fontFamily: `"${SEAL_WEBFONT_NAME}", serif`,
           }}
@@ -219,57 +220,67 @@ function InlineSealGlyph({
     const pageStr = String(p).padStart(3, "0");
     const col = k % 10;
     const row = Math.floor(k / 10);
+    const swDraw = Math.round(size * 0.84);
     return (
       <span
         role="img"
         aria-label={`${ch} 소전체`}
-        className="inline-block shrink-0 select-none align-middle"
+        className="inline-flex items-center justify-center shrink-0 select-none align-middle"
         style={{
-          width: `${size}px`,
+          width: `${boxW}px`,
           height: `${size}px`,
-          backgroundImage: `url(${SHUOWEN_BASE}p${pageStr}.png)`,
-          backgroundRepeat: "no-repeat",
-          backgroundSize: `${size * 10}px auto`,
-          backgroundPosition: `${-col * size}px ${-row * size}px`,
-          filter: filterStyle,
         }}
-      />
+      >
+        <span
+          className="block shrink-0"
+          style={{
+            width: `${swDraw}px`,
+            height: `${swDraw}px`,
+            backgroundImage: `url(${SHUOWEN_BASE}p${pageStr}.png)`,
+            backgroundRepeat: "no-repeat",
+            backgroundSize: `${swDraw * 10}px auto`,
+            backgroundPosition: `${-col * swDraw}px ${-row * swDraw}px`,
+            filter: filterStyle,
+          }}
+        />
+      </span>
     );
   }
 
   if (code && !svgFailed) {
     const src = `${KAIYUAN_BASES[svgIdx]}${code.toUpperCase()}.svg`;
     return (
-      <img
-        src={src}
-        alt={`${ch} 소전체`}
-        width={size}
-        height={size}
-        loading="lazy"
-        decoding="async"
-        onError={() => {
-          if (svgIdx + 1 < KAIYUAN_BASES.length) {
-            setSvgIdx(svgIdx + 1);
-          } else {
-            setSvgFailed(true);
-          }
-        }}
-        className="inline-block shrink-0 object-contain select-none align-middle"
-        style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          filter: filterStyle,
-        }}
-      />
+      <span
+        className="inline-flex items-center justify-center shrink-0 select-none align-middle"
+        style={{ width: `${boxW}px`, height: `${size}px` }}
+      >
+        <img
+          src={src}
+          alt={`${ch} 소전체`}
+          width={boxW}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (svgIdx + 1 < KAIYUAN_BASES.length) {
+              setSvgIdx(svgIdx + 1);
+            } else {
+              setSvgFailed(true);
+            }
+          }}
+          className="w-full h-full object-contain"
+          style={{ filter: filterStyle }}
+        />
+      </span>
     );
   }
 
   // 소전 자형이 없는 드문 한자는 해서체로 부드럽게 표시
   return (
     <span
-      className="inline-flex items-center justify-center font-serif font-bold align-middle"
+      className="inline-flex items-center justify-center font-serif font-bold align-middle leading-none"
       style={{
-        width: `${size}px`,
+        width: `${boxW}px`,
         height: `${size}px`,
         fontSize: `${Math.round(size * 0.72)}px`,
         color: tone === "seal-red" ? "#9c2f24" : "#1c1917",
@@ -324,6 +335,7 @@ export default function SojeonKeyboardClient() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [sealFontReady, setSealFontReady] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
 
   // 문서 입력 상태
   const [text, setText] = useState("오늘 배운 글자는 天과 地입니다.");
@@ -393,6 +405,25 @@ export default function SojeonKeyboardClient() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
   }, []);
+
+  // 모바일 화면 여부 감지 (모바일에서 글자 크기·직인 위치를 깔끔하게 자동 최적화)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobileView(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // 화면 표시용 실제 글자 크기 (모바일은 좁은 폭에 맞춰 아담하고 균형 있게 축소)
+  const displayGlyphSize = useMemo(() => {
+    const matched = SIZE_OPTIONS.find((o) => o.px === glyphSize);
+    if (isMobileView) {
+      return matched ? matched.mobilePx : Math.round(glyphSize * 0.7);
+    }
+    return glyphSize;
+  }, [glyphSize, isMobileView]);
 
   // 사전 불러오기 (브라우저 구버전 캐시 방지)
   useEffect(() => {
@@ -1776,108 +1807,115 @@ export default function SojeonKeyboardClient() {
       {/* 1. 실시간 소전체 문서(필기장) 영역                                      */}
       {/* ================================================================= */}
       <section className="rounded-[24px] sm:rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
-        {/* 상단 컨트롤 바 — 모바일에서는 가로 스크롤 한 줄로 깔끔하게! */}
-        <div className="px-3 sm:px-5 py-2 bg-primary/[0.03] border-b border-primary/10 flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex items-center gap-1.5 shrink-0">
-            {(
-              [
-                { id: "seal", label: "篆 소전" },
-                { id: "both", label: "병기" },
-                { id: "kaishu", label: "漢 해서" },
-              ] as const
-            ).map((m) => (
+        {/* 상단 컨트롤 바 — 모바일에서도 숨겨지는 버튼 없이 2줄로 깔끔하게 정돈 */}
+        <div className="px-3 sm:px-5 py-2.5 bg-primary/[0.03] border-b border-primary/10 space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+          {/* 1줄: 보기 모드 + 가로/세로 + 글자 크기 (모바일에서 가장 자주 쓰는 버튼 바로 노출) */}
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {(
+                [
+                  { id: "seal", label: "篆 소전" },
+                  { id: "both", label: "병기" },
+                  { id: "kaishu", label: "漢 해서" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setViewMode(m.id)}
+                  className={`px-2.5 sm:px-3 min-h-[34px] rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    viewMode === m.id
+                      ? "bg-[#b83a2d] text-white shadow-sm"
+                      : "bg-white text-foreground/75 border border-primary/15 hover:border-[#b83a2d]/40"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+
               <button
-                key={m.id}
                 type="button"
-                onClick={() => setViewMode(m.id)}
-                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  viewMode === m.id
-                    ? "bg-[#b83a2d] text-white shadow-sm"
-                    : "bg-white text-foreground/70 border border-primary/10 hover:border-[#b83a2d]/40"
-                }`}
+                onClick={() =>
+                  setWritingDir((d) => (d === "horizontal" ? "vertical" : "horizontal"))
+                }
+                className="px-2.5 min-h-[34px] rounded-full text-xs font-bold whitespace-nowrap bg-white text-foreground/80 border border-primary/15 hover:border-primary/40 cursor-pointer"
+                title="가로쓰기 / 세로쓰기 전환"
               >
-                {m.label}
+                {writingDir === "horizontal" ? "↔ 가로" : "↕ 세로"}
               </button>
-            ))}
+            </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setWritingDir((d) => (d === "horizontal" ? "vertical" : "horizontal"))
-              }
-              className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap bg-white text-foreground/75 border border-primary/10 hover:border-primary/40 cursor-pointer"
-              title="가로쓰기 / 세로쓰기 전환"
-            >
-              {writingDir === "horizontal" ? "↔ 가로" : "↕ 세로"}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* 배경 선택 */}
-            {(
-              [
-                { id: "hanji", label: "한지" },
-                { id: "white", label: "백지" },
-                { id: "transparent", label: "투명" },
-              ] as const
-            ).map((bg) => (
-              <button
-                key={bg.id}
-                type="button"
-                onClick={() => setPaperBg(bg.id)}
-                className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer ${
-                  paperBg === bg.id
-                    ? "bg-foreground text-white"
-                    : "bg-white text-foreground/65 border border-foreground/10"
-                }`}
-              >
-                {bg.label}
-              </button>
-            ))}
-
-            {/* 낙관·직인 꾸미기 패널 열기 */}
-            <button
-              type="button"
-              onClick={() => setStampPanelOpen((v) => !v)}
-              className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer border ${
-                stampPanelOpen || stampEnabled
-                  ? "bg-[#b83a2d] text-white border-[#b83a2d]"
-                  : "bg-white text-foreground/60 border-foreground/15"
-              }`}
-              title="족자 표구 · 낙관 서명 · 여러 개 직인(쌍인·두인) · 위치/크기 설정"
-            >
-              🏮 족자·직인 {stampPanelOpen ? "▲" : "▾"}
-            </button>
-
-            {/* 먹색 / 인주빛 */}
-            <button
-              type="button"
-              onClick={() => setInkTone((t) => (t === "ink" ? "seal-red" : "ink"))}
-              className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer border ${
-                inkTone === "seal-red"
-                  ? "bg-[#b83a2d]/10 text-[#9c2f24] border-[#b83a2d]/30"
-                  : "bg-stone-900/5 text-stone-800 border-stone-300"
-              }`}
-            >
-              {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹"}
-            </button>
-
-            {/* 글자 크기 */}
-            <div className="flex items-center rounded-lg border border-foreground/10 bg-white overflow-hidden">
+            {/* 글자 크기 (모바일 첫 줄에서 바로 보임) */}
+            <div className="flex items-center rounded-full border border-foreground/15 bg-white overflow-hidden">
               {SIZE_OPTIONS.map((opt) => (
                 <button
                   key={opt.px}
                   type="button"
                   onClick={() => setGlyphSize(opt.px)}
-                  className={`px-2 py-1 text-[11px] font-bold whitespace-nowrap cursor-pointer ${
+                  className={`px-2 sm:px-2.5 min-h-[32px] text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
                     glyphSize === opt.px
                       ? "bg-primary text-white"
-                      : "text-foreground/60 hover:bg-primary/5"
+                      : "text-foreground/65 hover:bg-primary/5"
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* 2줄: 배경 + 먹/인주 + 족자·직인 */}
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: "hanji", label: "한지" },
+                  { id: "white", label: "백지" },
+                  { id: "transparent", label: "투명" },
+                ] as const
+              ).map((bg) => (
+                <button
+                  key={bg.id}
+                  type="button"
+                  onClick={() => setPaperBg(bg.id)}
+                  className={`px-2.5 min-h-[32px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    paperBg === bg.id
+                      ? "bg-foreground text-white"
+                      : "bg-white text-foreground/70 border border-foreground/15"
+                  }`}
+                >
+                  {bg.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {/* 먹색 / 인주빛 */}
+              <button
+                type="button"
+                onClick={() => setInkTone((t) => (t === "ink" ? "seal-red" : "ink"))}
+                className={`px-2.5 min-h-[32px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border ${
+                  inkTone === "seal-red"
+                    ? "bg-[#b83a2d]/10 text-[#9c2f24] border-[#b83a2d]/30"
+                    : "bg-stone-900/5 text-stone-800 border-stone-300"
+                }`}
+              >
+                {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹"}
+              </button>
+
+              {/* 낙관·직인 꾸미기 패널 열기 */}
+              <button
+                type="button"
+                onClick={() => setStampPanelOpen((v) => !v)}
+                className={`px-2.5 min-h-[32px] rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border ${
+                  stampPanelOpen || stampEnabled
+                    ? "bg-[#b83a2d] text-white border-[#b83a2d]"
+                    : "bg-white text-foreground/70 border-foreground/15"
+                }`}
+                title="족자 표구 · 낙관 서명 · 여러 개 직인(쌍인·두인) · 위치/크기 설정"
+              >
+                🏮 족자·직인 {stampPanelOpen ? "▲" : "▾"}
+              </button>
             </div>
           </div>
         </div>
@@ -1887,11 +1925,23 @@ export default function SojeonKeyboardClient() {
           {(() => {
             const effPos: Exclude<StampPosition, "auto"> =
               stampPosition === "auto"
-                ? writingDir === "horizontal"
-                  ? "br"
-                  : "bl"
+                ? isMobileView && writingDir === "horizontal"
+                  ? "below"
+                  : writingDir === "horizontal"
+                    ? "br"
+                    : "bl"
                 : stampPosition;
-            const stPreviewPx = stampSize === "lg" ? 56 : stampSize === "sm" ? 36 : 46;
+            const stPreviewPx = isMobileView
+              ? stampSize === "lg"
+                ? 42
+                : stampSize === "sm"
+                  ? 28
+                  : 34
+              : stampSize === "lg"
+                ? 56
+                : stampSize === "sm"
+                  ? 36
+                  : 46;
             const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
             const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
 
@@ -1959,12 +2009,12 @@ export default function SojeonKeyboardClient() {
                 )}
 
                 <div
-                  className={`px-6 sm:px-10 py-6 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
+                  className={`px-4 sm:px-10 py-5 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
                     effPos === "below" && (stampEnabled || colophonText.trim()) ? "pb-3" : ""
                   }`}
                 >
                   {text.trim().length === 0 ? (
-                    <div className="h-[110px] flex flex-col items-center justify-center text-center text-foreground/40 text-sm">
+                    <div className="h-[110px] flex flex-col items-center justify-center text-center text-foreground/45 text-sm px-2">
                       <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
                       <p className="text-xs">
                         해서체 한자를 고르면 이곳 족자에 소전체 글자가 바로 찍힙니다.
@@ -1974,8 +2024,8 @@ export default function SojeonKeyboardClient() {
                     <div
                       className={
                         writingDir === "vertical"
-                          ? "flex flex-row-reverse justify-center gap-3 sm:gap-4 items-start min-h-[190px] py-2"
-                          : "flex flex-col items-center gap-2 sm:gap-3"
+                          ? "flex flex-row-reverse justify-center gap-2.5 sm:gap-4 items-start min-h-[160px] sm:min-h-[190px] py-2"
+                          : "flex flex-col items-center gap-2 sm:gap-3 w-full"
                       }
                     >
                       {text.split("\n").map((line, lineIdx) => (
@@ -1984,7 +2034,9 @@ export default function SojeonKeyboardClient() {
                           className={
                             writingDir === "vertical"
                               ? "flex flex-col items-center gap-1"
-                              : "flex flex-wrap items-end justify-center gap-x-0.5 sm:gap-x-1 gap-y-2 min-h-[1.6em]"
+                              : `flex flex-wrap justify-center gap-x-0.5 sm:gap-x-1 gap-y-1.5 sm:gap-y-2 min-h-[1.6em] ${
+                                  viewMode === "both" ? "items-start" : "items-center"
+                                }`
                           }
                         >
                           {Array.from(line).map((ch, ci) => {
@@ -1993,8 +2045,8 @@ export default function SojeonKeyboardClient() {
                                 <span
                                   key={ci}
                                   style={{
-                                    width: `${Math.round(glyphSize * 0.36)}px`,
-                                    height: `${Math.round(glyphSize * 0.36)}px`,
+                                    width: `${Math.round(displayGlyphSize * 0.34)}px`,
+                                    height: `${Math.round(displayGlyphSize * 0.34)}px`,
                                   }}
                                   className="inline-block shrink-0"
                                 />
@@ -2016,7 +2068,7 @@ export default function SojeonKeyboardClient() {
                                     setInspectedChar((prev) => (prev === ch ? null : ch))
                                   }
                                   title={`${ch}${info?.[0] ? ` (${info[0]})` : ""} — 눌러서 자세히 보기`}
-                                  className={`inline-flex flex-col items-center justify-end rounded-lg px-0 py-0.5 transition-all cursor-pointer ${
+                                  className={`inline-flex flex-col items-center justify-center rounded-lg px-0 py-0.5 transition-all cursor-pointer ${
                                     isSelected
                                       ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10"
                                       : "hover:bg-[#b83a2d]/10"
@@ -2026,9 +2078,9 @@ export default function SojeonKeyboardClient() {
                                     <span
                                       className="inline-flex items-center justify-center font-serif font-bold leading-none"
                                       style={{
-                                        width: `${Math.round(glyphSize * 0.85)}px`,
-                                        height: `${glyphSize}px`,
-                                        fontSize: `${Math.round(glyphSize * 0.78)}px`,
+                                        width: `${Math.round(displayGlyphSize * 0.84)}px`,
+                                        height: `${displayGlyphSize}px`,
+                                        fontSize: `${Math.round(displayGlyphSize * 0.78)}px`,
                                         color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
                                         fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
                                       }}
@@ -2040,13 +2092,13 @@ export default function SojeonKeyboardClient() {
                                       ch={ch}
                                       sw={sw}
                                       code={code}
-                                      size={glyphSize}
+                                      size={displayGlyphSize}
                                       tone={inkTone}
                                       useVectorFont={sealFontReady}
                                     />
                                   )}
                                   {viewMode === "both" && (
-                                    <span className="mt-0.5 text-[11px] font-serif font-bold text-foreground/65 leading-tight">
+                                    <span className="mt-0.5 text-[11px] sm:text-xs font-serif font-bold text-foreground/70 leading-tight">
                                       {ch}
                                     </span>
                                   )}
@@ -2057,14 +2109,13 @@ export default function SojeonKeyboardClient() {
                             return (
                               <span
                                 key={ci}
-                                className="inline-flex items-center justify-center font-serif font-bold leading-none select-text"
+                                className="inline-flex items-center justify-center font-serif font-bold leading-none select-text py-0.5"
                                 style={{
-                                  minWidth: `${Math.round(glyphSize * 0.6)}px`,
-                                  height: `${glyphSize}px`,
-                                  fontSize: `${Math.round(glyphSize * 0.56)}px`,
+                                  minWidth: `${Math.round(displayGlyphSize * 0.66)}px`,
+                                  height: `${displayGlyphSize}px`,
+                                  fontSize: `${Math.round(displayGlyphSize * 0.6)}px`,
                                   color: inkTone === "seal-red" ? "#9c2f24" : "#1c1917",
                                   fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
-                                  marginBottom: viewMode === "both" ? "16px" : "0px",
                                 }}
                               >
                                 {ch}
@@ -2076,9 +2127,14 @@ export default function SojeonKeyboardClient() {
                     </div>
                   )}
 
-                  {/* 낙관 위치: 글자 바로 아래 (below) */}
+                  {/* 낙관 위치: 글자 바로 아래 (below — 모바일 가로쓰기 기본, 글자와 절대 겹치지 않음!) */}
                   {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
-                    <div className="mt-4 pb-2 flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStampPanelOpen((v) => !v)}
+                      title="눌러서 낙관 서명 · 직인 설정 열기"
+                      className="mt-3 pt-1 pb-1 w-full flex items-center justify-end gap-2 pr-1 cursor-pointer opacity-92 hover:opacity-100"
+                    >
                       {colophonText.trim() && (
                         <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest">
                           {colophonText.trim()}
@@ -2098,7 +2154,7 @@ export default function SojeonKeyboardClient() {
                           !resolvedSeals.appreciation &&
                           renderPreviewSeal(null, stPreviewPx)
                         ))}
-                    </div>
+                    </button>
                   )}
                 </div>
 
@@ -2623,33 +2679,33 @@ export default function SojeonKeyboardClient() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap text-[11px]">
-              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+            <div className="flex items-center gap-2.5 flex-wrap text-xs">
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/75">
                 <input
                   type="checkbox"
                   checked={autoSuggest}
                   onChange={(e) => setAutoSuggest(e.target.checked)}
                   className="accent-[#b83a2d]"
                 />
-                자동 후보 열기
+                자동 후보
               </label>
-              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/75">
                 <input
                   type="checkbox"
                   checked={onlyWithSeal}
                   onChange={(e) => setOnlyWithSeal(e.target.checked)}
                   className="accent-[#b83a2d]"
                 />
-                소전 있는 글자만
+                소전만
               </label>
-              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/70">
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none font-bold text-foreground/75">
                 <input
                   type="checkbox"
                   checked={showSealInCandidates}
                   onChange={(e) => setShowSealInCandidates(e.target.checked)}
                   className="accent-[#b83a2d]"
                 />
-                후보에 소전 미리보기
+                소전 미리보기
               </label>
             </div>
           </div>
@@ -2669,10 +2725,10 @@ export default function SojeonKeyboardClient() {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applyCandidate(item)}
-                    className={`group shrink-0 flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all active:scale-95 cursor-pointer ${
+                    className={`group shrink-0 flex flex-col items-center justify-center rounded-xl border px-3 py-2 min-h-[68px] transition-all active:scale-95 cursor-pointer ${
                       item.kind === "word"
-                        ? "bg-amber-50 border-amber-300 hover:bg-amber-100 min-w-[116px]"
-                        : "bg-white border-primary/15 hover:border-[#b83a2d] hover:bg-[#b83a2d]/[0.04] min-w-[66px]"
+                        ? "bg-amber-50 border-amber-300 hover:bg-amber-100 min-w-[120px]"
+                        : "bg-white border-primary/15 hover:border-[#b83a2d] hover:bg-[#b83a2d]/[0.04] min-w-[70px]"
                     }`}
                   >
                     <div className="flex items-center gap-1">
@@ -2691,21 +2747,22 @@ export default function SojeonKeyboardClient() {
                           ch={item.hanja}
                           sw={item.sw}
                           code={item.code}
-                          size={24}
+                          size={26}
                           tone="seal-red"
+                          useVectorFont={sealFontReady}
                         />
                       )}
                     </div>
-                    <span className="mt-1 text-[10px] font-bold text-foreground/65 max-w-[120px] truncate">
+                    <span className="mt-1 text-[11px] font-bold text-foreground/70 max-w-[124px] truncate">
                       {item.hun || item.reading}
                     </span>
                     {item.kind === "word" ? (
-                      <span className="mt-0.5 text-[9px] font-black text-amber-800">
+                      <span className="mt-0.5 text-[10px] font-black text-amber-800">
                         단어 · {Array.from(item.hanja).length}자
                       </span>
                     ) : (
                       item.isEdu && (
-                        <span className="mt-0.5 text-[9px] font-bold text-[#9c2f24]/75">
+                        <span className="mt-0.5 text-[10px] font-bold text-[#9c2f24]/80">
                           기초
                         </span>
                       )
@@ -2812,7 +2869,7 @@ export default function SojeonKeyboardClient() {
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleBackspace}
-                  className="flex-1 min-h-[34px] rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-[11px] font-bold cursor-pointer"
+                  className="flex-1 min-h-[38px] rounded-xl bg-foreground/5 hover:bg-foreground/10 text-foreground/80 text-xs font-bold cursor-pointer"
                   title="한 글자 지우기"
                 >
                   ⌫
@@ -2827,7 +2884,7 @@ export default function SojeonKeyboardClient() {
                     setInspectedChar(null);
                     textareaRef.current?.focus();
                   }}
-                  className="flex-1 min-h-[34px] rounded-xl bg-foreground/5 hover:bg-red-50 hover:text-red-700 text-foreground/65 text-[11px] font-bold cursor-pointer"
+                  className="flex-1 min-h-[38px] rounded-xl bg-foreground/5 hover:bg-red-50 hover:text-red-700 text-foreground/70 text-xs font-bold cursor-pointer"
                 >
                   비움
                 </button>
@@ -2973,7 +3030,7 @@ export default function SojeonKeyboardClient() {
           </div>
         </div>
         <p>
-          • <strong>카카오톡·문서 보내기:</strong> 일반 스마트폰에는 아직 유니코드 18.0 소전체 글꼴이 기본 깔려 있지 않아 글자 그대로 보내면 네모(□)로 깨질 수 있습니다. <strong>「💬 카톡 · 이미지 공유」</strong> 또는 <strong>「📋 이미지 복사」</strong>를 쓰면 어떤 폰·문서에서도 선명한 소전체로 그대로 보입니다.
+          • <strong>카카오톡·문서 보내기:</strong> 일반 스마트폰에는 아직 유니코드 18.0 소전체 글꼴이 기본 깔려 있지 않아 글자 그대로 보내면 네모(□)로 깨질 수 있습니다. <strong>「💬 카톡 공유」</strong> 또는 <strong>「💾 저장」</strong>을 쓰면 어떤 폰·문서에서도 선명한 소전체로 그대로 보입니다.
         </p>
         <p>
           • <strong>사전 규모 및 출처:</strong> 한자 {dict.meta.totalChars.toLocaleString()}자(소전 지원{" "}

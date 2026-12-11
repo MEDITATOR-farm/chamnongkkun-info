@@ -4,8 +4,140 @@ import React, { useState, useEffect } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import { webImageUrl } from "@/lib/webImage";
 
-export default function DailyPhotoClient({ photos: initialPhotos }: { photos: any[] }) {
-  const [photos, setPhotos] = useState<any[]>(initialPhotos || []);
+interface DailyPhotoItem {
+  id?: number | string;
+  title?: string;
+  imageUrl?: string;
+  imageUrls?: string[];
+  date?: string;
+  location?: string;
+}
+
+function DailyPhotoCard({
+  photo,
+  onOpenLightbox,
+}: {
+  photo: DailyPhotoItem;
+  onOpenLightbox: (urls: string[], idx: number, title: string, meta: string) => void;
+}) {
+  const rawUrls =
+    photo.imageUrls && photo.imageUrls.length > 0
+      ? photo.imageUrls
+      : photo.imageUrl
+        ? [photo.imageUrl]
+        : [];
+  const urls = rawUrls.map((u) => webImageUrl(u));
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  const safeIdx = Math.min(activeIdx, Math.max(0, urls.length - 1));
+  const currentUrl = urls[safeIdx] || "";
+  const title = photo.title?.trim() || "";
+  const meta = [photo.location ? `📍 ${photo.location}` : "", photo.date || ""]
+    .filter(Boolean)
+    .join(" · ");
+
+  if (urls.length === 0) return null;
+
+  return (
+    <div className="w-full bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+      <div className="aspect-square sm:aspect-video w-full overflow-hidden bg-stone-100 relative group/slider">
+        {urls.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="이전 사진"
+              onClick={() => setActiveIdx((prev) => (prev - 1 + urls.length) % urls.length)}
+              className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/45 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 shadow-lg cursor-pointer"
+            >
+              ❮
+            </button>
+            <button
+              type="button"
+              aria-label="다음 사진"
+              onClick={() => setActiveIdx((prev) => (prev + 1) % urls.length)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/45 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 shadow-lg cursor-pointer"
+            >
+              ❯
+            </button>
+            <div className="absolute top-3.5 right-3.5 bg-black/60 text-white text-xs font-black px-3 py-1 rounded-full backdrop-blur-xs z-10 shadow border border-white/20">
+              📷 {safeIdx + 1} / {urls.length}
+            </div>
+          </>
+        )}
+
+        <button
+          type="button"
+          onClick={() => onOpenLightbox(urls, safeIdx, title || "오늘의 일상", meta)}
+          className="w-full h-full block cursor-zoom-in"
+          aria-label="사진 크게 보기"
+        >
+          <img
+            src={currentUrl}
+            alt={title || "오늘의 일상"}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover/slider:scale-[1.02]"
+            loading="lazy"
+            decoding="async"
+          />
+        </button>
+
+        {/* 텍스트 정보 오버레이 (사진 하단) */}
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-5 sm:p-7 flex items-end justify-between gap-3 text-white pointer-events-none">
+          <div className="flex flex-col justify-end min-w-0">
+            {title && (
+              <h3 className="font-serif font-black text-xl sm:text-2xl mb-1.5 drop-shadow-md">
+                {title}
+              </h3>
+            )}
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold opacity-90 tracking-wide drop-shadow-md">
+              {photo.location ? (
+                <>
+                  <span className="flex items-center gap-1">📍 {photo.location}</span>
+                  <span className="opacity-50">·</span>
+                </>
+              ) : null}
+              <span>{photo.date}</span>
+            </div>
+          </div>
+          <div className="pointer-events-auto flex-shrink-0">
+            <KakaoShareButton
+              title={`[참농꾼 오늘의 일상] ${title || "거제도의 하루"}`}
+              text={photo.location ? `📍 ${photo.location} (${photo.date})` : photo.date || ""}
+              url="/daily"
+              imageUrl={urls[0]}
+              label="공유"
+              compact
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 여러 장일 때 한눈에 보고 눌러서 바꾸는 썸네일 바 */}
+      {urls.length > 1 && (
+        <div className="px-3.5 py-2.5 bg-stone-50/90 border-t border-gray-100 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+          {urls.map((src, idx) => (
+            <button
+              key={`${src}-${idx}`}
+              type="button"
+              onClick={() => setActiveIdx(idx)}
+              aria-label={`${idx + 1}번째 사진 보기`}
+              className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                idx === safeIdx
+                  ? "border-primary ring-2 ring-primary/25 scale-[1.03]"
+                  : "border-transparent opacity-70 hover:opacity-100"
+              }`}
+            >
+              <img src={src} alt={`미리보기 ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function DailyPhotoClient({ photos: initialPhotos }: { photos: DailyPhotoItem[] }) {
+  const [photos, setPhotos] = useState<DailyPhotoItem[]>(initialPhotos || []);
+  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number; title: string; meta: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -22,105 +154,110 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: an
     };
   }, []);
 
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "ArrowLeft") {
+        setLightbox((prev) =>
+          prev ? { ...prev, idx: (prev.idx - 1 + prev.urls.length) % prev.urls.length } : null
+        );
+      }
+      if (e.key === "ArrowRight") {
+        setLightbox((prev) =>
+          prev ? { ...prev, idx: (prev.idx + 1) % prev.urls.length } : null
+        );
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox]);
+
   if (!photos || photos.length === 0) return null;
-  
-  // 첫 번째(가장 최근) 사진의 날짜를 기준으로 같은 날짜의 사진들만 필터링
+
+  // 가장 최근 날짜의 일상 사진들을 모두 표시
   const latestDate = photos[0].date;
-  const todaysPhotos = photos.filter(photo => photo.date === latestDate);
+  const todaysPhotos = photos.filter((photo) => photo.date === latestDate);
 
   return (
-    <div className="w-full flex flex-col gap-4 p-4">
-      {todaysPhotos.map((photo, index) => (
-        <div key={photo.id || index} className="w-full relative bg-white group rounded-3xl overflow-hidden shadow-sm border border-gray-100">
-          <div className="aspect-square sm:aspect-video w-full overflow-hidden bg-gray-50 relative group/slider">
-            
-            {/* 좌우 스크롤 버튼 (웹 환경 고려) */}
-            {photo.imageUrls && photo.imageUrls.length > 1 && (
-              <>
-                <button 
-                  onClick={(e) => {
-                    const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
-                    if (container) container.scrollBy({ left: -window.innerWidth * 0.8, behavior: 'smooth' });
-                  }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
-                >
-                  ❮
-                </button>
-                <button 
-                  onClick={(e) => {
-                    const container = e.currentTarget.parentElement?.querySelector('.scroll-container');
-                    if (container) container.scrollBy({ left: window.innerWidth * 0.8, behavior: 'smooth' });
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/40 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-80 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/60 shadow-lg pointer-events-auto"
-                >
-                  ❯
-                </button>
-              </>
+    <>
+      <div className="w-full flex flex-col gap-4 p-4">
+        {todaysPhotos.map((photo, index) => (
+          <DailyPhotoCard
+            key={photo.id || index}
+            photo={photo}
+            onOpenLightbox={(urls, idx, title, meta) => setLightbox({ urls, idx, title, meta })}
+          />
+        ))}
+      </div>
+
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="사진 크게 보기"
+          className="fixed inset-0 z-[130] bg-black/85 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightbox(null)}
+            aria-label="닫기"
+            className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer"
+          >
+            ✕
+          </button>
+
+          <div
+            className="relative max-w-4xl w-full flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {lightbox.urls.length > 1 && (
+              <button
+                type="button"
+                aria-label="이전 사진"
+                onClick={() =>
+                  setLightbox((prev) =>
+                    prev ? { ...prev, idx: (prev.idx - 1 + prev.urls.length) % prev.urls.length } : null
+                  )
+                }
+                className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl flex items-center justify-center mr-2 sm:mr-4 shrink-0 cursor-pointer"
+              >
+                ❮
+              </button>
             )}
 
-            <div className="scroll-container flex overflow-x-auto snap-x snap-mandatory h-full w-full scrollbar-hide">
-              {photo.imageUrls && photo.imageUrls.length > 0 ? (
-                photo.imageUrls.map((url: string, imgIdx: number) => (
-                  <div key={imgIdx} className="w-full h-full flex-shrink-0 snap-center relative">
-                    <img 
-                      src={webImageUrl(url)} 
-                      alt={photo.title || "나의 일상"} 
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    {photo.imageUrls.length > 1 && (
-                      <div className="absolute top-4 right-4 bg-black/60 text-white text-[12px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
-                        {imgIdx + 1} / {photo.imageUrls.length}
-                      </div>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="w-full h-full flex-shrink-0 snap-center">
-                  <img 
-                    src={webImageUrl(photo.imageUrl)} 
-                    alt={photo.title || "나의 일상"} 
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              )}
-            </div>
+            <img
+              src={lightbox.urls[lightbox.idx]}
+              alt={lightbox.title}
+              className="max-h-[75vh] max-w-[82vw] object-contain rounded-2xl shadow-2xl"
+            />
+
+            {lightbox.urls.length > 1 && (
+              <button
+                type="button"
+                aria-label="다음 사진"
+                onClick={() =>
+                  setLightbox((prev) =>
+                    prev ? { ...prev, idx: (prev.idx + 1) % prev.urls.length } : null
+                  )
+                }
+                className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl flex items-center justify-center ml-2 sm:ml-4 shrink-0 cursor-pointer"
+              >
+                ❯
+              </button>
+            )}
           </div>
-          
-          {/* 텍스트 정보 오버레이 (사진 하단) */}
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 sm:p-8 flex items-end justify-between gap-3 text-white pointer-events-none">
-            <div className="flex flex-col justify-end min-w-0">
-              {photo.title && (
-                <h3 className="font-serif font-black text-xl sm:text-2xl mb-2 drop-shadow-md">
-                  {photo.title}
-                </h3>
-              )}
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold opacity-90 uppercase tracking-widest drop-shadow-md">
-                {photo.location ? (
-                  <>
-                    <span className="flex items-center gap-1">📍 {photo.location}</span>
-                    <span className="opacity-50">·</span>
-                  </>
-                ) : null}
-                <span>{photo.date}</span>
-              </div>
-            </div>
-            <div className="pointer-events-auto flex-shrink-0">
-              <KakaoShareButton
-                title={`[참농꾼 나의 일상] ${photo.title || "거제도의 하루"}`}
-                text={photo.location ? `📍 ${photo.location} (${photo.date})` : photo.date}
-                url="/#daily-photo"
-                imageUrl={webImageUrl(photo.imageUrl)}
-                label="공유"
-                compact
-              />
+
+          <div className="mt-4 text-center text-white/90">
+            <div className="font-serif font-bold text-base sm:text-lg">{lightbox.title}</div>
+            <div className="text-xs sm:text-sm text-white/70 mt-1">
+              {lightbox.meta}
+              {lightbox.urls.length > 1 ? ` · ${lightbox.idx + 1} / ${lightbox.urls.length}` : ""}
             </div>
           </div>
         </div>
-      ))}
-    </div>
+      )}
+    </>
   );
 }

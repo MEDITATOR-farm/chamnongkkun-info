@@ -121,7 +121,7 @@ const AdminPage: React.FC = () => {
   const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판',date:''});
   const [editImage, setEditImage] = useState<File|null>(null);
   const [editExistingImages, setEditExistingImages] = useState<string[]>([]);
-  const [editNewImages, setEditNewImages] = useState<FileList | null>(null);
+  const [editNewImages, setEditNewImages] = useState<File[]>([]);
   const [editNewImagePreviews, setEditNewImagePreviews] = useState<string[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const editImageRef = useRef<HTMLInputElement>(null);
@@ -137,11 +137,12 @@ const AdminPage: React.FC = () => {
   const [isImageUploading, setIsImageUploading] = useState(false);
   const imageUploadInputRef = useRef<HTMLInputElement>(null);
 
-  // --- 일상 사진 올리기 관련 상태 ---
+  // --- 일상 사진 올리기 관련 상태 (여러 장 누적 선택·순서 변경·개별 삭제 지원) ---
   const [photoForm, setPhotoForm] = useState({ title: "", location: "" });
-  const [photoImageFiles, setPhotoImageFiles] = useState<FileList | null>(null);
+  const [photoImageFiles, setPhotoImageFiles] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
+  const [photoUploadProgress, setPhotoUploadProgress] = useState("");
   const photoImageInputRef = useRef<HTMLInputElement>(null);
 
   // --- 현판과 글씨 이야기 관련 상태 ---
@@ -325,7 +326,7 @@ const AdminPage: React.FC = () => {
       existing = item.imageUrl ? [item.imageUrl] : [];
     }
     setEditExistingImages(existing);
-    setEditNewImages(null);
+    setEditNewImages([]);
     setEditNewImagePreviews([]);
     setEditImage(null);
   };
@@ -591,17 +592,20 @@ const AdminPage: React.FC = () => {
   };
 
   const handlePhotoSubmit = async () => {
-    if (!photoImageFiles || photoImageFiles.length === 0) return alert('사진 파일을 선택해주세요.');
+    if (photoImageFiles.length === 0) return alert('사진 파일을 1장 이상 선택해주세요.');
     setIsPhotoUploading(true);
+    setPhotoUploadProgress(`0 / ${photoImageFiles.length}장 준비 중...`);
     try {
       const uploadedUrls: string[] = [];
       for (let i = 0; i < photoImageFiles.length; i++) {
         const file = photoImageFiles[i];
+        setPhotoUploadProgress(`${i + 1} / ${photoImageFiles.length}장 업로드 중...`);
         const resized = await resizeImage(file, 1400);
         const url = await uploadMediaDataUrl(resized.dataUrl, 'photo', file.name);
         uploadedUrls.push(url);
       }
 
+      setPhotoUploadProgress('일상 기록 저장 중...');
       const res = await fetch('/api/content/photos', {
         method: 'POST',
         headers: {
@@ -618,9 +622,9 @@ const AdminPage: React.FC = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
       if (Array.isArray(data.items)) setPhotoList(data.items);
-      alert('✅ 일상 사진이 등록되었습니다! 사이트에 바로 반영됩니다.');
+      alert(`✅ 일상 사진 ${uploadedUrls.length}장이 등록되었습니다! 사이트에 바로 반영됩니다.`);
       setPhotoForm({ title: "", location: "" });
-      setPhotoImageFiles(null);
+      setPhotoImageFiles([]);
       photoPreviews.forEach(url => URL.revokeObjectURL(url));
       setPhotoPreviews([]);
       if (photoImageInputRef.current) photoImageInputRef.current.value = "";
@@ -628,7 +632,31 @@ const AdminPage: React.FC = () => {
       alert('❌ 오류: ' + e.message);
     } finally {
       setIsPhotoUploading(false);
+      setPhotoUploadProgress("");
     }
+  };
+
+  // 일상 사진 개별 삭제 / 순서 변경 도우미
+  const removePhotoFileAt = (idx: number) => {
+    const targetUrl = photoPreviews[idx];
+    if (targetUrl) URL.revokeObjectURL(targetUrl);
+    setPhotoImageFiles(prev => prev.filter((_, i) => i !== idx));
+    setPhotoPreviews(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const movePhotoFile = (idx: number, dir: -1 | 1) => {
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= photoImageFiles.length) return;
+    setPhotoImageFiles(prev => {
+      const copy = [...prev];
+      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      return copy;
+    });
+    setPhotoPreviews(prev => {
+      const copy = [...prev];
+      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      return copy;
+    });
   };
 
   // ✅ 현판과 글씨 이야기 등록 핸들러 (토큰 없이 바로 등록 & 즉시 반영)
@@ -1440,7 +1468,25 @@ const AdminPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">사진 선택 (필수)</label>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                      사진 선택 (여러 장 가능 · 이어서 추가 가능)
+                    </label>
+                    {photoImageFiles.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          photoPreviews.forEach(url => URL.revokeObjectURL(url));
+                          setPhotoImageFiles([]);
+                          setPhotoPreviews([]);
+                          if (photoImageInputRef.current) photoImageInputRef.current.value = "";
+                        }}
+                        className="text-[11px] font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                      >
+                        전체 비우기 ({photoImageFiles.length}장)
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="file"
                     accept="image/*"
@@ -1448,33 +1494,99 @@ const AdminPage: React.FC = () => {
                     ref={photoImageInputRef}
                     className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer"
                     onChange={async (e) => {
-                      const files = e.target.files;
-                      if (!files || files.length === 0) return;
-                      setPhotoImageFiles(files);
-                      const urls = Array.from(files).map(file => URL.createObjectURL(file));
-                      setPhotoPreviews(urls);
-                      
-                      // 사진에서 위치 정보 자동 추출 (첫번째 이미지 기준)
-                      try {
-                        const gps = await exifr.gps(files[0]);
-                        if (gps && gps.latitude && gps.longitude) {
-                          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${gps.latitude}&lon=${gps.longitude}&zoom=14&addressdetails=1`);
-                          const data = await res.json();
-                          if (data && data.address) {
-                            const province = data.address.province || data.address.state || '';
-                            const city = data.address.city || data.address.town || data.address.county || '';
-                            const suburb = data.address.suburb || data.address.village || data.address.neighbourhood || '';
-                            const locationStr = `${province} ${city} ${suburb}`.trim().replace(/\s+/g, ' ');
-                            if (locationStr) {
-                              setPhotoForm(prev => ({ ...prev, location: locationStr }));
+                      const picked = e.target.files ? Array.from(e.target.files) : [];
+                      if (picked.length === 0) return;
+
+                      // 기존에 선택한 사진에 새 사진들을 이어서 누적 추가 (같은 파일 중복 방지)
+                      const existingKeys = new Set(photoImageFiles.map(f => `${f.name}_${f.size}_${f.lastModified}`));
+                      const uniqueNew = picked.filter(f => !existingKeys.has(`${f.name}_${f.size}_${f.lastModified}`));
+                      const toAdd = uniqueNew.length > 0 ? uniqueNew : picked;
+                      const newUrls = toAdd.map(file => URL.createObjectURL(file));
+
+                      const isFirstBatch = photoImageFiles.length === 0;
+                      setPhotoImageFiles(prev => [...prev, ...toAdd]);
+                      setPhotoPreviews(prev => [...prev, ...newUrls]);
+
+                      // 같은 폴더/다른 폴더에서 다시 이어서 고를 수 있게 input value 초기화
+                      e.target.value = "";
+
+                      // 첫 사진에서 위치 정보 자동 추출 (위치가 비어 있을 때만)
+                      if (isFirstBatch && !photoForm.location.trim()) {
+                        try {
+                          const gps = await exifr.gps(toAdd[0]);
+                          if (gps && gps.latitude && gps.longitude) {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${gps.latitude}&lon=${gps.longitude}&zoom=14&addressdetails=1`);
+                            const data = await res.json();
+                            if (data && data.address) {
+                              const province = data.address.province || data.address.state || '';
+                              const city = data.address.city || data.address.town || data.address.county || '';
+                              const suburb = data.address.suburb || data.address.village || data.address.neighbourhood || '';
+                              const locationStr = `${province} ${city} ${suburb}`.trim().replace(/\s+/g, ' ');
+                              if (locationStr) {
+                                setPhotoForm(prev => ({ ...prev, location: locationStr }));
+                              }
                             }
                           }
+                        } catch (err) {
+                          console.error('EXIF 추출 실패:', err);
                         }
-                      } catch (err) {
-                        console.error('EXIF 추출 실패:', err);
                       }
                     }}
                   />
+                  <p className="text-[11px] text-gray-400 mt-1.5">
+                    💡 한 번에 여러 장을 고르거나, 버튼을 다시 눌러 사진을 계속 추가할 수 있어요.
+                  </p>
+
+                  {/* 선택된 여러 장 사진 관리 썸네일 (순서 이동 · 개별 삭제) */}
+                  {photoPreviews.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-black text-green-700">
+                          📷 선택된 사진 {photoPreviews.length}장 (1번이 대표 사진)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                        {photoPreviews.map((url, idx) => (
+                          <div key={`${url}-${idx}`} className="relative rounded-2xl overflow-hidden border-2 border-gray-100 bg-gray-50 aspect-square shadow-xs">
+                            <img src={url} alt={`선택 ${idx + 1}`} className="w-full h-full object-cover" />
+                            <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                              {idx === 0 ? "대표" : idx + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removePhotoFileAt(idx)}
+                              aria-label={`${idx + 1}번 사진 제거`}
+                              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/90 hover:bg-red-600 text-white text-xs font-black flex items-center justify-center shadow cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                            {photoPreviews.length > 1 && (
+                              <div className="absolute bottom-1 inset-x-1 flex justify-between gap-1">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => movePhotoFile(idx, -1)}
+                                  aria-label="왼쪽으로 이동"
+                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold disabled:opacity-25 cursor-pointer"
+                                >
+                                  ◀
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === photoPreviews.length - 1}
+                                  onClick={() => movePhotoFile(idx, 1)}
+                                  aria-label="오른쪽으로 이동"
+                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold disabled:opacity-25 cursor-pointer"
+                                >
+                                  ▶
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1547,10 +1659,14 @@ const AdminPage: React.FC = () => {
 
               <button
                 onClick={handlePhotoSubmit}
-                disabled={isPhotoUploading || !photoImageFiles}
-                className="w-full bg-green-500 text-white font-black py-5 rounded-[24px] hover:bg-green-600 shadow-xl shadow-green-100 transition-all text-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={isPhotoUploading || photoImageFiles.length === 0}
+                className="w-full bg-green-500 text-white font-black py-5 rounded-[24px] hover:bg-green-600 shadow-xl shadow-green-100 transition-all text-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                {isPhotoUploading ? '업로드 중... ⏳' : '🚀 사진 등록하기'}
+                {isPhotoUploading
+                  ? `⏳ ${photoUploadProgress || '업로드 중...'}`
+                  : photoImageFiles.length > 1
+                    ? `🚀 사진 ${photoImageFiles.length}장 한꺼번에 등록하기`
+                    : '🚀 사진 등록하기'}
               </button>
             </div>
 
@@ -1562,7 +1678,9 @@ const AdminPage: React.FC = () => {
               </div>
               {listLoading ? <p className="text-green-500 text-sm text-center py-6 animate-pulse">불러오는 중...</p> : photoList.length === 0 ? <p className="text-gray-300 text-sm text-center py-6">토큰 없이 바로 관리 · 아직 등록된 항목이 없습니다</p> : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {photoList.map((p: any) => (
+                  {photoList.map((p: any) => {
+                    const count = Array.isArray(p.imageUrls) && p.imageUrls.length > 0 ? p.imageUrls.length : (p.imageUrl ? 1 : 0);
+                    return (
                     <div key={p.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm flex flex-col">
                       <div className="aspect-square relative overflow-hidden bg-gray-50 border-b border-gray-100">
                         {p.imageUrl ? (
@@ -1570,9 +1688,14 @@ const AdminPage: React.FC = () => {
                         ) : (
                           <div className="flex items-center justify-center h-full text-gray-300 text-3xl">📸</div>
                         )}
-                        <div className="absolute top-2 left-2 bg-black/50 text-white text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm">
+                        <div className="absolute top-2 left-2 bg-black/55 text-white text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm">
                           {p.date}
                         </div>
+                        {count > 1 && (
+                          <div className="absolute top-2 right-2 bg-green-600/90 text-white text-[10px] font-black px-2 py-1 rounded-full shadow">
+                            📷 {count}장
+                          </div>
+                        )}
                       </div>
                       <div className="p-4 flex-1 flex flex-col justify-between">
                         <div>
@@ -1587,7 +1710,7 @@ const AdminPage: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  );})}
                 </div>
               )}
             </div>
@@ -2129,8 +2252,9 @@ const AdminPage: React.FC = () => {
                       <div key={`exist-${idx}`} className="relative w-24 h-24 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-gray-100 shadow-sm group">
                         <img src={url} alt={`기존-${idx}`} className="w-full h-full object-cover" />
                         <button 
+                          type="button"
                           onClick={() => setEditExistingImages(editExistingImages.filter((_: string, i: number) => i !== idx))}
-                          className="absolute top-1 right-1 bg-red-500/90 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 shadow-md"
+                          className="absolute top-1 right-1 bg-red-500/90 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black hover:bg-red-600 shadow-md cursor-pointer"
                           title="삭제"
                         >✕</button>
                       </div>
@@ -2138,32 +2262,43 @@ const AdminPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* 사진 추가 폼 (시의 경우 단일, 일상/일기/현판의 경우 다중) */}
+                {/* 사진 추가 폼 (시의 경우 단일, 일상/일기/현판의 경우 다중 누적 추가) */}
                 <input 
                   type="file" 
                   ref={editImageRef} 
                   accept="image/*" 
                   multiple={editType === 'diaries' || editType === 'photos' || editType === 'signboards'}
                   onChange={e => {
-                    const files = e.target.files;
-                    if (!files) return;
+                    const picked = e.target.files ? Array.from(e.target.files) : [];
+                    if (picked.length === 0) return;
                     if (editType === 'poems') {
-                      setEditImage(files[0]);
+                      setEditImage(picked[0]);
                     } else {
-                      setEditNewImages(files);
-                      setEditNewImagePreviews(Array.from(files).map(f => URL.createObjectURL(f)));
+                      setEditNewImages(prev => [...prev, ...picked]);
+                      setEditNewImagePreviews(prev => [...prev, ...picked.map(f => URL.createObjectURL(f))]);
+                      e.target.value = "";
                     }
                   }} 
                   className="w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 cursor-pointer" 
                 />
                 
-                {/* 새 사진 미리보기 리스트 */}
+                {/* 새 사진 미리보기 리스트 (개별 삭제 가능) */}
                 {editNewImagePreviews.length > 0 && (
                   <div className="flex gap-3 overflow-x-auto mt-4 pb-2">
                     {editNewImagePreviews.map((url: string, idx: number) => (
                       <div key={`new-${idx}`} className="relative w-24 h-24 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-blue-200 border-dashed shadow-sm">
-                        <img src={url} alt={`새사진-${idx}`} className="w-full h-full object-cover opacity-80" />
-                        <div className="absolute inset-0 flex items-center justify-center bg-blue-500/20 text-white font-black text-xs drop-shadow-md">New</div>
+                        <img src={url} alt={`새사진-${idx}`} className="w-full h-full object-cover opacity-90" />
+                        <span className="absolute bottom-1 left-1 bg-blue-600/90 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">New</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            URL.revokeObjectURL(url);
+                            setEditNewImages(prev => prev.filter((_, i) => i !== idx));
+                            setEditNewImagePreviews(prev => prev.filter((_, i) => i !== idx));
+                          }}
+                          className="absolute top-1 right-1 bg-red-500/90 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black hover:bg-red-600 shadow cursor-pointer"
+                          title="새 사진 제거"
+                        >✕</button>
                       </div>
                     ))}
                   </div>
