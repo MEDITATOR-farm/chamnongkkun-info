@@ -375,6 +375,7 @@ export default function SojeonKeyboardClient() {
   const [showKaishuSubtitle, setShowKaishuSubtitle] = useState<boolean>(false); // 족자 아래 해서체 원문 추가
   const [showCommentary, setShowCommentary] = useState<boolean>(false);         // 족자 아래 해설(풀이) 추가
   const [commentaryText, setCommentaryText] = useState<string>("");             // 해설 내용
+  const [scrollWidthPct, setScrollWidthPct] = useState<number>(100);            // 55~145% (족자 가로 폭 조절)
 
   // 선택한 글자 공부 팝업
   const [inspectedChar, setInspectedChar] = useState<string | null>(null);
@@ -1051,23 +1052,33 @@ export default function SojeonKeyboardClient() {
             ? Math.round(stampBaseSize * 0.45)
             : 0;
 
-      // 1차 가로폭 먼저 산출 (해설 자동 줄바꿈 계산용)
+      // 1차 가로폭 먼저 산출 (족자 폭 조절 scrollWidthPct + 해설 자동 줄바꿈 반영)
+      const widthFactor = Math.max(0.55, Math.min(1.45, scrollWidthPct / 100));
       if (writingDir === "horizontal") {
         contentW = Math.max(cellW, ...lines.map(measureHorizontalLineW));
         contentH = lineCount * (cellH + captionH) + Math.max(0, lineCount - 1) * lineGap;
-        const symPadX = Math.max(padX, padX * 0.7 + extraSideForStamp);
+        const basePadX = Math.max(padX, padX * 0.7 + extraSideForStamp);
+        const symPadX = Math.max(
+          Math.round(extraSideForStamp * 0.85 + 18),
+          Math.round(basePadX * widthFactor + (widthFactor > 1 ? (widthFactor - 1) * contentW * 0.35 : 0))
+        );
         logicalW = frameSide * 2 + symPadX * 2 + contentW;
         if (trimmedKaishuSub || trimmedCommentary) {
-          logicalW = Math.max(logicalW, 420);
+          logicalW = Math.max(logicalW, Math.round(360 * Math.max(0.85, widthFactor)));
         }
       } else {
         const colW = cellW + (viewMode === "both" ? Math.round(cellW * 0.34) : 0);
         contentW = lineCount * colW + Math.max(0, lineCount - 1) * lineGap;
         contentH = Math.max(cellH, ...lines.map(measureVerticalLineH));
-        const symPadX = Math.max(padX + 18, padX * 0.8 + extraSideForStamp);
-        logicalW = Math.max(Math.round(cellW * 2.5), frameSide * 2 + symPadX * 2 + contentW);
+        const basePadX = Math.max(padX + 14, padX * 0.75 + extraSideForStamp);
+        const symPadX = Math.max(
+          Math.round(extraSideForStamp * 0.78 + 16),
+          Math.round(basePadX * widthFactor)
+        );
+        const minVertW = Math.round(cellW * (1.45 + 1.05 * widthFactor));
+        logicalW = Math.max(minVertW, frameSide * 2 + symPadX * 2 + contentW);
         if (trimmedKaishuSub || trimmedCommentary) {
-          logicalW = Math.max(logicalW, 380);
+          logicalW = Math.max(logicalW, Math.round(310 * Math.max(0.82, widthFactor)));
         }
       }
 
@@ -1632,11 +1643,12 @@ export default function SojeonKeyboardClient() {
       showKaishuSubtitle,
       showCommentary,
       commentaryText,
+      scrollWidthPct,
       showToast,
     ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}|${scrollWidthPct}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -2035,6 +2047,40 @@ export default function SojeonKeyboardClient() {
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
+              {/* 족자 가로 폭 빠른 조절 (좁 · 보 · 넓) */}
+              <div
+                className="flex items-center rounded-lg border border-foreground/15 bg-white overflow-hidden"
+                title="족자 가로 폭 조절 (세밀 조절은 족자·직인 패널)"
+              >
+                <span className="px-1.5 text-[10px] font-bold text-foreground/50 select-none">폭</span>
+                {(
+                  [
+                    { label: "좁", val: 65 },
+                    { label: "보", val: 100 },
+                    { label: "넓", val: 130 },
+                  ] as const
+                ).map((w) => {
+                  const isAct =
+                    (w.val === 65 && scrollWidthPct <= 80) ||
+                    (w.val === 100 && scrollWidthPct > 80 && scrollWidthPct < 115) ||
+                    (w.val === 130 && scrollWidthPct >= 115);
+                  return (
+                    <button
+                      key={w.label}
+                      type="button"
+                      onClick={() => setScrollWidthPct(w.val)}
+                      className={`px-2 min-h-[30px] text-[11px] font-bold cursor-pointer ${
+                        isAct
+                          ? "bg-foreground text-white"
+                          : "text-foreground/65 hover:bg-primary/5"
+                      }`}
+                    >
+                      {w.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* 먹색 / 인주빛 */}
               <button
                 type="button"
@@ -2142,13 +2188,21 @@ export default function SojeonKeyboardClient() {
                 </div>
               );
 
+            const previewBoxMaxW =
+              writingDir === "vertical"
+                ? `${Math.round(340 * (scrollWidthPct / 100))}px`
+                : scrollWidthPct < 100
+                  ? `${Math.round(680 * (scrollWidthPct / 100))}px`
+                  : "100%";
+
             return (
               <div
-                className={`relative min-h-[120px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-colors ${
+                style={{ maxWidth: previewBoxMaxW }}
+                className={`relative mx-auto min-h-[120px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-all ${
                   isPlaqueFrame
                     ? "bg-[#f8f3e6] border-[8px] border-[#4a3322] ring-2 ring-inset ring-[#c5a673]"
                     : `border ${paperClass}`
-                } ${writingDir === "vertical" ? "max-w-[440px] mx-auto" : ""}`}
+                }`}
               >
                 {/* 전통 족자 상단 축봉 & 배접 띠 */}
                 {isScrollFrame && (
@@ -2498,34 +2552,51 @@ export default function SojeonKeyboardClient() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {/* 표구 스타일 */}
-                <div className="p-2.5 rounded-xl bg-white border border-primary/10">
-                  <div className="text-[11px] font-bold text-foreground/60 mb-1.5">표구 스타일 (한지)</div>
-                  <div className="flex gap-1">
-                    {(
-                      [
-                        { id: "scroll", label: "전통 족자" },
-                        { id: "plaque", label: "현판 액자" },
-                        { id: "plain", label: "화선지" },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => {
-                          setPaperBg("hanji");
-                          setFrameStyle(f.id);
-                        }}
-                        className={`flex-1 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                          paperBg === "hanji" && frameStyle === f.id
-                            ? "bg-foreground text-white border-foreground"
-                            : "bg-background text-foreground/70 border-primary/15"
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                {/* 표구 스타일 + 족자 가로 폭 미세 조절 */}
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
+                  <div>
+                    <div className="text-[11px] font-bold text-foreground/60 mb-1.5">표구 스타일 (한지)</div>
+                    <div className="flex gap-1">
+                      {(
+                        [
+                          { id: "scroll", label: "전통 족자" },
+                          { id: "plaque", label: "현판 액자" },
+                          { id: "plain", label: "화선지" },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            setPaperBg("hanji");
+                            setFrameStyle(f.id);
+                          }}
+                          className={`flex-1 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                            paperBg === "hanji" && frameStyle === f.id
+                              ? "bg-foreground text-white border-foreground"
+                              : "bg-background text-foreground/70 border-primary/15"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  <label className="block pt-1 border-t border-primary/10">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-foreground/70 mb-0.5">
+                      <span>↔ 족자 가로 폭</span>
+                      <span className="text-[#9c2f24]">{scrollWidthPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={55}
+                      max={145}
+                      step={5}
+                      value={scrollWidthPct}
+                      onChange={(e) => setScrollWidthPct(parseInt(e.target.value, 10))}
+                      className="w-full accent-[#b83a2d]"
+                    />
+                  </label>
                 </div>
 
                 {/* 직인 위치 */}
