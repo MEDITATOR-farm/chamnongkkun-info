@@ -10,6 +10,17 @@ import {
   type SavedSealStamp,
   type SealKind,
 } from "@/lib/stampVault";
+import {
+  loadKeyboardNotes,
+  syncKeyboardNotesWithCloud,
+  saveKeyboardNoteToCloudAndLocal,
+  deleteKeyboardNoteFromCloudAndLocal,
+  getNotesSyncCode,
+  setNotesSyncCode,
+  formatNoteDateLabel,
+  type KeyboardNoteConfig,
+  type SavedKeyboardNote,
+} from "@/lib/keyboardNotesVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX(예:"3D003") 또는 null, 교육용1800 여부(1), 이체자/본자 메모]
 type CharTuple = [string, [number, number] | null, string | null, number?, string?];
@@ -43,13 +54,7 @@ interface CandidateItem {
   note?: string;
 }
 
-interface SavedNote {
-  id: string;
-  title: string;
-  text: string;
-  updatedAt: string;
-}
-
+type MobileKeyboardTab = "input" | "style" | "seal" | "notes";
 type ViewMode = "seal" | "both" | "kaishu";
 type PaperBg = "hanji" | "white" | "transparent";
 type ScrollFrameStyle = "scroll" | "plaque" | "plain";
@@ -121,7 +126,6 @@ const KAIYUAN_BASES = [
 ];
 
 const DRAFT_STORAGE_KEY = "sojeon-keyboard-draft-v1";
-const NOTES_STORAGE_KEY = "sojeon-keyboard-notes-v1";
 const RECENT_STORAGE_KEY = "sojeon-keyboard-recent-v1";
 
 const QUICK_SYMBOLS = ["·", "「", "」", "『", "』", "，", "。", "—", " ", "\n"];
@@ -381,10 +385,20 @@ export default function SojeonKeyboardClient() {
   // 선택한 글자 공부 팝업
   const [inspectedChar, setInspectedChar] = useState<string | null>(null);
 
-  // 저장된 필기 노트
-  const [savedNotes, setSavedNotes] = useState<SavedNote[]>([]);
-  const [notesPanelOpen, setNotesPanelOpen] = useState(false);
+  // 모바일 한 화면 편집 탭 & 미리보기 높이 조절
+  const [mobileTab, setMobileTab] = useState<MobileKeyboardTab>("input");
+  const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState<boolean>(false);
+
+  // 저장된 소전 작품·필기장 (PC ↔ 모바일 양방향 공유 + 불러와 수정)
+  const [savedNotes, setSavedNotes] = useState<SavedKeyboardNote[]>([]);
+  const [notesPanelOpen, setNotesPanelOpen] = useState(true);
   const [noteTitle, setNoteTitle] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [savingNote, setSavingNote] = useState(false);
+  const [notesSyncState, setNotesSyncState] = useState<"idle" | "syncing" | "synced" | "offline">("idle");
+  const [syncCode, setSyncCode] = useState<string>("chamnongkkun");
+  const [syncCodeInput, setSyncCodeInput] = useState<string>("chamnongkkun");
+  const [syncDrawerOpen, setSyncDrawerOpen] = useState<boolean>(false);
 
   // 알림 토스트 & 내보내기 진행 상태 + 미리보기 공유 모달
   const [toast, setToast] = useState("");
@@ -411,10 +425,10 @@ export default function SojeonKeyboardClient() {
     toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
   }, []);
 
-  // 모바일 화면 여부 감지 (모바일에서 글자 크기·직인 위치를 깔끔하게 자동 최적화)
+  // 모바일 화면 여부 감지 (Tailwind md: 768px 기준과 통일)
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 639px)");
+    const mq = window.matchMedia("(max-width: 767px)");
     const update = () => setIsMobileView(mq.matches);
     update();
     mq.addEventListener("change", update);
@@ -478,7 +492,7 @@ export default function SojeonKeyboardClient() {
     };
   }, []);
 
-  // 로컬 스토리지 복원 (임시 저장 글, 필기 노트, 최근 한자)
+  // 로컬 스토리지 복원 + PC ↔ 모바일 클라우드 양방향 동기화 (작품·필기장 + 직인함)
   useEffect(() => {
     try {
       const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
@@ -486,11 +500,11 @@ export default function SojeonKeyboardClient() {
         setText(savedDraft);
         setCursorPos(savedDraft.length);
       }
-      const rawNotes = localStorage.getItem(NOTES_STORAGE_KEY);
-      if (rawNotes) {
-        const parsed = JSON.parse(rawNotes);
-        if (Array.isArray(parsed)) setSavedNotes(parsed);
-      }
+      setSavedNotes(loadKeyboardNotes());
+      const curCode = getNotesSyncCode();
+      setSyncCode(curCode);
+      setSyncCodeInput(curCode);
+
       const rawRecent = localStorage.getItem(RECENT_STORAGE_KEY);
       if (rawRecent) {
         const parsed = JSON.parse(rawRecent);
@@ -541,18 +555,23 @@ export default function SojeonKeyboardClient() {
       });
     };
 
-    const reloadVault = () => {
+    const syncAll = () => {
+      setNotesSyncState("syncing");
       applyVaultToSlots(loadStampVault());
       syncStampVaultWithCloud().then(({ stamps, synced }) => {
         if (synced) applyVaultToSlots(stamps);
       });
+      syncKeyboardNotesWithCloud().then(({ notes, synced, code }) => {
+        setSavedNotes(notes);
+        setSyncCode(code);
+        setSyncCodeInput(code);
+        setNotesSyncState(synced ? "synced" : "offline");
+      });
     };
-    // 최초 1회 PC ↔ 모바일 공유 직인함 자동 동기화!
-    syncStampVaultWithCloud().then(({ stamps, synced }) => {
-      if (synced) applyVaultToSlots(stamps);
-    });
-    window.addEventListener("focus", reloadVault);
-    return () => window.removeEventListener("focus", reloadVault);
+
+    syncAll();
+    window.addEventListener("focus", syncAll);
+    return () => window.removeEventListener("focus", syncAll);
   }, []);
 
   const resolvedSeals = useMemo(() => {
@@ -1882,42 +1901,189 @@ export default function SojeonKeyboardClient() {
     }
   };
 
-  // 필기장 노트 저장
-  const handleSaveNote = () => {
-    if (!text.trim()) return showToast("저장할 내용이 없습니다.");
-    const autoTitle =
-      noteTitle.trim() ||
-      Array.from(text.replace(/\s+/g, " ").trim()).slice(0, 14).join("");
-    const newNote: SavedNote = {
-      id: String(Date.now()),
-      title: autoTitle,
-      text,
-      updatedAt: new Date().toLocaleDateString("ko-KR", {
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+  const buildCurrentNoteConfig = useCallback((): KeyboardNoteConfig => {
+    return {
+      viewMode,
+      writingDir,
+      paperBg,
+      frameStyle,
+      inkTone,
+      glyphSize,
+      exportSize,
+      scrollWidthPct,
+      showKaishuSubtitle,
+      showCommentary,
+      commentaryText,
+      stampEnabled,
+      sealSlots: { ...sealSlots },
+      stampPosition,
+      stampSize,
+      colophonText,
     };
-    const next = [newNote, ...savedNotes].slice(0, 30);
-    setSavedNotes(next);
-    setNoteTitle("");
-    try {
-      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* 무시 */
+  }, [
+    viewMode,
+    writingDir,
+    paperBg,
+    frameStyle,
+    inkTone,
+    glyphSize,
+    exportSize,
+    scrollWidthPct,
+    showKaishuSubtitle,
+    showCommentary,
+    commentaryText,
+    stampEnabled,
+    sealSlots,
+    stampPosition,
+    stampSize,
+    colophonText,
+  ]);
+
+  const editingNote = useMemo(
+    () => (editingNoteId ? savedNotes.find((n) => n.id === editingNoteId) || null : null),
+    [editingNoteId, savedNotes]
+  );
+
+  // 소전 작품·필기장 저장 (수정 덮어쓰기 또는 새 작품 저장 + PC·모바일 클라우드 동시 반영)
+  const handleSaveNote = async (asNew = false) => {
+    if (!text.trim()) {
+      showToast("저장할 내용이 없습니다.");
+      return;
     }
-    showToast(`「${autoTitle}」 필기장에 저장되었습니다!`);
+    if (savingNote) return;
+    setSavingNote(true);
+    try {
+      const targetId = !asNew && editingNoteId ? editingNoteId : null;
+      const autoTitle =
+        noteTitle.trim() ||
+        (!asNew && editingNote?.title) ||
+        Array.from(text.replace(/\s+/g, " ").trim()).slice(0, 14).join("") ||
+        "소전 작품";
+
+      const { item, list, synced } = await saveKeyboardNoteToCloudAndLocal(
+        {
+          title: autoTitle,
+          text,
+          config: buildCurrentNoteConfig(),
+        },
+        targetId
+      );
+      setSavedNotes(list);
+      setEditingNoteId(item.id);
+      setNoteTitle(item.title);
+      setNotesSyncState(synced ? "synced" : "offline");
+      showToast(
+        targetId
+          ? synced
+            ? `「${autoTitle}」 수정 저장 완료! PC·모바일에 함께 반영됩니다.`
+            : `「${autoTitle}」 이 기기에 수정 저장했습니다.`
+          : synced
+            ? `「${autoTitle}」 저장 완료! PC·모바일에서 바로 볼 수 있어요.`
+            : `「${autoTitle}」 이 기기 작품함에 저장했습니다.`
+      );
+    } finally {
+      setSavingNote(false);
+    }
   };
 
-  const handleDeleteNote = (id: string) => {
-    const next = savedNotes.filter((n) => n.id !== id);
-    setSavedNotes(next);
-    try {
-      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* 무시 */
+  // 저장된 소전 작품 불러와 수정 모드 진입 (글자 + 족자·글씨·해설·직인 설정 그대로 복원!)
+  const handleLoadNoteForEdit = (note: SavedKeyboardNote) => {
+    setText(note.text);
+    setCursorPos(note.text.length);
+    setNoteTitle(note.title);
+    setEditingNoteId(note.id);
+    setHanjaOpen(false);
+    setInspectedChar(null);
+
+    const cfg = note.config;
+    if (cfg) {
+      if (cfg.viewMode) setViewMode(cfg.viewMode);
+      if (cfg.writingDir) setWritingDir(cfg.writingDir);
+      if (cfg.paperBg) setPaperBg(cfg.paperBg);
+      if (cfg.frameStyle) setFrameStyle(cfg.frameStyle);
+      if (cfg.inkTone) setInkTone(cfg.inkTone);
+      if (typeof cfg.glyphSize === "number") setGlyphSize(cfg.glyphSize);
+      if (cfg.exportSize) setExportSize(cfg.exportSize);
+      if (typeof cfg.scrollWidthPct === "number") setScrollWidthPct(cfg.scrollWidthPct);
+      if (typeof cfg.showKaishuSubtitle === "boolean") setShowKaishuSubtitle(cfg.showKaishuSubtitle);
+      if (typeof cfg.showCommentary === "boolean") setShowCommentary(cfg.showCommentary);
+      if (typeof cfg.commentaryText === "string") setCommentaryText(cfg.commentaryText);
+      if (typeof cfg.stampEnabled === "boolean") setStampEnabled(cfg.stampEnabled);
+      if (cfg.sealSlots && typeof cfg.sealSlots === "object") {
+        setSealSlots({
+          name: cfg.sealSlots.name || "",
+          pen: cfg.sealSlots.pen || "",
+          head: cfg.sealSlots.head || "",
+          leisure: cfg.sealSlots.leisure || "",
+          collector: cfg.sealSlots.collector || "",
+          appreciation: cfg.sealSlots.appreciation || "",
+        });
+      }
+      if (cfg.stampPosition) setStampPosition(cfg.stampPosition);
+      if (cfg.stampSize) setStampSize(cfg.stampSize);
+      if (typeof cfg.colophonText === "string") setColophonText(cfg.colophonText);
     }
+
+    if (isMobileView) {
+      setMobileTab("input");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast(
+      cfg
+        ? `✏️ 「${note.title}」 작품과 꾸밈 설정을 모두 불러왔습니다! 수정 후 덮어쓰기 하세요.`
+        : `✏️ 「${note.title}」 글을 불러왔습니다! 수정 후 덮어쓰기 하세요.`
+    );
+  };
+
+  const handleDeleteNote = async (id: string) => {
+    const { list, synced } = await deleteKeyboardNoteFromCloudAndLocal(id);
+    setSavedNotes(list);
+    if (editingNoteId === id) {
+      setEditingNoteId(null);
+      setNoteTitle("");
+    }
+    setNotesSyncState(synced ? "synced" : "offline");
+    showToast(synced ? "작품을 삭제했습니다. (PC·모바일 동시 반영)" : "이 기기에서 작품을 삭제했습니다.");
+  };
+
+  const handleManualSyncAll = async () => {
+    setNotesSyncState("syncing");
+    const [noteRes, stampRes] = await Promise.all([
+      syncKeyboardNotesWithCloud(),
+      syncStampVaultWithCloud(),
+    ]);
+    setSavedNotes(noteRes.notes);
+    setSyncCode(noteRes.code);
+    setSyncCodeInput(noteRes.code);
+    if (stampRes.synced) {
+      setStampVault(stampRes.stamps);
+    }
+    setNotesSyncState(noteRes.synced ? "synced" : "offline");
+    showToast(
+      noteRes.synced
+        ? `☁️ 동기화 완료! (작품 ${noteRes.notes.length}개 · 직인 ${stampRes.stamps.length}개)`
+        : "서버 연결이 불안정해 이 기기 목록을 표시합니다."
+    );
+  };
+
+  const handleApplySyncCode = async () => {
+    const nextCode = setNotesSyncCode(syncCodeInput);
+    setSyncCode(nextCode);
+    setSyncCodeInput(nextCode);
+    setNotesSyncState("syncing");
+    const [noteRes, stampRes] = await Promise.all([
+      syncKeyboardNotesWithCloud(nextCode),
+      syncStampVaultWithCloud(nextCode),
+    ]);
+    setSavedNotes(noteRes.notes);
+    if (stampRes.synced) setStampVault(stampRes.stamps);
+    setNotesSyncState(noteRes.synced ? "synced" : "offline");
+    setSyncDrawerOpen(false);
+    showToast(
+      noteRes.synced
+        ? `🔑 공유 코드 「${nextCode}」 연결 완료! (작품 ${noteRes.notes.length}개 · 직인 ${stampRes.stamps.length}개)`
+        : `공유 코드를 「${nextCode}」로 저장했습니다.`
+    );
   };
 
   // 후보 바 표시 여부
@@ -1972,11 +2138,11 @@ export default function SojeonKeyboardClient() {
       )}
 
       {/* ================================================================= */}
-      {/* 1. 실시간 소전체 문서(필기장) 영역                                      */}
+      {/* 1. 실시간 소전체 족자 미리보기 (모바일 상단 고정 한 화면 편집!)             */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] sm:rounded-[28px] bg-white/85 border border-primary/10 shadow-sm overflow-hidden">
-        {/* 상단 컨트롤 바 — 모바일에서도 숨겨지는 버튼 없이 2줄로 깔끔하게 정돈 */}
-        <div className="px-3 sm:px-5 py-2.5 bg-primary/[0.03] border-b border-primary/10 space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+      <section className="rounded-[24px] sm:rounded-[28px] bg-white/90 border border-primary/10 shadow-sm">
+        {/* PC 상단 컨트롤 바 */}
+        <div className="hidden md:flex px-5 py-2.5 rounded-t-[28px] bg-primary/[0.03] border-b border-primary/10 flex-wrap items-center justify-between gap-2">
           {/* 1줄: 보기 모드 + 가로/세로 + 글자 크기 (모바일에서 가장 자주 쓰는 버튼 바로 노출) */}
           <div className="flex items-center justify-between gap-1.5 flex-wrap">
             <div className="flex items-center gap-1 sm:gap-1.5">
@@ -2150,71 +2316,159 @@ export default function SojeonKeyboardClient() {
           </div>
         </div>
 
-        {/* 실제 소전체 출력 족자 캔버스 */}
-        <div className="p-2.5 sm:p-5">
-          {(() => {
-            const effPos: Exclude<StampPosition, "auto"> =
-              stampPosition === "auto"
-                ? isMobileView && writingDir === "horizontal"
-                  ? "below"
-                  : writingDir === "horizontal"
-                    ? "br"
-                    : "bl"
-                : stampPosition;
-            const stPreviewPx = isMobileView
-              ? stampSize === "lg"
-                ? 36
-                : stampSize === "sm"
-                  ? 24
-                  : stampSize === "xs"
-                    ? 19
-                    : 29
-              : stampSize === "lg"
-                ? 48
-                : stampSize === "sm"
-                  ? 30
-                  : stampSize === "xs"
-                    ? 23
-                    : 37;
-            const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
-            const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
+        {/* 실제 소전체 출력 족자 미리보기 — 모바일에서는 화면 상단에 고정(sticky)되어 아래 조절·입력과 한 화면에서 확인! */}
+        <div className="sticky top-14 sm:top-20 z-30 md:static bg-white/98 md:bg-transparent backdrop-blur-md md:backdrop-blur-none rounded-t-[24px] md:rounded-none border-b border-primary/15 md:border-b-0 shadow-sm md:shadow-none">
+          {/* 모바일 전용 상단 1줄 빠른 액션 바 */}
+          <div className="md:hidden px-2.5 pt-2 pb-1.5 flex items-center justify-between gap-1 border-b border-primary/10 bg-[#faf6ee]/90 rounded-t-[24px]">
+            <div className="flex items-center gap-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewExpanded((v) => !v)}
+                className="px-2 py-1 rounded-full bg-white border border-primary/15 text-[11px] font-bold text-foreground/75 cursor-pointer whitespace-nowrap"
+                title="미리보기 창 높이 넓히기/줄이기"
+              >
+                {mobilePreviewExpanded ? "⤡ 작게" : "⤢ 크게"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setWritingDir((d) => (d === "horizontal" ? "vertical" : "horizontal"))
+                }
+                className="px-2 py-1 rounded-full bg-white border border-primary/15 text-[11px] font-bold text-foreground/80 cursor-pointer whitespace-nowrap"
+              >
+                {writingDir === "horizontal" ? "↔ 가로" : "↕ 세로"}
+              </button>
+            </div>
 
-            const renderPreviewSeal = (st: SavedSealStamp | null, px: number) =>
-              st?.dataUrl ? (
-                <img
-                  src={st.dataUrl}
-                  alt={st.label}
-                  style={{ height: `${px}px` }}
-                  className="w-auto max-w-[80px] object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
-                />
-              ) : (
-                <div
-                  style={{ width: `${px}px`, height: `${px}px` }}
-                  className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] font-serif font-bold leading-none p-0.5 shadow-xs"
-                >
-                  <span>之</span>
-                  <span>參</span>
-                  <span>印</span>
-                  <span>農</span>
-                </div>
-              );
-
-            const previewBoxMaxW =
-              writingDir === "vertical"
-                ? `${Math.round(340 * (scrollWidthPct / 100))}px`
-                : scrollWidthPct < 100
-                  ? `${Math.round(680 * (scrollWidthPct / 100))}px`
-                  : "100%";
-
-            return (
-              <div
-                style={{ maxWidth: previewBoxMaxW }}
-                className={`relative mx-auto min-h-[120px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-all ${
-                  isPlaqueFrame
-                    ? "bg-[#f8f3e6] border-[8px] border-[#4a3322] ring-2 ring-inset ring-[#c5a673]"
-                    : `border ${paperClass}`
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleShareImage}
+                className="px-2.5 py-1 rounded-full bg-[#FEE500] text-[#191919] border border-[#E5CE00]/60 text-[11px] font-black cursor-pointer disabled:opacity-50"
+              >
+                {exporting ? "…" : "💬 카톡"}
+              </button>
+              <button
+                type="button"
+                disabled={savingNote}
+                onClick={() => handleSaveNote(false)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
+                  editingNote
+                    ? "bg-[#b83a2d] text-white"
+                    : "bg-primary/10 text-primary border border-primary/20"
                 }`}
               >
+                {savingNote ? "…" : editingNote ? "💾 수정" : "📒 저장"}
+              </button>
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleDownloadImage}
+                className="px-2 py-1 rounded-full bg-foreground text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+              >
+                PNG
+              </button>
+            </div>
+          </div>
+
+          {/* 모바일 수정 중 안내 줄 */}
+          {editingNote && (
+            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 border-b border-[#b83a2d]/15 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-black text-[#9c2f24] truncate">
+                ✏️ 「{editingNote.title}」 수정 중
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={savingNote}
+                  onClick={() => handleSaveNote(true)}
+                  className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] font-bold cursor-pointer"
+                >
+                  + 새로
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingNoteId(null);
+                    setNoteTitle("");
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-white/80 text-foreground/65 font-bold cursor-pointer"
+                >
+                  취소
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div
+            className={`px-2.5 py-2 md:px-5 md:pt-5 md:pb-3 overflow-y-auto md:max-h-none md:overflow-visible transition-all ${
+              mobilePreviewExpanded ? "max-h-[300px]" : "max-h-[164px]"
+            }`}
+          >
+            {(() => {
+              const effPos: Exclude<StampPosition, "auto"> =
+                stampPosition === "auto"
+                  ? isMobileView && writingDir === "horizontal"
+                    ? "below"
+                    : writingDir === "horizontal"
+                      ? "br"
+                      : "bl"
+                  : stampPosition;
+              const stPreviewPx = isMobileView
+                ? stampSize === "lg"
+                  ? 36
+                  : stampSize === "sm"
+                    ? 24
+                    : stampSize === "xs"
+                      ? 19
+                      : 29
+                : stampSize === "lg"
+                  ? 48
+                  : stampSize === "sm"
+                    ? 30
+                    : stampSize === "xs"
+                      ? 23
+                      : 37;
+              const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
+              const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
+
+              const renderPreviewSeal = (st: SavedSealStamp | null, px: number) =>
+                st?.dataUrl ? (
+                  <img
+                    src={st.dataUrl}
+                    alt={st.label}
+                    style={{ height: `${px}px` }}
+                    className="w-auto max-w-[80px] object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
+                  />
+                ) : (
+                  <div
+                    style={{ width: `${px}px`, height: `${px}px` }}
+                    className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] font-serif font-bold leading-none p-0.5 shadow-xs"
+                  >
+                    <span>之</span>
+                    <span>參</span>
+                    <span>印</span>
+                    <span>農</span>
+                  </div>
+                );
+
+              const previewBoxMaxW =
+                writingDir === "vertical"
+                  ? `${Math.round(340 * (scrollWidthPct / 100))}px`
+                  : scrollWidthPct < 100
+                    ? `${Math.round(680 * (scrollWidthPct / 100))}px`
+                    : "100%";
+
+              return (
+                <div
+                  style={{ maxWidth: previewBoxMaxW }}
+                  className={`relative mx-auto min-h-[96px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-all ${
+                    isPlaqueFrame
+                      ? "bg-[#f8f3e6] border-[8px] border-[#4a3322] ring-2 ring-inset ring-[#c5a673]"
+                      : `border ${paperClass}`
+                  }`}
+                >
                 {/* 전통 족자 상단 축봉 & 배접 띠 */}
                 {isScrollFrame && (
                   <>
@@ -2251,14 +2505,14 @@ export default function SojeonKeyboardClient() {
                 )}
 
                 <div
-                  className={`px-4 sm:px-10 py-5 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
-                    effPos === "below" && (stampEnabled || colophonText.trim()) ? "pb-3" : ""
+                  className={`px-3 sm:px-10 py-3 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
+                    effPos === "below" && (stampEnabled || colophonText.trim()) ? "pb-2 sm:pb-3" : ""
                   }`}
                 >
                   {text.trim().length === 0 ? (
-                    <div className="h-[110px] flex flex-col items-center justify-center text-center text-foreground/45 text-sm px-2">
+                    <div className="h-[72px] sm:h-[110px] flex flex-col items-center justify-center text-center text-foreground/45 text-xs sm:text-sm px-2">
                       <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
-                      <p className="text-xs">
+                      <p className="text-[11px] sm:text-xs">
                         해서체 한자를 고르면 이곳 족자에 소전체 글자가 바로 찍힙니다.
                       </p>
                     </div>
@@ -2266,7 +2520,7 @@ export default function SojeonKeyboardClient() {
                     <div
                       className={
                         writingDir === "vertical"
-                          ? "flex flex-row-reverse justify-center gap-2.5 sm:gap-4 items-start min-h-[160px] sm:min-h-[190px] py-2"
+                          ? "flex flex-row-reverse justify-center gap-2 sm:gap-4 items-start min-h-[110px] sm:min-h-[190px] py-1 sm:py-2"
                           : "flex flex-col items-center gap-2 sm:gap-3 w-full"
                       }
                     >
@@ -2403,7 +2657,10 @@ export default function SojeonKeyboardClient() {
                   {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setStampPanelOpen((v) => !v)}
+                      onClick={() => {
+                        if (isMobileView) setMobileTab("seal");
+                        else setStampPanelOpen((v) => !v);
+                      }}
                       title="눌러서 낙관 서명 · 직인 설정 열기"
                       className="mt-3 pt-1 pb-1 w-full flex items-center justify-end gap-2 pr-1 cursor-pointer opacity-92 hover:opacity-100"
                     >
@@ -2434,7 +2691,10 @@ export default function SojeonKeyboardClient() {
                 {effPos !== "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setStampPanelOpen((v) => !v)}
+                    onClick={() => {
+                      if (isMobileView) setMobileTab("seal");
+                      else setStampPanelOpen((v) => !v);
+                    }}
                     title="눌러서 낙관 서명 · 6종 낙인(성명·아호·두·유·수장·감상인) 설정 열기"
                     className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 cursor-pointer transition-all ${
                       effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
@@ -2500,10 +2760,295 @@ export default function SojeonKeyboardClient() {
               </div>
             );
           })()}
+          </div>
 
-          {/* 해설 입력 바 (「+ 해설」 버튼을 켜면 바로 나타나고 족자·카톡 공유 이미지에 즉시 반영!) */}
+          {/* 모바일 전용 4탭 전환 바 — 미리보기 바로 아래 붙어 있어 한 화면에서 모든 도구 전환! */}
+          <div className="md:hidden px-2 py-1.5 bg-[#faf6ee]/95 border-t border-primary/10 grid grid-cols-4 gap-1">
+            {(
+              [
+                { id: "input", label: "⌨️ 입력" },
+                { id: "style", label: "🎨 글씨·틀" },
+                { id: "seal", label: "🏮 족자·직인" },
+                { id: "notes", label: `📒 작품(${savedNotes.length})` },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setMobileTab(t.id)}
+                className={`py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate px-1 ${
+                  mobileTab === t.id
+                    ? "bg-[#b83a2d] text-white shadow-xs"
+                    : "bg-white text-foreground/70 border border-primary/15"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 미리보기 아래 조절·꾸미기 영역 */}
+        <div
+          className={
+            mobileTab === "style" || mobileTab === "seal" || inspectedChar
+              ? "p-2.5 md:px-5 md:pb-5 md:pt-0"
+              : "hidden md:block md:px-5 md:pb-5 md:pt-0"
+          }
+        >
+          {/* 모바일 전용 「🎨 글씨·틀」 컴팩트 조절 패널 (위 미리보기를 보면서 바로 조절!) */}
+          {mobileTab === "style" && (
+            <div className="md:hidden space-y-2.5">
+              {/* 보기 방식 + 먹/인주 */}
+              <div className="p-2.5 rounded-2xl bg-[#faf6ee]/80 border border-primary/10 space-y-2">
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: "seal", label: "篆 소전" },
+                        { id: "both", label: "병기" },
+                        { id: "kaishu", label: "漢 해서" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setViewMode(m.id)}
+                        className={`px-2.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                          viewMode === m.id
+                            ? "bg-[#b83a2d] text-white"
+                            : "bg-white text-foreground/75 border border-primary/15"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInkTone((t) => (t === "ink" ? "seal-red" : "ink"))}
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
+                      inkTone === "seal-red"
+                        ? "bg-[#b83a2d]/10 text-[#9c2f24] border-[#b83a2d]/30"
+                        : "bg-stone-900/5 text-stone-800 border-stone-300"
+                    }`}
+                  >
+                    {inkTone === "seal-red" ? "🔴 인주" : "⚫ 먹"}
+                  </button>
+                </div>
+
+                {/* 글자 크기 + 종이 배경 */}
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div className="flex items-center rounded-full border border-foreground/15 bg-white overflow-hidden">
+                    {SIZE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.px}
+                        type="button"
+                        onClick={() => setGlyphSize(opt.px)}
+                        className={`px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
+                          glyphSize === opt.px
+                            ? "bg-primary text-white"
+                            : "text-foreground/65"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: "hanji", label: "한지" },
+                        { id: "white", label: "백지" },
+                        { id: "transparent", label: "투명" },
+                      ] as const
+                    ).map((bg) => (
+                      <button
+                        key={bg.id}
+                        type="button"
+                        onClick={() => setPaperBg(bg.id)}
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          paperBg === bg.id
+                            ? "bg-foreground text-white"
+                            : "bg-white text-foreground/70 border border-foreground/15"
+                        }`}
+                      >
+                        {bg.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 족자 가로 폭 조절 (버튼 + 슬라이더) */}
+                <div className="pt-1.5 border-t border-primary/10 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-foreground/75">↔ 족자 가로 폭 ({scrollWidthPct}%)</span>
+                    <div className="flex items-center gap-1">
+                      {(
+                        [
+                          { label: "좁게", val: 65 },
+                          { label: "보통", val: 100 },
+                          { label: "넓게", val: 130 },
+                        ] as const
+                      ).map((w) => (
+                        <button
+                          key={w.label}
+                          type="button"
+                          onClick={() => setScrollWidthPct(w.val)}
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer ${
+                            scrollWidthPct === w.val
+                              ? "bg-foreground text-white border-foreground"
+                              : "bg-white text-foreground/65 border-primary/15"
+                          }`}
+                        >
+                          {w.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={55}
+                    max={145}
+                    step={5}
+                    value={scrollWidthPct}
+                    onChange={(e) => setScrollWidthPct(parseInt(e.target.value, 10))}
+                    className="w-full accent-[#b83a2d]"
+                  />
+                </div>
+              </div>
+
+              {/* 해서체 원문 · 해설 추가 + 해설 입력 */}
+              <div className="p-2.5 rounded-2xl bg-primary/[0.04] border border-primary/15 space-y-2">
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowKaishuSubtitle((v) => !v)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${
+                        showKaishuSubtitle
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-foreground/70 border-foreground/15"
+                      }`}
+                    >
+                      {showKaishuSubtitle ? "✓ 해서체 추가" : "+ 해서체 추가"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCommentary((v) => !v)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${
+                        showCommentary
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-foreground/70 border-foreground/15"
+                      }`}
+                    >
+                      {showCommentary ? "✓ 해설 추가" : "+ 해설 추가"}
+                    </button>
+                  </div>
+                  {/* 출력 해상도 */}
+                  <div className="inline-flex items-center rounded-full border border-primary/15 bg-white p-0.5 text-[11px]">
+                    {(
+                      [
+                        { id: "compact", label: "소" },
+                        { id: "medium", label: "중" },
+                        { id: "large", label: "대" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setExportSize(opt.id)}
+                        className={`px-2 py-0.5 rounded-full font-bold cursor-pointer ${
+                          exportSize === opt.id
+                            ? "bg-foreground text-white"
+                            : "text-foreground/60"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {showCommentary && (
+                  <div className="space-y-1.5 pt-1 border-t border-primary/10">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-black text-primary">📖 족자 아래 해설(풀이)</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={handleAutoFillCommentary}
+                          className="px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          ✨ 사전 뜻 자동 채우기
+                        </button>
+                        {commentaryText && (
+                          <button
+                            type="button"
+                            onClick={() => setCommentaryText("")}
+                            className="px-2 py-0.5 rounded-full bg-white border border-primary/15 text-foreground/65 text-[10px] font-bold cursor-pointer"
+                          >
+                            지우기
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={commentaryText}
+                      onChange={(e) => setCommentaryText(e.target.value)}
+                      placeholder="족자 아래에 넣을 해설이나 뜻을 적어 주세요"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-primary/20 bg-white text-xs font-serif text-foreground focus:outline-none focus:border-primary"
+                      style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* 글자 복사 & 빠른 예시 */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCopyForHwp}
+                  className="px-2.5 py-1.5 rounded-full bg-emerald-600/10 text-emerald-800 text-[11px] font-bold cursor-pointer"
+                >
+                  📄 한글·워드 복사
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyUnicodeSeal}
+                  className="px-2.5 py-1.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold cursor-pointer"
+                >
+                  篆 소전코드
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyStudyFormat}
+                  className="px-2.5 py-1.5 rounded-full bg-foreground/5 text-foreground/80 text-[11px] font-bold cursor-pointer"
+                >
+                  📖 훈음 병기
+                </button>
+                {QUICK_SAMPLES.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => {
+                      setText(s.text);
+                      setCursorPos(s.text.length);
+                      setHanjaOpen(false);
+                    }}
+                    className="px-2.5 py-1.5 rounded-full bg-amber-600/10 text-amber-900 text-[11px] font-bold cursor-pointer"
+                  >
+                    예시: {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* PC 전용 해설 입력 바 (「+ 해설」 버튼을 켜면 바로 나타나고 족자·카톡 공유 이미지에 즉시 반영!) */}
           {showCommentary && (
-            <div className="mt-3 p-3 rounded-2xl bg-primary/[0.04] border border-primary/15 space-y-2">
+            <div className="hidden md:block mt-3 p-3 rounded-2xl bg-primary/[0.04] border border-primary/15 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-black text-primary">
                   📖 족자 아래 해설(풀이) 적기
@@ -2538,9 +3083,17 @@ export default function SojeonKeyboardClient() {
             </div>
           )}
 
-          {/* 족자 · 낙관 · 다중 직인 꾸미기 서랍 (펼치기/접기) */}
-          {stampPanelOpen && (
-            <div className="mt-3 p-3.5 sm:p-4 rounded-2xl bg-[#faf6ee]/90 border border-[#b83a2d]/20 space-y-3">
+          {/* 족자 · 낙관 · 다중 직인 꾸미기 서랍 (모바일은 「🏮 족자·직인」 탭, PC는 상단 버튼으로 펼침!) */}
+          {(stampPanelOpen || mobileTab === "seal") && (
+            <div
+              className={`${
+                mobileTab === "seal"
+                  ? stampPanelOpen
+                    ? "mt-1 md:mt-3"
+                    : "md:hidden mt-1"
+                  : "hidden md:block mt-3"
+              } p-3 sm:p-4 rounded-2xl bg-[#faf6ee]/90 border border-[#b83a2d]/20 space-y-3`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-black text-[#9c2f24]">🏮 족자 표구 · 낙관 · 다중 직인 설정</span>
@@ -2844,15 +3397,15 @@ export default function SojeonKeyboardClient() {
             </div>
           )}
 
-          {/* 심플 액션 바: 카톡 이미지 공유 + 저장 + 크기 + 글자 복사 */}
-          <div className="mt-2.5 sm:mt-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-              <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* PC 심플 액션 바: 카톡 이미지 공유 + PNG 저장 + 작품함 저장/수정 + 크기 + 글자 복사 */}
+          <div className="hidden md:block mt-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   disabled={exporting}
                   onClick={handleShareImage}
-                  className={`inline-flex items-center gap-1 px-3 sm:px-4 min-h-[38px] sm:min-h-[42px] rounded-full text-xs sm:text-sm font-black shadow-sm active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-4 min-h-[42px] rounded-full text-sm font-black shadow-sm active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                     justCopiedImg
                       ? "bg-emerald-600 text-white border border-emerald-700/40"
                       : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] border border-[#E5CE00]/60"
@@ -2872,12 +3425,54 @@ export default function SojeonKeyboardClient() {
                   type="button"
                   disabled={exporting}
                   onClick={handleDownloadImage}
-                  className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 min-h-[38px] sm:min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-white hover:bg-primary/5 text-foreground/80 border border-primary/15 text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
                   title="고화질 PNG 파일 저장 (투명 배경 지원)"
                 >
                   <span>💾</span>
-                  <span>저장</span>
+                  <span>PNG 저장</span>
                 </button>
+
+                {editingNote ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={savingNote}
+                      onClick={() => handleSaveNote(false)}
+                      className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    >
+                      <span>{savingNote ? "저장 중…" : `💾 「${editingNote.title}」 수정 저장`}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingNote}
+                      onClick={() => handleSaveNote(true)}
+                      className="inline-flex items-center gap-1 px-3 min-h-[42px] rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-950 border border-amber-600/25 text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    >
+                      + 새 작품 저장
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteId(null);
+                        setNoteTitle("");
+                      }}
+                      className="px-2.5 min-h-[38px] rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
+                    >
+                      수정 취소
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={savingNote}
+                    onClick={() => handleSaveNote(false)}
+                    className="inline-flex items-center gap-1 px-3.5 min-h-[42px] rounded-full bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    title="PC·모바일 공유 작품함에 글과 꾸밈 설정을 함께 저장"
+                  >
+                    <span>📒</span>
+                    <span>{savingNote ? "저장 중…" : "작품함 저장 (PC·모바일 공유)"}</span>
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -2910,7 +3505,7 @@ export default function SojeonKeyboardClient() {
                 <button
                   type="button"
                   onClick={() => setTextCopyMenuOpen((v) => !v)}
-                  className={`px-2.5 min-h-[34px] rounded-full text-[11px] sm:text-xs font-bold border whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-2.5 min-h-[34px] rounded-full text-xs font-bold border whitespace-nowrap transition-colors cursor-pointer ${
                     textCopyMenuOpen
                       ? "bg-primary text-white border-primary"
                       : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
@@ -2950,8 +3545,8 @@ export default function SojeonKeyboardClient() {
             )}
           </div>
 
-          {/* 상태 표시줄 (모바일에서는 1줄 컴팩트) */}
-          <div className="mt-2 pt-2 border-t border-primary/10 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-foreground/55">
+          {/* PC 상태 표시줄 */}
+          <div className="hidden md:flex mt-2 pt-2 border-t border-primary/10 flex-wrap items-center justify-between gap-1.5 text-[11px] text-foreground/55">
             <span className="flex items-center gap-1.5 flex-wrap">
               <span>
                 한자 <strong>{docStats.hanjaCount}</strong>자 → 소전{" "}
@@ -2962,8 +3557,13 @@ export default function SojeonKeyboardClient() {
                   ✓ 유니코드 18 소전 글꼴
                 </span>
               )}
+              {editingNote && (
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] font-bold text-[10px]">
+                  ✏️ 「{editingNote.title}」 수정 중
+                </span>
+              )}
             </span>
-            <div className="hidden sm:flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               {QUICK_SAMPLES.map((s) => (
                 <button
                   key={s.label}
@@ -2984,9 +3584,13 @@ export default function SojeonKeyboardClient() {
       </section>
 
       {/* ================================================================= */}
-      {/* 2. Sino Korean Keyboard 방식 하이브리드 입력 영역                      */}
+      {/* 2. Sino Korean Keyboard 방식 하이브리드 입력 영역 (모바일은 「⌨️ 입력」 탭) */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] sm:rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden">
+      <section
+        className={`${
+          mobileTab === "input" ? "block" : "hidden md:block"
+        } rounded-[24px] sm:rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden`}
+      >
         {/* (A) 해서체 한자 후보 선택 바 — 한자 키를 누르면 열림 */}
         <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#faf6ee] border-b border-[#b83a2d]/15">
           <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
@@ -3260,82 +3864,241 @@ export default function SojeonKeyboardClient() {
       </section>
 
       {/* ================================================================= */}
-      {/* 3. 개인 공부 · 필기장 (브라우저 저장)                                 */}
+      {/* 3. 내 소전 작품·필기장 (PC ↔ 모바일 양방향 공유 + 불러와 수정!)           */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] bg-white/80 border border-primary/10 p-4 sm:p-5 shadow-sm">
+      <section
+        className={`${
+          mobileTab === "notes" ? "block" : "hidden md:block"
+        } rounded-[24px] bg-white/90 border border-primary/15 p-3.5 sm:p-5 shadow-sm space-y-3`}
+      >
+        {/* 상단 헤더: 제목 + 클라우드 공유 상태 + 동기화 + 공유 코드 */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setNotesPanelOpen((v) => !v)}
-            className="text-sm font-black text-foreground flex items-center gap-2 cursor-pointer"
-          >
-            <span>📒 내 소전 필기장 ({savedNotes.length})</span>
-            <span className="text-xs font-bold text-foreground/45">
-              {notesPanelOpen ? "접기 ▲" : "펼치기 ▼"}
-            </span>
-          </button>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <input
-              type="text"
-              value={noteTitle}
-              onChange={(e) => setNoteTitle(e.target.value)}
-              placeholder="필기 제목 (비워도 자동 입력)"
-              className="px-3 py-1.5 rounded-full border border-primary/15 bg-background text-xs w-44 sm:w-52 focus:outline-none focus:border-primary"
-            />
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={handleSaveNote}
-              className="px-3.5 py-1.5 rounded-full bg-primary text-white text-xs font-bold hover:opacity-95 active:scale-95 cursor-pointer"
+              onClick={() => setNotesPanelOpen((v) => !v)}
+              className="text-sm font-black text-foreground flex items-center gap-1.5 cursor-pointer"
             >
-              + 지금 글 저장
+              <span>📒 내 소전 작품·필기장 ({savedNotes.length})</span>
+              <span className="hidden md:inline text-xs font-bold text-foreground/45">
+                {notesPanelOpen ? "▲" : "▼"}
+              </span>
+            </button>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                notesSyncState === "synced"
+                  ? "bg-emerald-600/10 text-emerald-700"
+                  : notesSyncState === "syncing"
+                    ? "bg-amber-500/15 text-amber-800"
+                    : "bg-foreground/5 text-foreground/55"
+              }`}
+            >
+              {notesSyncState === "synced"
+                ? "☁️ PC·모바일 공유 중"
+                : notesSyncState === "syncing"
+                  ? "🔄 동기화 중…"
+                  : "📱 이 기기 저장"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleManualSyncAll}
+              className="px-2.5 py-1 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer"
+              title="PC와 모바일에서 만든 작품·직인을 지금 바로 불러옵니다"
+            >
+              🔄 동기화
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyncDrawerOpen((v) => !v)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                syncDrawerOpen
+                  ? "bg-foreground text-white border-foreground"
+                  : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
+              }`}
+            >
+              🔑 공유 코드
             </button>
           </div>
         </div>
 
-        {notesPanelOpen && (
-          <div className="mt-3 pt-3 border-t border-primary/10">
+        {/* 공유 코드 설정 서랍 (소전 도장과 같은 코드 사용!) */}
+        {syncDrawerOpen && (
+          <div className="p-3 rounded-2xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-2 text-xs">
+            <p className="text-foreground/75 leading-relaxed">
+              PC와 휴대폰에서 같은 <strong>공유 코드</strong>를 쓰면 소전 작품과 직인함이 서로 자동 공유됩니다. (기본 코드:{" "}
+              <code className="px-1.5 py-0.5 rounded bg-white border border-primary/15 font-mono text-[11px]">
+                chamnongkkun
+              </code>
+              , 현재:{" "}
+              <strong className="text-[#9c2f24]">{syncCode}</strong>)
+            </p>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={syncCodeInput}
+                onChange={(e) => setSyncCodeInput(e.target.value)}
+                placeholder="공유 코드 입력 (예: chamnongkkun)"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-primary/20 bg-white text-xs font-bold focus:outline-none focus:border-[#b83a2d]"
+              />
+              <button
+                type="button"
+                onClick={handleApplySyncCode}
+                className="px-3.5 py-1.5 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                연결
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 작품 제목 + 저장 / 수정 덮어쓰기 바 */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            type="text"
+            value={noteTitle}
+            onChange={(e) => setNoteTitle(e.target.value)}
+            placeholder="작품 제목 (비워도 첫 글자로 자동 입력)"
+            className="flex-1 min-w-[160px] px-3 py-2 rounded-full border border-primary/15 bg-background text-xs focus:outline-none focus:border-primary"
+          />
+          {editingNote ? (
+            <>
+              <button
+                type="button"
+                disabled={savingNote}
+                onClick={() => handleSaveNote(false)}
+                className="px-3.5 py-2 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold active:scale-95 cursor-pointer disabled:opacity-50"
+              >
+                {savingNote ? "저장 중…" : "💾 수정 덮어쓰기"}
+              </button>
+              <button
+                type="button"
+                disabled={savingNote}
+                onClick={() => handleSaveNote(true)}
+                className="px-3 py-2 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-950 border border-amber-600/25 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                + 새 작품 저장
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingNoteId(null);
+                  setNoteTitle("");
+                }}
+                className="px-2.5 py-2 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
+              >
+                취소
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={savingNote}
+              onClick={() => handleSaveNote(false)}
+              className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold hover:opacity-95 active:scale-95 cursor-pointer disabled:opacity-50"
+            >
+              {savingNote ? "저장 중…" : "+ 지금 작품 저장"}
+            </button>
+          )}
+        </div>
+
+        {/* 저장된 작품 목록 (누르면 글+꾸밈 설정 그대로 불러와 수정!) */}
+        {(notesPanelOpen || mobileTab === "notes") && (
+          <div className="pt-2.5 border-t border-primary/10">
             {savedNotes.length === 0 ? (
-              <p className="text-xs text-foreground/50 py-3 text-center">
-                아직 저장된 필기가 없습니다. 공부한 소전 글귀를 저장해 두고 언제든 다시 열어보세요!
+              <p className="text-xs text-foreground/55 py-4 text-center leading-relaxed">
+                아직 저장된 소전 작품이 없습니다.
+                <br />
+                위에서 <strong>「+ 지금 작품 저장」</strong>을 누르면 PC와 휴대폰에서 똑같이 열어 이어서 수정할 수 있어요!
               </p>
             ) : (
-              <div className="grid sm:grid-cols-2 gap-2.5">
-                {savedNotes.map((note) => (
-                  <div
-                    key={note.id}
-                    className="rounded-2xl bg-[#faf6ee]/80 border border-primary/10 p-3 flex items-start justify-between gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setText(note.text);
-                        setCursorPos(note.text.length);
-                        showToast(`「${note.title}」 불러옴`);
-                      }}
-                      className="text-left flex-1 min-w-0 cursor-pointer"
-                    >
-                      <div className="text-xs font-black text-foreground truncate">
-                        {note.title}
+              <>
+                <p className="text-[11px] text-foreground/55 mb-2">
+                  💡 카드를 누르면 <strong>글자·가로/세로·족자 폭·해설·직인 설정</strong>까지 그대로 불러와 바로 수정할 수 있습니다.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {savedNotes.map((note) => {
+                    const isEditingThis = editingNoteId === note.id;
+                    const cfg = note.config;
+                    return (
+                      <div
+                        key={note.id}
+                        className={`rounded-2xl p-3 flex items-start justify-between gap-2 border transition-all ${
+                          isEditingThis
+                            ? "bg-[#b83a2d]/[0.06] border-[#b83a2d] ring-1 ring-[#b83a2d]/30"
+                            : "bg-[#faf6ee]/80 border-primary/10 hover:border-[#b83a2d]/40"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleLoadNoteForEdit(note)}
+                          className="text-left flex-1 min-w-0 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-black text-foreground truncate max-w-[170px]">
+                              {note.title}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
+                                isEditingThis
+                                  ? "bg-[#b83a2d] text-white"
+                                  : "bg-[#b83a2d]/10 text-[#9c2f24]"
+                              }`}
+                            >
+                              {isEditingThis ? "수정 중" : "✏️ 수정"}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-foreground/70 truncate mt-1 font-serif">
+                            {note.text}
+                          </div>
+                          <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                            {cfg && (
+                              <>
+                                <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-[9px] font-bold text-foreground/65">
+                                  {cfg.writingDir === "vertical" ? "세로" : "가로"}
+                                </span>
+                                {cfg.paperBg === "hanji" && (
+                                  <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-[9px] font-bold text-foreground/65">
+                                    {cfg.frameStyle === "scroll"
+                                      ? "족자"
+                                      : cfg.frameStyle === "plaque"
+                                        ? "현판"
+                                        : "화선지"}
+                                  </span>
+                                )}
+                                {cfg.showKaishuSubtitle && (
+                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-[9px] font-bold text-primary">
+                                    해서
+                                  </span>
+                                )}
+                                {cfg.showCommentary && cfg.commentaryText?.trim() && (
+                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-[9px] font-bold text-primary">
+                                    해설
+                                  </span>
+                                )}
+                              </>
+                            )}
+                            <span className="text-[10px] text-foreground/45 ml-auto">
+                              {formatNoteDateLabel(note.updatedAt)}
+                            </span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteNote(note.id)}
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/40 hover:bg-red-50 hover:text-red-600 text-xs font-bold cursor-pointer shrink-0"
+                          aria-label="작품 삭제"
+                          title="작품 삭제"
+                        >
+                          ✕
+                        </button>
                       </div>
-                      <div className="text-[11px] text-foreground/60 truncate mt-0.5 font-serif">
-                        {note.text}
-                      </div>
-                      <div className="text-[10px] text-foreground/40 mt-1">
-                        {note.updatedAt}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteNote(note.id)}
-                      className="text-[11px] text-foreground/40 hover:text-red-600 px-1.5 py-0.5 cursor-pointer"
-                      aria-label="필기 삭제"
-                    >
-                      삭제
-                    </button>
-                  </div>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         )}

@@ -34,13 +34,13 @@ export default function SojeonKeyboardPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
 
-      <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-20 sm:pt-28 pb-24 sm:pb-36">
-        <header className="text-center mb-3 sm:mb-7 reveal-up">
+      <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-16 sm:pt-28 pb-24 sm:pb-36">
+        <header className="text-center mb-2 sm:mb-7 reveal-up">
           <span className="hidden sm:inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-xs font-bold tracking-widest mb-3 uppercase">
             SOJEON KEYBOARD · 하이브리드 소전 한자 입력기
           </span>
           <h1
-            className="text-xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-1 sm:mb-3"
+            className="text-lg sm:text-5xl font-serif font-black text-foreground tracking-tight mb-0.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             소전 한자 키보드
