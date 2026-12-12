@@ -5,6 +5,7 @@
 import { getStampSyncCode, setStampSyncCode, type SealKind } from "./stampVault";
 
 export type SealGroupKey = "main" | "head" | "leisure" | "opp";
+export type SealItemKey = SealKind | "default";
 
 export interface SealPosCoord {
   x: number; // 0 ~ 1 (족자 가로 대비 중심 비율)
@@ -31,6 +32,8 @@ export interface KeyboardNoteConfig {
   stampScalePct?: number;
   sealPositions?: Partial<Record<SealGroupKey, SealPosCoord>>;
   sealGroupScales?: Partial<Record<SealGroupKey, number>>;
+  sealItemPositions?: Partial<Record<SealItemKey, SealPosCoord>>;
+  sealItemScales?: Partial<Record<SealItemKey, number>>;
   colophonText: string;
 }
 

@@ -20,7 +20,7 @@ import {
   formatNoteDateLabel,
   type KeyboardNoteConfig,
   type SavedKeyboardNote,
-  type SealGroupKey,
+  type SealItemKey,
   type SealPosCoord,
 } from "@/lib/keyboardNotesVault";
 
@@ -130,11 +130,14 @@ const KAIYUAN_BASES = [
 const DRAFT_STORAGE_KEY = "sojeon-keyboard-draft-v1";
 const RECENT_STORAGE_KEY = "sojeon-keyboard-recent-v1";
 
-const SEAL_GROUP_LABELS: Record<SealGroupKey, string> = {
-  main: "주 낙관 (성명·아호인)",
-  head: "두인 (頭印)",
-  leisure: "유인 (遊印)",
-  opp: "수장·감상인",
+const SEAL_ITEM_LABELS: Record<SealItemKey, string> = {
+  head: "두인",
+  name: "성명인",
+  pen: "아호인",
+  leisure: "유인",
+  appreciation: "감상인",
+  collector: "수장인",
+  default: "기본 직인",
 };
 
 const QUICK_SYMBOLS = ["·", "「", "」", "『", "』", "，", "。", "—", " ", "\n"];
@@ -385,15 +388,15 @@ export default function SojeonKeyboardClient() {
   });
   const [stampPosition, setStampPosition] = useState<StampPosition>("auto");
   const [stampSize, setStampSize] = useState<StampSizeOpt>("md");
-  const [stampScalePct, setStampScalePct] = useState<number>(100);              // 40~220% (전체 낙인 크기 미세 조절)
-  const [sealPositions, setSealPositions] = useState<Partial<Record<SealGroupKey, SealPosCoord>>>({});
-  const [sealGroupScales, setSealGroupScales] = useState<Partial<Record<SealGroupKey, number>>>({});
-  const [selectedSealGroup, setSelectedSealGroup] = useState<SealGroupKey | null>(null);
-  const [draggingSealGroup, setDraggingSealGroup] = useState<SealGroupKey | null>(null);
+  const [stampScalePct, setStampScalePct] = useState<number>(100);              // 40~250% (전체 낙인 일괄 크기)
+  const [sealItemPositions, setSealItemPositions] = useState<Partial<Record<SealItemKey, SealPosCoord>>>({});
+  const [sealItemScales, setSealItemScales] = useState<Partial<Record<SealItemKey, number>>>({});
+  const [selectedSealKey, setSelectedSealKey] = useState<SealItemKey | "all" | null>(null);
+  const [draggingSealKey, setDraggingSealKey] = useState<SealItemKey | null>(null);
   const previewBoxRef = useRef<HTMLDivElement | null>(null);
   const lastDragEndedAtRef = useRef<number>(0);
   const sealDragRef = useRef<{
-    group: SealGroupKey;
+    key: SealItemKey;
     startX: number;
     startY: number;
     offsetX: number;
@@ -612,6 +615,27 @@ export default function SojeonKeyboardClient() {
     };
   }, [stampVault, sealSlots]);
 
+  const activeSealKeys = useMemo<SealItemKey[]>(() => {
+    if (!stampEnabled) return [];
+    const list: SealItemKey[] = [];
+    if (resolvedSeals.head) list.push("head");
+    if (resolvedSeals.name) list.push("name");
+    if (resolvedSeals.pen) list.push("pen");
+    if (resolvedSeals.leisure) list.push("leisure");
+    if (resolvedSeals.appreciation) list.push("appreciation");
+    if (resolvedSeals.collector) list.push("collector");
+    if (list.length === 0) list.push("default");
+    return list;
+  }, [stampEnabled, resolvedSeals]);
+
+  // 현재 조절 대상 도장 (기본: 사용자가 선택한 도장 1개, 미선택 시 첫 번째 활성 도장 — 절대 전체가 같이 움직이지 않음!)
+  const activeEditSealTarget: SealItemKey | "all" | null = useMemo(() => {
+    if (!stampEnabled || activeSealKeys.length === 0) return null;
+    if (selectedSealKey === "all") return "all";
+    if (selectedSealKey && activeSealKeys.includes(selectedSealKey)) return selectedSealKey;
+    return activeSealKeys[0];
+  }, [stampEnabled, activeSealKeys, selectedSealKey]);
+
   const handleAutoAssignSealsByKind = () => {
     const next: Record<SealKind, string> = {
       name: "",
@@ -632,9 +656,9 @@ export default function SojeonKeyboardClient() {
     showToast("저장된 직인을 종류별(성명·아호·두·유·수장·감상인) 전통 위치에 자동 배치했습니다!");
   };
 
-  // 마우스·손가락으로 낙인을 끌어서 원하는 위치로 직관 이동 (window 전역 리스너로 끊김 0%!)
+  // 마우스·손가락으로 각 낙인을 개별적으로 끌어 원하는 위치로 이동 (window 전역 리스너로 끊김 0%!)
   const handleSealPointerDown = (
-    group: SealGroupKey,
+    key: SealItemKey,
     e: React.PointerEvent<HTMLElement>
   ) => {
     e.preventDefault();
@@ -645,19 +669,19 @@ export default function SojeonKeyboardClient() {
     const elCenterX = elRect.left + elRect.width / 2;
     const elCenterY = elRect.top + elRect.height / 2;
     sealDragRef.current = {
-      group,
+      key,
       startX: e.clientX,
       startY: e.clientY,
       offsetX: e.clientX - elCenterX,
       offsetY: e.clientY - elCenterY,
       moved: false,
     };
-    setSelectedSealGroup(group);
-    setDraggingSealGroup(group);
+    setSelectedSealKey(key);
+    setDraggingSealKey(key);
   };
 
   useEffect(() => {
-    if (!draggingSealGroup) return;
+    if (!draggingSealKey) return;
     const onMove = (e: PointerEvent) => {
       const drag = sealDragRef.current;
       const box = previewBoxRef.current;
@@ -670,10 +694,10 @@ export default function SojeonKeyboardClient() {
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = Math.max(0.04, Math.min(0.96, (e.clientX - drag.offsetX - rect.left) / rect.width));
       const ny = Math.max(0.05, Math.min(0.95, (e.clientY - drag.offsetY - rect.top) / rect.height));
-      const targetGroup = drag.group;
-      setSealPositions((prev) => ({
+      const targetKey = drag.key;
+      setSealItemPositions((prev) => ({
         ...prev,
-        [targetGroup]: { x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)) },
+        [targetKey]: { x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)) },
       }));
     };
     const onEnd = () => {
@@ -681,7 +705,7 @@ export default function SojeonKeyboardClient() {
         lastDragEndedAtRef.current = Date.now();
       }
       sealDragRef.current = null;
-      setDraggingSealGroup(null);
+      setDraggingSealKey(null);
     };
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onEnd);
@@ -691,21 +715,25 @@ export default function SojeonKeyboardClient() {
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
     };
-  }, [draggingSealGroup]);
+  }, [draggingSealKey]);
 
-  // 선택한 낙인을 화살표 버튼으로 미세 이동 (드래그 보조)
-  const handleNudgeSeal = (group: SealGroupKey, dx: number, dy: number) => {
-    const defaultCoord: Record<SealGroupKey, SealPosCoord> = {
-      main: writingDir === "vertical" ? { x: 0.14, y: 0.84 } : { x: 0.88, y: 0.8 },
-      head: writingDir === "vertical" ? { x: 0.88, y: 0.16 } : { x: 0.1, y: 0.22 },
-      leisure: writingDir === "vertical" ? { x: 0.12, y: 0.16 } : { x: 0.9, y: 0.18 },
-      opp: writingDir === "vertical" ? { x: 0.88, y: 0.84 } : { x: 0.12, y: 0.82 },
+  // 선택한 도장 1개만 화살표 버튼으로 미세 이동
+  const handleNudgeSeal = (key: SealItemKey, dx: number, dy: number) => {
+    const isVert = writingDir === "vertical";
+    const defaultCoord: Record<SealItemKey, SealPosCoord> = {
+      head: isVert ? { x: 0.88, y: 0.16 } : { x: 0.08, y: 0.24 },
+      leisure: isVert ? { x: 0.12, y: 0.16 } : { x: 0.92, y: 0.18 },
+      name: isVert ? { x: 0.14, y: 0.68 } : { x: 0.9, y: 0.66 },
+      pen: isVert ? { x: 0.14, y: 0.86 } : { x: 0.9, y: 0.85 },
+      appreciation: isVert ? { x: 0.88, y: 0.7 } : { x: 0.1, y: 0.7 },
+      collector: isVert ? { x: 0.88, y: 0.86 } : { x: 0.1, y: 0.86 },
+      default: isVert ? { x: 0.14, y: 0.84 } : { x: 0.9, y: 0.82 },
     };
-    setSealPositions((prev) => {
-      const base = prev[group] || defaultCoord[group];
+    setSealItemPositions((prev) => {
+      const base = prev[key] || defaultCoord[key];
       return {
         ...prev,
-        [group]: {
+        [key]: {
           x: Number(Math.max(0.04, Math.min(0.96, base.x + dx)).toFixed(4)),
           y: Number(Math.max(0.05, Math.min(0.95, base.y + dy)).toFixed(4)),
         },
@@ -713,26 +741,31 @@ export default function SojeonKeyboardClient() {
     });
   };
 
-  const handleResetSealGroup = (group: SealGroupKey) => {
-    setSealPositions((prev) => {
+  // 선택한 도장 1개만 크기 변경 (30% ~ 250%)
+  const setSingleSealScalePct = (key: SealItemKey, pct: number) => {
+    const clamped = Math.max(30, Math.min(250, Math.round(pct)));
+    setSealItemScales((prev) => ({ ...prev, [key]: clamped / 100 }));
+  };
+
+  const handleResetOneSeal = (key: SealItemKey) => {
+    setSealItemPositions((prev) => {
       const next = { ...prev };
-      delete next[group];
+      delete next[key];
       return next;
     });
-    setSealGroupScales((prev) => {
+    setSealItemScales((prev) => {
       const next = { ...prev };
-      delete next[group];
+      delete next[key];
       return next;
     });
-    showToast(`${SEAL_GROUP_LABELS[group]} 위치·크기를 기본값으로 되돌렸습니다.`);
+    showToast(`「${SEAL_ITEM_LABELS[key]}」 위치와 크기를 기본값으로 되돌렸습니다.`);
   };
 
   const handleResetAllSealLayout = () => {
-    setSealPositions({});
-    setSealGroupScales({});
+    setSealItemPositions({});
+    setSealItemScales({});
     setStampScalePct(100);
     setStampSize("md");
-    setSelectedSealGroup(null);
     showToast("모든 낙인의 위치와 크기를 기본값으로 되돌렸습니다.");
   };
 
@@ -1684,57 +1717,62 @@ export default function SojeonKeyboardClient() {
           y: Math.max(scrollBarH + h / 2 + 4, Math.min(logicalH - scrollBarH - h / 2 - 4, cy)),
         });
 
-        // 낙관 자리 1·2번: 성명인(name) → 아호인(pen). 둘 다 비었고 직인함도 비었으면 기본 소전 직인 1개
-        const colophonStamps: Array<HTMLImageElement | null> = [];
-        if (stampEnabled) {
-          if (nameImg) colophonStamps.push(nameImg);
-          if (penImg) colophonStamps.push(penImg);
-          const anyOther = !!(headImg || leisureImg || collectorImg || appreciationImg);
-          if (colophonStamps.length === 0 && !anyOther) {
-            colophonStamps.push(null); // 기본 參農之印
+        const drawAtCustomOrDefault = (
+          key: SealItemKey,
+          img: HTMLImageElement | null,
+          w: number,
+          h: number,
+          defaultX: number,
+          defaultY: number
+        ) => {
+          const custom = sealItemPositions[key];
+          if (custom) {
+            const center = clampCenter(custom.x * logicalW, custom.y * logicalH, w, h);
+            drawOneStamp(img, Math.round(center.x - w / 2), Math.round(center.y - h / 2), w, h);
+          } else {
+            drawOneStamp(img, Math.round(defaultX), Math.round(defaultY), w, h);
           }
+        };
+
+        const anyCustomSeal = !!(nameImg || penImg || headImg || leisureImg || collectorImg || appreciationImg);
+        const showDefaultStamp = stampEnabled && !anyCustomSeal;
+
+        // 각 도장별 독립 크기 계산 (개별 슬라이더가 다른 도장에 절대 영향 주지 않음!)
+        const nameDims =
+          stampEnabled && nameImg
+            ? fitStampDims(nameImg, Math.round(stampBaseSize * (sealItemScales.name ?? 1)))
+            : null;
+        const penDims =
+          stampEnabled && penImg
+            ? fitStampDims(penImg, Math.round(stampBaseSize * 0.96 * (sealItemScales.pen ?? 1)))
+            : null;
+        const defaultDims = showDefaultStamp
+          ? fitStampDims(null, Math.round(stampBaseSize * (sealItemScales.default ?? 1)))
+          : null;
+
+        const colFontSize = Math.max(15, Math.min(26, Math.round(cellH * 0.17)));
+
+        // 1) 성명인 · 아호인 · 기본 직인 & 낙관 서명 (각 도장이 자기만의 위치/크기로 독립 배치!)
+        const defaultMainItems: Array<{ key: SealItemKey; img: HTMLImageElement | null; w: number; h: number }> = [];
+        if (nameDims && nameImg) defaultMainItems.push({ key: "name", img: nameImg, w: nameDims.w, h: nameDims.h });
+        if (penDims && penImg) defaultMainItems.push({ key: "pen", img: penImg, w: penDims.w, h: penDims.h });
+        if (defaultDims) defaultMainItems.push({ key: "default", img: null, w: defaultDims.w, h: defaultDims.h });
+
+        const unmovedMain = defaultMainItems.filter((it) => !sealItemPositions[it.key]);
+        const movedMain = defaultMainItems.filter((it) => Boolean(sealItemPositions[it.key]));
+
+        // 직접 끌어다 놓은 주 낙관 도장들은 정확한 사용자 좌표에 각각 그리기
+        for (const it of movedMain) {
+          drawAtCustomOrDefault(it.key, it.img, it.w, it.h, 0, 0);
         }
 
-        const mainScale = sealGroupScales.main ?? 1;
-        const cDims = colophonStamps.map((im, idx) =>
-          fitStampDims(im, Math.round(stampBaseSize * mainScale * (idx === 0 ? 1 : 0.96)))
-        );
-        const colFontSize = Math.max(15, Math.min(28, Math.round(cellH * 0.17 * Math.min(1.4, Math.max(0.75, mainScale)))));
-        const customMainPos = sealPositions.main;
-
-        if (customMainPos) {
-          // 사용자가 마우스/손가락으로 직접 끌어다 놓은 위치에 정중앙 배치!
-          const cChars = trimmedColophon ? Array.from(trimmedColophon) : [];
-          const cStep = Math.round(colFontSize * 1.15);
-          const cTotalH = cChars.length * cStep;
-          const totalStampsH = cDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
-          const blockW = Math.max(cChars.length > 0 ? colFontSize + 6 : 0, ...cDims.map((d) => d.w), 10);
-          const blockH = (cTotalH > 0 ? cTotalH + (totalStampsH > 0 ? 10 : 0) : 0) + totalStampsH;
-          const center = clampCenter(customMainPos.x * logicalW, customMainPos.y * logicalH, blockW, blockH);
-          let curY = center.y - blockH / 2;
-
-          if (cChars.length > 0) {
-            ctx.save();
-            ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
-            ctx.font = `600 ${colFontSize}px ${serifFont}`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            cChars.forEach((cCh, idx) => {
-              ctx.fillText(cCh, center.x, curY + idx * cStep + cStep / 2);
-            });
-            ctx.restore();
-            curY += cTotalH + 10;
-          }
-          colophonStamps.forEach((im, i) => {
-            drawOneStamp(im, Math.round(center.x - cDims[i].w / 2), Math.round(curY), cDims[i].w, cDims[i].h);
-            curY += cDims[i].h + stampGap;
-          });
-        } else if (effectivePos === "below") {
-          const maxH = Math.max(colFontSize, ...cDims.map((d) => d.h), 0);
+        // 아직 드래그하지 않은 주 낙관 도장들 + 낙관 서명은 전통 자리에 단정하게 배치
+        if (effectivePos === "below") {
+          const maxH = Math.max(colFontSize, ...unmovedMain.map((d) => d.h), 0);
           const centerY = logicalH - safeYBot - maxH / 2;
           ctx.font = `600 ${colFontSize}px ${serifFont}`;
           const textW = trimmedColophon ? ctx.measureText(trimmedColophon).width + 14 : 0;
-          const stampsW = cDims.reduce((acc, d, i) => acc + d.w + (i > 0 ? stampGap : 0), 0);
+          const stampsW = unmovedMain.reduce((acc, d, i) => acc + d.w + (i > 0 ? stampGap : 0), 0);
           let curColX = Math.round((logicalW - (textW + stampsW)) / 2);
 
           if (trimmedColophon) {
@@ -1744,18 +1782,18 @@ export default function SojeonKeyboardClient() {
             ctx.fillText(trimmedColophon, curColX, centerY);
             curColX += textW;
           }
-          colophonStamps.forEach((im, i) => {
-            drawOneStamp(im, curColX, centerY - cDims[i].h / 2, cDims[i].w, cDims[i].h);
-            curColX += cDims[i].w + stampGap;
+          unmovedMain.forEach((it) => {
+            drawOneStamp(it.img, curColX, Math.round(centerY - it.h / 2), it.w, it.h);
+            curColX += it.w + stampGap;
           });
         } else {
-          const maxStampW = Math.max(colFontSize + 6, ...cDims.map((d) => d.w));
+          const maxStampW = Math.max(colFontSize + 6, ...unmovedMain.map((d) => d.w), 32);
           const colCenterX =
             effectivePos === "bl"
               ? safeX + maxStampW / 2
               : logicalW - safeX - maxStampW / 2;
 
-          const totalStampsH = cDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
+          const totalStampsH = unmovedMain.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
           let stampTopY =
             effectivePos === "tr" ? safeYTop : logicalH - safeYBot - totalStampsH;
 
@@ -1780,75 +1818,60 @@ export default function SojeonKeyboardClient() {
           }
 
           let curY = stampTopY;
-          colophonStamps.forEach((im, i) => {
-            drawOneStamp(im, Math.round(colCenterX - cDims[i].w / 2), Math.round(curY), cDims[i].w, cDims[i].h);
-            curY += cDims[i].h + stampGap;
+          unmovedMain.forEach((it) => {
+            drawOneStamp(it.img, Math.round(colCenterX - it.w / 2), Math.round(curY), it.w, it.h);
+            curY += it.h + stampGap;
           });
         }
 
-        // 두인 (頭印 · 引首印): 커스텀 드래그 위치 또는 첫 글자 시작 옆
+        // 2) 두인 (頭印 · 引首印) — 개별 크기 & 개별 좌표
         if (stampEnabled && headImg) {
-          const headScale = sealGroupScales.head ?? 1;
-          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.84 * headScale));
-          if (sealPositions.head) {
-            const center = clampCenter(sealPositions.head.x * logicalW, sealPositions.head.y * logicalH, dh.w, dh.h);
-            drawOneStamp(headImg, Math.round(center.x - dh.w / 2), Math.round(center.y - dh.h / 2), dh.w, dh.h);
-          } else {
-            const hx =
-              writingDir === "vertical"
-                ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
-                : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
-            const hy = Math.max(safeYTop, firstGlyphPos.y + 4);
-            drawOneStamp(headImg, Math.round(hx), Math.round(hy), dh.w, dh.h);
-          }
+          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.84 * (sealItemScales.head ?? 1)));
+          const defaultHx =
+            writingDir === "vertical"
+              ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
+              : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
+          const defaultHy = Math.max(safeYTop, firstGlyphPos.y + 4);
+          drawAtCustomOrDefault("head", headImg, dh.w, dh.h, defaultHx, defaultHy);
         }
 
-        // 유인 (遊印 · 閑印): 커스텀 드래그 위치 또는 상단 반대 여백
+        // 3) 유인 (遊印 · 閑印) — 개별 크기 & 개별 좌표
         if (stampEnabled && leisureImg) {
-          const leisureScale = sealGroupScales.leisure ?? 1;
-          const dl = fitStampDims(leisureImg, Math.round(stampBaseSize * 0.86 * leisureScale));
-          if (sealPositions.leisure) {
-            const center = clampCenter(sealPositions.leisure.x * logicalW, sealPositions.leisure.y * logicalH, dl.w, dl.h);
-            drawOneStamp(leisureImg, Math.round(center.x - dl.w / 2), Math.round(center.y - dl.h / 2), dl.w, dl.h);
-          } else {
-            const lx = writingDir === "vertical" ? safeX : logicalW - safeX - dl.w;
-            const ly = safeYTop;
-            drawOneStamp(leisureImg, Math.round(lx), Math.round(ly), dl.w, dl.h);
-          }
+          const dl = fitStampDims(leisureImg, Math.round(stampBaseSize * 0.86 * (sealItemScales.leisure ?? 1)));
+          const defaultLx = writingDir === "vertical" ? safeX : logicalW - safeX - dl.w;
+          const defaultLy = safeYTop;
+          drawAtCustomOrDefault("leisure", leisureImg, dl.w, dl.h, defaultLx, defaultLy);
         }
 
-        // 수장인 (收藏印) & 감상인 (鑑賞印): 커스텀 드래그 위치 또는 하단 반대 모서리
-        if (stampEnabled && (collectorImg || appreciationImg)) {
-          const oppScale = sealGroupScales.opp ?? 1;
+        // 4) 감상인 (鑑賞印) & 수장인 (收藏印) — 각각 개별 크기 & 개별 좌표!
+        if (stampEnabled && (appreciationImg || collectorImg)) {
           const oppOnLeft = effectivePos !== "bl";
-          const oppStamps: HTMLImageElement[] = [];
-          if (appreciationImg) oppStamps.push(appreciationImg);
-          if (collectorImg) oppStamps.push(collectorImg);
-          const oDims = oppStamps.map((im) =>
-            fitStampDims(im, Math.round(stampBaseSize * 0.84 * oppScale))
-          );
-          const totalOH = oDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
-          const maxOW = Math.max(...oDims.map((d) => d.w));
-          let oppCenterX: number;
-          let curOY: number;
-          if (sealPositions.opp) {
-            const center = clampCenter(sealPositions.opp.x * logicalW, sealPositions.opp.y * logicalH, maxOW, totalOH);
-            oppCenterX = center.x;
-            curOY = center.y - totalOH / 2;
-          } else {
-            oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
-            curOY = logicalH - safeYBot - totalOH;
+          const oppItems: Array<{ key: SealItemKey; img: HTMLImageElement; w: number; h: number }> = [];
+          if (appreciationImg) {
+            const d = fitStampDims(appreciationImg, Math.round(stampBaseSize * 0.84 * (sealItemScales.appreciation ?? 1)));
+            oppItems.push({ key: "appreciation", img: appreciationImg, w: d.w, h: d.h });
           }
-          oppStamps.forEach((im, i) => {
-            drawOneStamp(
-              im,
-              Math.round(oppCenterX - oDims[i].w / 2),
-              Math.round(curOY),
-              oDims[i].w,
-              oDims[i].h
-            );
-            curOY += oDims[i].h + stampGap;
-          });
+          if (collectorImg) {
+            const d = fitStampDims(collectorImg, Math.round(stampBaseSize * 0.84 * (sealItemScales.collector ?? 1)));
+            oppItems.push({ key: "collector", img: collectorImg, w: d.w, h: d.h });
+          }
+
+          const unmovedOpp = oppItems.filter((it) => !sealItemPositions[it.key]);
+          const movedOpp = oppItems.filter((it) => Boolean(sealItemPositions[it.key]));
+
+          for (const it of movedOpp) {
+            drawAtCustomOrDefault(it.key, it.img, it.w, it.h, 0, 0);
+          }
+          if (unmovedOpp.length > 0) {
+            const totalOH = unmovedOpp.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
+            const maxOW = Math.max(...unmovedOpp.map((d) => d.w));
+            const oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
+            let curOY = logicalH - safeYBot - totalOH;
+            unmovedOpp.forEach((it) => {
+              drawOneStamp(it.img, Math.round(oppCenterX - it.w / 2), Math.round(curOY), it.w, it.h);
+              curOY += it.h + stampGap;
+            });
+          }
         }
       }
 
@@ -1880,8 +1903,8 @@ export default function SojeonKeyboardClient() {
       stampPosition,
       stampSize,
       stampScalePct,
-      sealPositions,
-      sealGroupScales,
+      sealItemPositions,
+      sealItemScales,
       colophonText,
       showKaishuSubtitle,
       showCommentary,
@@ -1892,7 +1915,7 @@ export default function SojeonKeyboardClient() {
     ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${stampScalePct}|${JSON.stringify(sealPositions)}|${JSON.stringify(sealGroupScales)}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}|${commentaryScalePct}|${scrollWidthPct}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${stampScalePct}|${JSON.stringify(sealItemPositions)}|${JSON.stringify(sealItemScales)}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}|${commentaryScalePct}|${scrollWidthPct}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -2134,8 +2157,8 @@ export default function SojeonKeyboardClient() {
       stampPosition,
       stampSize,
       stampScalePct,
-      sealPositions: { ...sealPositions },
-      sealGroupScales: { ...sealGroupScales },
+      sealItemPositions: { ...sealItemPositions },
+      sealItemScales: { ...sealItemScales },
       colophonText,
     };
   }, [
@@ -2156,8 +2179,8 @@ export default function SojeonKeyboardClient() {
     stampPosition,
     stampSize,
     stampScalePct,
-    sealPositions,
-    sealGroupScales,
+    sealItemPositions,
+    sealItemScales,
     colophonText,
   ]);
 
@@ -2245,16 +2268,43 @@ export default function SojeonKeyboardClient() {
       if (cfg.stampPosition) setStampPosition(cfg.stampPosition);
       if (cfg.stampSize) setStampSize(cfg.stampSize);
       setStampScalePct(typeof cfg.stampScalePct === "number" ? cfg.stampScalePct : 100);
-      setSealPositions(cfg.sealPositions && typeof cfg.sealPositions === "object" ? { ...cfg.sealPositions } : {});
-      setSealGroupScales(
-        cfg.sealGroupScales && typeof cfg.sealGroupScales === "object" ? { ...cfg.sealGroupScales } : {}
-      );
+      if (cfg.sealItemPositions && typeof cfg.sealItemPositions === "object") {
+        setSealItemPositions({ ...cfg.sealItemPositions });
+      } else if (cfg.sealPositions && typeof cfg.sealPositions === "object") {
+        // 구버전 그룹 좌표 마이그레이션
+        const migrated: Partial<Record<SealItemKey, SealPosCoord>> = {};
+        if (cfg.sealPositions.head) migrated.head = cfg.sealPositions.head;
+        if (cfg.sealPositions.leisure) migrated.leisure = cfg.sealPositions.leisure;
+        if (cfg.sealPositions.main) migrated.name = cfg.sealPositions.main;
+        if (cfg.sealPositions.opp) migrated.collector = cfg.sealPositions.opp;
+        setSealItemPositions(migrated);
+      } else {
+        setSealItemPositions({});
+      }
+      if (cfg.sealItemScales && typeof cfg.sealItemScales === "object") {
+        setSealItemScales({ ...cfg.sealItemScales });
+      } else if (cfg.sealGroupScales && typeof cfg.sealGroupScales === "object") {
+        const migratedS: Partial<Record<SealItemKey, number>> = {};
+        if (cfg.sealGroupScales.head) migratedS.head = cfg.sealGroupScales.head;
+        if (cfg.sealGroupScales.leisure) migratedS.leisure = cfg.sealGroupScales.leisure;
+        if (cfg.sealGroupScales.main) {
+          migratedS.name = cfg.sealGroupScales.main;
+          migratedS.pen = cfg.sealGroupScales.main;
+        }
+        if (cfg.sealGroupScales.opp) {
+          migratedS.collector = cfg.sealGroupScales.opp;
+          migratedS.appreciation = cfg.sealGroupScales.opp;
+        }
+        setSealItemScales(migratedS);
+      } else {
+        setSealItemScales({});
+      }
       if (typeof cfg.colophonText === "string") setColophonText(cfg.colophonText);
     } else {
       setCommentaryScalePct(100);
       setStampScalePct(100);
-      setSealPositions({});
-      setSealGroupScales({});
+      setSealItemPositions({});
+      setSealItemScales({});
     }
 
     if (isMobileView) {
@@ -2664,10 +2714,13 @@ export default function SojeonKeyboardClient() {
                       ? 23
                       : 37;
               const stPreviewPx = Math.max(12, Math.round(stPreviewBase * (stampScalePct / 100)));
-              const headPreviewPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealGroupScales.head ?? 1)));
-              const leisurePreviewPx = Math.max(12, Math.round(stPreviewPx * 0.84 * (sealGroupScales.leisure ?? 1)));
-              const mainPreviewPx = Math.max(12, Math.round(stPreviewPx * (sealGroupScales.main ?? 1)));
-              const oppPreviewPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealGroupScales.opp ?? 1)));
+              const headPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealItemScales.head ?? 1)));
+              const leisurePx = Math.max(12, Math.round(stPreviewPx * 0.84 * (sealItemScales.leisure ?? 1)));
+              const namePx = Math.max(12, Math.round(stPreviewPx * (sealItemScales.name ?? 1)));
+              const penPx = Math.max(12, Math.round(stPreviewPx * 0.94 * (sealItemScales.pen ?? 1)));
+              const appreciationPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealItemScales.appreciation ?? 1)));
+              const collectorPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealItemScales.collector ?? 1)));
+              const defaultPx = Math.max(12, Math.round(stPreviewPx * (sealItemScales.default ?? 1)));
 
               const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
               const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
@@ -2697,14 +2750,21 @@ export default function SojeonKeyboardClient() {
                   </div>
                 );
 
-              const sealDragClass = (group: SealGroupKey) =>
+              const sealDragClass = (key: SealItemKey) =>
                 `touch-none select-none cursor-grab active:cursor-grabbing rounded-lg p-0.5 transition-shadow ${
-                  draggingSealGroup === group
+                  draggingSealKey === key
                     ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10 shadow-md z-30"
-                    : selectedSealGroup === group
+                    : selectedSealKey === key
                       ? "ring-2 ring-dashed ring-[#b83a2d]/85 bg-[#b83a2d]/5 z-25"
                       : "hover:ring-1 hover:ring-dashed hover:ring-[#b83a2d]/60 z-20"
                 }`;
+
+              const renderSealTag = (key: SealItemKey) =>
+                selectedSealKey === key || draggingSealKey === key ? (
+                  <span className="pointer-events-none select-none absolute -top-4 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#b83a2d] text-white text-[9px] font-black whitespace-nowrap shadow-xs">
+                    {SEAL_ITEM_LABELS[key]}
+                  </span>
+                ) : null;
 
               const coordStyle = (coord?: SealPosCoord): React.CSSProperties | undefined =>
                 coord
@@ -2733,12 +2793,24 @@ export default function SojeonKeyboardClient() {
                 Math.round((isMobileView ? 12 : 14) * (commentaryScalePct / 100))
               );
 
+              const hasAnyCustomSeal = Boolean(
+                resolvedSeals.name ||
+                  resolvedSeals.pen ||
+                  resolvedSeals.head ||
+                  resolvedSeals.leisure ||
+                  resolvedSeals.collector ||
+                  resolvedSeals.appreciation
+              );
+              const baseEdgeX = isMobileView ? 14 : 24;
+              const baseTopY = isScrollFrame ? (isMobileView ? 20 : 24) : isMobileView ? 12 : 16;
+              const baseBotY = isScrollFrame ? (isMobileView ? 20 : 24) : isMobileView ? 12 : 16;
+
               return (
                 <div
                   ref={previewBoxRef}
                   onClick={() => {
                     if (Date.now() - lastDragEndedAtRef.current < 260) return;
-                    setSelectedSealGroup(null);
+                    setSelectedSealKey(null);
                   }}
                   style={{ maxWidth: previewBoxMaxW }}
                   className={`relative mx-auto min-h-[96px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-all ${
@@ -2760,7 +2832,7 @@ export default function SojeonKeyboardClient() {
 
                 <div
                   className={`px-3 sm:px-10 py-3 sm:py-9 overflow-x-auto flex flex-col items-center justify-center ${
-                    effPos === "below" && !sealPositions.main && (stampEnabled || colophonText.trim()) ? "pb-2 sm:pb-3" : ""
+                    effPos === "below" && (stampEnabled || colophonText.trim()) ? "pb-2 sm:pb-3" : ""
                   }`}
                 >
                   {text.trim().length === 0 ? (
@@ -2911,41 +2983,88 @@ export default function SojeonKeyboardClient() {
                       </div>
                     )}
 
-                  {/* 낙관 위치: 글자 바로 아래 (below — 드래그하면 즉시 자유 배치로 전환!) */}
-                  {effPos === "below" && !sealPositions.main && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => e.stopPropagation()}
-                      onDragStart={(e) => e.preventDefault()}
-                      onPointerDown={(e) => handleSealPointerDown("main", e)}
-                      title="주 낙관 — 마우스/손가락으로 끌어서 원하는 자리에 놓을 수 있습니다"
-                      className={`mt-3 pt-1 pb-1 ml-auto inline-flex items-center justify-end gap-2 pr-1 opacity-92 hover:opacity-100 ${sealDragClass("main")}`}
-                    >
+                  {/* 낙관 위치: 글자 바로 아래 (below — 아직 끌지 않은 도장만 아래에 나란히 표시, 각 도장 개별 드래그 가능!) */}
+                  {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
+                    <div className="mt-3 pt-1 pb-1 w-full flex items-center justify-end gap-2 pr-1">
                       {colophonText.trim() && (
-                        <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest pointer-events-none select-none">
+                        <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest select-none">
                           {colophonText.trim()}
                         </span>
                       )}
-                      {stampEnabled &&
-                        (resolvedSeals.name || resolvedSeals.pen ? (
-                          <>
-                            {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, mainPreviewPx)}
-                            {resolvedSeals.pen &&
-                              renderPreviewSeal(resolvedSeals.pen, Math.round(mainPreviewPx * 0.94))}
-                          </>
-                        ) : (
-                          !resolvedSeals.head &&
-                          !resolvedSeals.leisure &&
-                          !resolvedSeals.collector &&
-                          !resolvedSeals.appreciation &&
-                          renderPreviewSeal(null, mainPreviewPx)
-                        ))}
+                      {stampEnabled && resolvedSeals.name && !sealItemPositions.name && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => e.stopPropagation()}
+                          onDragStart={(e) => e.preventDefault()}
+                          onPointerDown={(e) => handleSealPointerDown("name", e)}
+                          title="성명인 — 끌어서 개별 이동, 눌러서 개별 크기 조절"
+                          className={`relative opacity-92 hover:opacity-100 ${sealDragClass("name")}`}
+                        >
+                          {renderSealTag("name")}
+                          {renderPreviewSeal(resolvedSeals.name, namePx)}
+                        </div>
+                      )}
+                      {stampEnabled && resolvedSeals.pen && !sealItemPositions.pen && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => e.stopPropagation()}
+                          onDragStart={(e) => e.preventDefault()}
+                          onPointerDown={(e) => handleSealPointerDown("pen", e)}
+                          title="아호인 — 끌어서 개별 이동, 눌러서 개별 크기 조절"
+                          className={`relative opacity-92 hover:opacity-100 ${sealDragClass("pen")}`}
+                        >
+                          {renderSealTag("pen")}
+                          {renderPreviewSeal(resolvedSeals.pen, penPx)}
+                        </div>
+                      )}
+                      {stampEnabled && !hasAnyCustomSeal && !sealItemPositions.default && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => e.stopPropagation()}
+                          onDragStart={(e) => e.preventDefault()}
+                          onPointerDown={(e) => handleSealPointerDown("default", e)}
+                          title="기본 직인 — 끌어서 이동, 눌러서 크기 조절"
+                          className={`relative opacity-92 hover:opacity-100 ${sealDragClass("default")}`}
+                        >
+                          {renderSealTag("default")}
+                          {renderPreviewSeal(null, defaultPx)}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
 
-                {/* 두인 (頭印 · 引首印 — 본문 위에 배치해 항상 마우스/손가락으로 잡힘!) */}
+                {/* 낙관 서명 텍스트 (below가 아닌 경우) */}
+                {effPos !== "below" && colophonText.trim() && text.trim().length > 0 && (
+                  <div
+                    style={{
+                      [effPos === "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                      ...(effPos === "tr"
+                        ? { top: `${baseTopY}px` }
+                        : {
+                            bottom: `${
+                              baseBotY +
+                              (stampEnabled && resolvedSeals.pen && !sealItemPositions.pen ? penPx + 8 : 0) +
+                              (stampEnabled && resolvedSeals.name && !sealItemPositions.name ? namePx + 8 : 0) +
+                              (stampEnabled && !hasAnyCustomSeal && !sealItemPositions.default ? defaultPx + 8 : 0)
+                            }px`,
+                          }),
+                    }}
+                    className="absolute z-10 pointer-events-none select-none"
+                  >
+                    <span
+                      className="text-[11px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest"
+                      style={{ writingMode: "vertical-rl" }}
+                    >
+                      {colophonText.trim()}
+                    </span>
+                  </div>
+                )}
+
+                {/* 1) 두인 (頭印) — 완전 독립 드래그 & 개별 크기! */}
                 {stampEnabled && resolvedSeals.head && text.trim().length > 0 && (
                   <div
                     role="button"
@@ -2953,21 +3072,23 @@ export default function SojeonKeyboardClient() {
                     onClick={(e) => e.stopPropagation()}
                     onDragStart={(e) => e.preventDefault()}
                     onPointerDown={(e) => handleSealPointerDown("head", e)}
-                    style={coordStyle(sealPositions.head)}
-                    className={`absolute opacity-92 ${sealDragClass("head")} ${
-                      sealPositions.head
-                        ? ""
-                        : `${writingDir === "vertical" ? "right-4 sm:right-6" : "left-4 sm:left-6"} ${
-                            isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"
-                          }`
-                    }`}
-                    title={`두인(頭印): ${resolvedSeals.head.label} — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절`}
+                    style={
+                      sealItemPositions.head
+                        ? coordStyle(sealItemPositions.head)
+                        : {
+                            [writingDir === "vertical" ? "right" : "left"]: `${baseEdgeX}px`,
+                            top: `${baseTopY}px`,
+                          }
+                    }
+                    className={`absolute opacity-92 ${sealDragClass("head")}`}
+                    title={`두인(頭印): ${resolvedSeals.head.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
                   >
-                    {renderPreviewSeal(resolvedSeals.head, headPreviewPx)}
+                    {renderSealTag("head")}
+                    {renderPreviewSeal(resolvedSeals.head, headPx)}
                   </div>
                 )}
 
-                {/* 유인 (遊印 — 본문 위에 배치해 항상 마우스/손가락으로 잡힘!) */}
+                {/* 2) 유인 (遊印) — 완전 독립 드래그 & 개별 크기! */}
                 {stampEnabled && resolvedSeals.leisure && text.trim().length > 0 && (
                   <div
                     role="button"
@@ -2975,95 +3096,167 @@ export default function SojeonKeyboardClient() {
                     onClick={(e) => e.stopPropagation()}
                     onDragStart={(e) => e.preventDefault()}
                     onPointerDown={(e) => handleSealPointerDown("leisure", e)}
-                    style={coordStyle(sealPositions.leisure)}
-                    className={`absolute opacity-92 ${sealDragClass("leisure")} ${
-                      sealPositions.leisure
-                        ? ""
-                        : `${writingDir === "vertical" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
-                            isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"
-                          }`
-                    }`}
-                    title={`유인(遊印): ${resolvedSeals.leisure.label} — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절`}
+                    style={
+                      sealItemPositions.leisure
+                        ? coordStyle(sealItemPositions.leisure)
+                        : {
+                            [writingDir === "vertical" ? "left" : "right"]: `${baseEdgeX}px`,
+                            top: `${baseTopY}px`,
+                          }
+                    }
+                    className={`absolute opacity-92 ${sealDragClass("leisure")}`}
+                    title={`유인(遊印): ${resolvedSeals.leisure.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
                   >
-                    {renderPreviewSeal(resolvedSeals.leisure, leisurePreviewPx)}
+                    {renderSealTag("leisure")}
+                    {renderPreviewSeal(resolvedSeals.leisure, leisurePx)}
                   </div>
                 )}
 
-                {/* 주 낙관 위치: 우측하단 / 좌측하단 / 우측상단 또는 사용자가 직접 끌어서 놓은 좌표! */}
-                {(effPos !== "below" || Boolean(sealPositions.main)) && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => e.stopPropagation()}
-                    onDragStart={(e) => e.preventDefault()}
-                    onPointerDown={(e) => handleSealPointerDown("main", e)}
-                    style={coordStyle(sealPositions.main)}
-                    title="주 낙관(성명·아호인) — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절"
-                    className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 ${sealDragClass("main")} ${
-                      sealPositions.main
-                        ? ""
-                        : `${effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
-                            effPos === "tr"
-                              ? isScrollFrame
-                                ? "top-5 sm:top-6"
-                                : "top-3 sm:top-4"
-                              : isScrollFrame
-                                ? "bottom-5 sm:bottom-6"
-                                : "bottom-3 sm:bottom-4"
-                          }`
-                    }`}
-                  >
-                    {colophonText.trim() && (
-                      <span
-                        className="text-[11px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest pointer-events-none select-none"
-                        style={{ writingMode: "vertical-rl" }}
-                      >
-                        {colophonText.trim()}
-                      </span>
-                    )}
-                    {stampEnabled &&
-                      (resolvedSeals.name || resolvedSeals.pen ? (
-                        <>
-                          {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, mainPreviewPx)}
-                          {resolvedSeals.pen &&
-                            renderPreviewSeal(resolvedSeals.pen, Math.round(mainPreviewPx * 0.94))}
-                        </>
-                      ) : (
-                        !resolvedSeals.head &&
-                        !resolvedSeals.leisure &&
-                        !resolvedSeals.collector &&
-                        !resolvedSeals.appreciation &&
-                        renderPreviewSeal(null, mainPreviewPx)
-                      ))}
-                  </div>
-                )}
-
-                {/* 수장인 (收藏印) & 감상인 (鑑賞印) — 끌어서 이동 가능! */}
+                {/* 3) 성명인 (姓名印) — 아호인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
                 {stampEnabled &&
-                  (resolvedSeals.collector || resolvedSeals.appreciation) &&
-                  text.trim().length > 0 && (
+                  resolvedSeals.name &&
+                  text.trim().length > 0 &&
+                  (effPos !== "below" || Boolean(sealItemPositions.name)) && (
                     <div
                       role="button"
                       tabIndex={0}
                       onClick={(e) => e.stopPropagation()}
                       onDragStart={(e) => e.preventDefault()}
-                      onPointerDown={(e) => handleSealPointerDown("opp", e)}
-                      style={coordStyle(sealPositions.opp)}
-                      className={`absolute flex flex-col items-center gap-1 opacity-92 ${sealDragClass("opp")} ${
-                        sealPositions.opp
-                          ? ""
-                          : `${effPos !== "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
-                              isScrollFrame ? "bottom-5 sm:bottom-6" : "bottom-3 sm:bottom-4"
-                            }`
-                      }`}
-                      title="수장인·감상인 — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절"
+                      onPointerDown={(e) => handleSealPointerDown("name", e)}
+                      style={
+                        sealItemPositions.name
+                          ? coordStyle(sealItemPositions.name)
+                          : {
+                              [effPos === "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                              ...(effPos === "tr"
+                                ? { top: `${baseTopY}px` }
+                                : {
+                                    bottom: `${
+                                      baseBotY +
+                                      (resolvedSeals.pen && !sealItemPositions.pen ? penPx + 8 : 0)
+                                    }px`,
+                                  }),
+                            }
+                      }
+                      className={`absolute opacity-92 hover:opacity-100 ${sealDragClass("name")}`}
+                      title={`성명인: ${resolvedSeals.name.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
                     >
-                      {resolvedSeals.appreciation &&
-                        renderPreviewSeal(resolvedSeals.appreciation, oppPreviewPx)}
-                      {resolvedSeals.collector &&
-                        renderPreviewSeal(resolvedSeals.collector, oppPreviewPx)}
+                      {renderSealTag("name")}
+                      {renderPreviewSeal(resolvedSeals.name, namePx)}
                     </div>
                   )}
+
+                {/* 4) 아호인 (雅號印) — 성명인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {stampEnabled &&
+                  resolvedSeals.pen &&
+                  text.trim().length > 0 &&
+                  (effPos !== "below" || Boolean(sealItemPositions.pen)) && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => e.stopPropagation()}
+                      onDragStart={(e) => e.preventDefault()}
+                      onPointerDown={(e) => handleSealPointerDown("pen", e)}
+                      style={
+                        sealItemPositions.pen
+                          ? coordStyle(sealItemPositions.pen)
+                          : {
+                              [effPos === "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                              ...(effPos === "tr"
+                                ? {
+                                    top: `${
+                                      baseTopY +
+                                      (resolvedSeals.name && !sealItemPositions.name ? namePx + 8 : 0)
+                                    }px`,
+                                  }
+                                : { bottom: `${baseBotY}px` }),
+                            }
+                      }
+                      className={`absolute opacity-92 hover:opacity-100 ${sealDragClass("pen")}`}
+                      title={`아호인: ${resolvedSeals.pen.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
+                    >
+                      {renderSealTag("pen")}
+                      {renderPreviewSeal(resolvedSeals.pen, penPx)}
+                    </div>
+                  )}
+
+                {/* 기본 직인 (저장된 도장이 하나도 없을 때) */}
+                {stampEnabled &&
+                  !hasAnyCustomSeal &&
+                  text.trim().length > 0 &&
+                  (effPos !== "below" || Boolean(sealItemPositions.default)) && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => e.stopPropagation()}
+                      onDragStart={(e) => e.preventDefault()}
+                      onPointerDown={(e) => handleSealPointerDown("default", e)}
+                      style={
+                        sealItemPositions.default
+                          ? coordStyle(sealItemPositions.default)
+                          : {
+                              [effPos === "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                              ...(effPos === "tr" ? { top: `${baseTopY}px` } : { bottom: `${baseBotY}px` }),
+                            }
+                      }
+                      className={`absolute opacity-92 hover:opacity-100 ${sealDragClass("default")}`}
+                      title="기본 직인 — 끌어서 이동, 눌러서 크기 조절"
+                    >
+                      {renderSealTag("default")}
+                      {renderPreviewSeal(null, defaultPx)}
+                    </div>
+                  )}
+
+                {/* 5) 감상인 (鑑賞印) — 수장인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {stampEnabled && resolvedSeals.appreciation && text.trim().length > 0 && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onDragStart={(e) => e.preventDefault()}
+                    onPointerDown={(e) => handleSealPointerDown("appreciation", e)}
+                    style={
+                      sealItemPositions.appreciation
+                        ? coordStyle(sealItemPositions.appreciation)
+                        : {
+                            [effPos !== "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                            bottom: `${
+                              baseBotY +
+                              (resolvedSeals.collector && !sealItemPositions.collector ? collectorPx + 8 : 0)
+                            }px`,
+                          }
+                    }
+                    className={`absolute opacity-92 ${sealDragClass("appreciation")}`}
+                    title={`감상인: ${resolvedSeals.appreciation.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
+                  >
+                    {renderSealTag("appreciation")}
+                    {renderPreviewSeal(resolvedSeals.appreciation, appreciationPx)}
+                  </div>
+                )}
+
+                {/* 6) 수장인 (收藏印) — 감상인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {stampEnabled && resolvedSeals.collector && text.trim().length > 0 && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onDragStart={(e) => e.preventDefault()}
+                    onPointerDown={(e) => handleSealPointerDown("collector", e)}
+                    style={
+                      sealItemPositions.collector
+                        ? coordStyle(sealItemPositions.collector)
+                        : {
+                            [effPos !== "bl" ? "left" : "right"]: `${baseEdgeX}px`,
+                            bottom: `${baseBotY}px`,
+                          }
+                    }
+                    className={`absolute opacity-92 ${sealDragClass("collector")}`}
+                    title={`수장인: ${resolvedSeals.collector.label} — 끌어서 개별 이동, 눌러서 개별 크기 조절`}
+                  >
+                    {renderSealTag("collector")}
+                    {renderPreviewSeal(resolvedSeals.collector, collectorPx)}
+                  </div>
+                )}
 
                 {/* 전통 족자 하단 축봉 & 배접 띠 */}
                 {isScrollFrame && (
@@ -3076,65 +3269,150 @@ export default function SojeonKeyboardClient() {
             );
           })()}
 
-            {/* 선택한 낙인 개별 크기·위치 빠른 조절 바 (낙인을 누르거나 끌면 바로 표시 + 화살표 미세 이동 지원!) */}
-            {(selectedSealGroup || Object.keys(sealPositions).length > 0 || Object.keys(sealGroupScales).length > 0) &&
-              stampEnabled &&
-              text.trim().length > 0 && (
-                <div className="mt-1.5 px-2.5 py-1.5 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  {selectedSealGroup ? (
-                    <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[200px]">
-                      <span className="font-black text-[#9c2f24] whitespace-nowrap">
-                        🎯 {SEAL_GROUP_LABELS[selectedSealGroup]}
+            {/* 도장별 개별 크기·위치 조절 바 — 두인·성명인·아호인 각각 따로 조절! */}
+            {stampEnabled && text.trim().length > 0 && activeEditSealTarget && (
+              <div className="mt-1.5 px-2.5 py-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-1.5 text-[11px]">
+                {/* 1줄: 조절할 도장 선택 탭 (두인 / 성명인 / 아호인 ... / 전체 함께) */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className="font-black text-[#9c2f24] mr-0.5 whitespace-nowrap">
+                      🎯 개별 조절:
+                    </span>
+                    {activeSealKeys.map((k) => {
+                      const isSel = activeEditSealTarget === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setSelectedSealKey(k)}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                            isSel
+                              ? "bg-[#b83a2d] text-white shadow-xs"
+                              : "bg-white text-foreground/75 border border-[#b83a2d]/20 hover:border-[#b83a2d]"
+                          }`}
+                        >
+                          {SEAL_ITEM_LABELS[k]}
+                        </button>
+                      );
+                    })}
+                    {activeSealKeys.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSealKey("all")}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                          activeEditSealTarget === "all"
+                            ? "bg-foreground text-white"
+                            : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"
+                        }`}
+                      >
+                        전체 함께
+                      </button>
+                    )}
+                  </div>
+
+                  {(Object.keys(sealItemPositions).length > 0 ||
+                    Object.keys(sealItemScales).length > 0 ||
+                    stampScalePct !== 100) && (
+                    <button
+                      type="button"
+                      onClick={handleResetAllSealLayout}
+                      className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      ↺ 전체 초기화
+                    </button>
+                  )}
+                </div>
+
+                {/* 2줄: 선택한 도장 1개만의 크기 슬라이더 + ± + 화살표 미세이동 */}
+                {activeEditSealTarget === "all" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-foreground/75 whitespace-nowrap">
+                      전체 일괄 크기 <strong className="text-[#9c2f24]">{stampScalePct}%</strong>
+                    </span>
+                    <div className="flex items-center gap-1 flex-1 min-w-[150px] max-w-[260px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStampSize("md");
+                          setStampScalePct((v) => Math.max(40, v - 10));
+                        }}
+                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="range"
+                        min={40}
+                        max={250}
+                        step={5}
+                        value={stampScalePct}
+                        onChange={(e) => {
+                          setStampSize("md");
+                          setStampScalePct(parseInt(e.target.value, 10));
+                        }}
+                        className="w-full accent-[#b83a2d]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStampSize("md");
+                          setStampScalePct((v) => Math.min(250, v + 10));
+                        }}
+                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-1 min-w-[170px] max-w-[280px]">
+                      <span className="font-bold text-foreground/75 whitespace-nowrap">
+                        {SEAL_ITEM_LABELS[activeEditSealTarget]} 크기
                       </span>
-                      <div className="flex items-center gap-1 flex-1 min-w-[150px] max-w-[240px]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const cur = Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100);
-                            setSealGroupScales((prev) => ({
-                              ...prev,
-                              [selectedSealGroup]: Math.max(50, cur - 10) / 100,
-                            }));
-                          }}
-                          className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                          title="이 낙인 작게"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="range"
-                          min={50}
-                          max={220}
-                          step={5}
-                          value={Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100)}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value, 10) / 100;
-                            setSealGroupScales((prev) => ({ ...prev, [selectedSealGroup]: val }));
-                          }}
-                          className="w-full accent-[#b83a2d]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const cur = Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100);
-                            setSealGroupScales((prev) => ({
-                              ...prev,
-                              [selectedSealGroup]: Math.min(220, cur + 10) / 100,
-                            }));
-                          }}
-                          className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                          title="이 낙인 크게"
-                        >
-                          +
-                        </button>
-                        <span className="font-bold text-[#9c2f24] w-9 text-right shrink-0">
-                          {Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100)}%
-                        </span>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                          setSingleSealScalePct(activeEditSealTarget, cur - 10);
+                        }}
+                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
+                        title="작게"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="range"
+                        min={30}
+                        max={250}
+                        step={5}
+                        value={Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}
+                        onChange={(e) =>
+                          setSingleSealScalePct(activeEditSealTarget, parseInt(e.target.value, 10))
+                        }
+                        className="w-full accent-[#b83a2d]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                          setSingleSealScalePct(activeEditSealTarget, cur + 10);
+                        }}
+                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
+                        title="크게"
+                      >
+                        +
+                      </button>
+                      <span className="font-black text-[#9c2f24] w-9 text-right shrink-0">
+                        {Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}%
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
                       <div className="inline-flex items-center gap-0.5 bg-white border border-primary/15 rounded-lg p-0.5">
                         <button
                           type="button"
-                          onClick={() => handleNudgeSeal(selectedSealGroup, -0.025, 0)}
+                          onClick={() => handleNudgeSeal(activeEditSealTarget, -0.025, 0)}
                           className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
                           title="왼쪽으로 이동"
                         >
@@ -3142,7 +3420,7 @@ export default function SojeonKeyboardClient() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleNudgeSeal(selectedSealGroup, 0, -0.03)}
+                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0, -0.03)}
                           className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
                           title="위로 이동"
                         >
@@ -3150,7 +3428,7 @@ export default function SojeonKeyboardClient() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleNudgeSeal(selectedSealGroup, 0, 0.03)}
+                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0, 0.03)}
                           className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
                           title="아래로 이동"
                         >
@@ -3158,7 +3436,7 @@ export default function SojeonKeyboardClient() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleNudgeSeal(selectedSealGroup, 0.025, 0)}
+                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0.025, 0)}
                           className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
                           title="오른쪽으로 이동"
                         >
@@ -3167,43 +3445,16 @@ export default function SojeonKeyboardClient() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleResetSealGroup(selectedSealGroup)}
+                        onClick={() => handleResetOneSeal(activeEditSealTarget)}
                         className="px-2 py-0.5 rounded-full bg-white border border-primary/15 text-foreground/70 font-bold hover:text-[#9c2f24] cursor-pointer whitespace-nowrap"
                       >
                         ↺ 초기화
                       </button>
                     </div>
-                  ) : (
-                    <span className="text-foreground/65 font-bold">
-                      ✥ 낙인을 마우스·손가락으로 끌어서 이동하거나 눌러서 개별 크기를 조절하세요
-                    </span>
-                  )}
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    {(Object.keys(sealPositions).length > 0 ||
-                      Object.keys(sealGroupScales).length > 0 ||
-                      stampScalePct !== 100) && (
-                      <button
-                        type="button"
-                        onClick={handleResetAllSealLayout}
-                        className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] font-bold cursor-pointer whitespace-nowrap"
-                      >
-                        ↺ 전체 위치·크기 초기화
-                      </button>
-                    )}
-                    {selectedSealGroup && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSealGroup(null)}
-                        className="px-1.5 py-0.5 rounded-full text-foreground/45 hover:text-foreground font-bold cursor-pointer"
-                        aria-label="선택 닫기"
-                      >
-                        ✕
-                      </button>
-                    )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
           </div>
 
           {/* 모바일 전용 4탭 전환 바 — 미리보기 바로 아래 붙어 있어 한 화면에서 모든 도구 전환! */}
@@ -3723,12 +3974,12 @@ export default function SojeonKeyboardClient() {
                   </label>
                 </div>
 
-                {/* 직인 위치 (프리셋 + 마우스/손가락 자유 드래그 안내) */}
+                {/* 직인 위치 (프리셋 + 개별 자유 드래그 안내) */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[11px] font-bold text-foreground/60">낙관 · 직인 위치</span>
-                    {(Object.keys(sealPositions).length > 0 ||
-                      Object.keys(sealGroupScales).length > 0 ||
+                    {(Object.keys(sealItemPositions).length > 0 ||
+                      Object.keys(sealItemScales).length > 0 ||
                       stampScalePct !== 100) && (
                       <button
                         type="button"
@@ -3754,15 +4005,16 @@ export default function SojeonKeyboardClient() {
                         type="button"
                         onClick={() => {
                           setStampPosition(pos.id);
-                          setSealPositions((prev) => {
-                            if (!prev.main) return prev;
+                          setSealItemPositions((prev) => {
                             const next = { ...prev };
-                            delete next.main;
+                            delete next.name;
+                            delete next.pen;
+                            delete next.default;
                             return next;
                           });
                         }}
                         className={`py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                          stampPosition === pos.id && !sealPositions.main
+                          stampPosition === pos.id && !sealItemPositions.name && !sealItemPositions.pen
                             ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                             : "bg-background text-foreground/70 border-primary/15"
                         }`}
@@ -3772,77 +4024,105 @@ export default function SojeonKeyboardClient() {
                     ))}
                   </div>
                   <p className="text-[10px] text-foreground/55 leading-snug">
-                    ✥ 위 족자에서 낙인을 <strong>마우스·손가락으로 직접 끌어서</strong> 원하는 자리에 놓을 수 있습니다!
+                    ✥ 두인·성명인·아호인을 <strong>각각 따로 끌어</strong> 원하는 자리에 놓을 수 있습니다!
                   </p>
                 </div>
 
-                {/* 직인 크기 (통합 % 슬라이더 + ± 버튼 + 빠른 단계) + 낙관 글씨 */}
+                {/* 직인 크기 — 선택한 도장 1개만 개별 조절 (원할 때만 '전체' 선택!) + 낙관 글씨 */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
                     <span className="text-[11px] font-bold text-foreground/70">
-                      직인 크기 <strong className="text-[#9c2f24]">{stampScalePct}%</strong>
+                      {activeEditSealTarget && activeEditSealTarget !== "all"
+                        ? `${SEAL_ITEM_LABELS[activeEditSealTarget]} 크기`
+                        : "전체 직인 크기"}{" "}
+                      <strong className="text-[#9c2f24]">
+                        {activeEditSealTarget && activeEditSealTarget !== "all"
+                          ? `${Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}%`
+                          : `${stampScalePct}%`}
+                      </strong>
                     </span>
-                    <div className="flex gap-0.5">
-                      {(
-                        [
-                          { label: "극소", val: 65 },
-                          { label: "소", val: 85 },
-                          { label: "중", val: 100 },
-                          { label: "대", val: 135 },
-                          { label: "특대", val: 175 },
-                        ] as const
-                      ).map((sz) => (
+                    <div className="flex gap-0.5 flex-wrap">
+                      {activeSealKeys.map((k) => (
                         <button
-                          key={sz.label}
+                          key={k}
                           type="button"
-                          onClick={() => {
-                            setStampSize("md");
-                            setStampScalePct(sz.val);
-                          }}
+                          onClick={() => setSelectedSealKey(k)}
                           className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer ${
-                            stampScalePct === sz.val && stampSize === "md"
-                              ? "bg-foreground text-white border-foreground"
+                            activeEditSealTarget === k
+                              ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                               : "bg-background text-foreground/70 border-primary/15"
                           }`}
                         >
-                          {sz.label}
+                          {SEAL_ITEM_LABELS[k]}
                         </button>
                       ))}
+                      {activeSealKeys.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSealKey("all")}
+                          className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer ${
+                            activeEditSealTarget === "all"
+                              ? "bg-foreground text-white border-foreground"
+                              : "bg-background text-foreground/60 border-primary/15"
+                          }`}
+                        >
+                          전체
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setStampSize("md");
-                        setStampScalePct((v) => Math.max(40, v - 10));
+                        if (activeEditSealTarget && activeEditSealTarget !== "all") {
+                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                          setSingleSealScalePct(activeEditSealTarget, cur - 10);
+                        } else {
+                          setStampSize("md");
+                          setStampScalePct((v) => Math.max(40, v - 10));
+                        }
                       }}
                       className="w-7 h-7 rounded-lg bg-background border border-primary/20 text-xs font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                      title="직인 작게"
+                      title="작게"
                     >
                       −
                     </button>
                     <input
                       type="range"
-                      min={40}
+                      min={30}
                       max={250}
                       step={5}
-                      value={stampScalePct}
+                      value={
+                        activeEditSealTarget && activeEditSealTarget !== "all"
+                          ? Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)
+                          : stampScalePct
+                      }
                       onChange={(e) => {
-                        setStampSize("md");
-                        setStampScalePct(parseInt(e.target.value, 10));
+                        const val = parseInt(e.target.value, 10);
+                        if (activeEditSealTarget && activeEditSealTarget !== "all") {
+                          setSingleSealScalePct(activeEditSealTarget, val);
+                        } else {
+                          setStampSize("md");
+                          setStampScalePct(Math.max(40, val));
+                        }
                       }}
                       className="w-full accent-[#b83a2d]"
-                      title="전체 낙인 크기를 40% ~ 250% 사이로 세밀하게 조절합니다"
+                      title="선택한 도장의 크기를 30% ~ 250% 사이로 조절합니다"
                     />
                     <button
                       type="button"
                       onClick={() => {
-                        setStampSize("md");
-                        setStampScalePct((v) => Math.min(250, v + 10));
+                        if (activeEditSealTarget && activeEditSealTarget !== "all") {
+                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                          setSingleSealScalePct(activeEditSealTarget, cur + 10);
+                        } else {
+                          setStampSize("md");
+                          setStampScalePct((v) => Math.min(250, v + 10));
+                        }
                       }}
                       className="w-7 h-7 rounded-lg bg-background border border-primary/20 text-xs font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                      title="직인 크게"
+                      title="크게"
                     >
                       +
                     </button>
