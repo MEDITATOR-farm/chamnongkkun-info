@@ -1751,61 +1751,56 @@ export default function SojeonKeyboardClient() {
           : null;
 
         const colFontSize = Math.max(15, Math.min(26, Math.round(cellH * 0.17)));
+        const fixedPenStep = Math.round(stampBaseSize * 0.96) + stampGap;
+        const fixedNameStep = stampBaseSize + stampGap;
+        const colMaxW = Math.max(colFontSize + 6, stampBaseSize, 32);
+        const colCenterX =
+          effectivePos === "bl" ? safeX + colMaxW / 2 : logicalW - safeX - colMaxW / 2;
 
-        // 1) 성명인 · 아호인 · 기본 직인 & 낙관 서명 (각 도장이 자기만의 위치/크기로 독립 배치!)
-        const defaultMainItems: Array<{ key: SealItemKey; img: HTMLImageElement | null; w: number; h: number }> = [];
-        if (nameDims && nameImg) defaultMainItems.push({ key: "name", img: nameImg, w: nameDims.w, h: nameDims.h });
-        if (penDims && penImg) defaultMainItems.push({ key: "pen", img: penImg, w: penDims.w, h: penDims.h });
-        if (defaultDims) defaultMainItems.push({ key: "default", img: null, w: defaultDims.w, h: defaultDims.h });
-
-        const unmovedMain = defaultMainItems.filter((it) => !sealItemPositions[it.key]);
-        const movedMain = defaultMainItems.filter((it) => Boolean(sealItemPositions[it.key]));
-
-        // 직접 끌어다 놓은 주 낙관 도장들은 정확한 사용자 좌표에 각각 그리기
-        for (const it of movedMain) {
-          drawAtCustomOrDefault(it.key, it.img, it.w, it.h, 0, 0);
-        }
-
-        // 아직 드래그하지 않은 주 낙관 도장들 + 낙관 서명은 전통 자리에 단정하게 배치
+        // 1) 성명인 · 아호인 · 기본 직인 — 서로 완전히 독립된 고정 기본 자리 + 개별 드래그 좌표!
+        //    (아호인을 옮기거나 크기를 바꿔도 성명인은 단 1px도 따라 움직이지 않습니다!)
         if (effectivePos === "below") {
-          const maxH = Math.max(colFontSize, ...unmovedMain.map((d) => d.h), 0);
-          const centerY = logicalH - safeYBot - maxH / 2;
+          const baseCenterY = logicalH - safeYBot - Math.max(colFontSize, stampBaseSize) / 2;
           ctx.font = `600 ${colFontSize}px ${serifFont}`;
           const textW = trimmedColophon ? ctx.measureText(trimmedColophon).width + 14 : 0;
-          const stampsW = unmovedMain.reduce((acc, d, i) => acc + d.w + (i > 0 ? stampGap : 0), 0);
-          let curColX = Math.round((logicalW - (textW + stampsW)) / 2);
+          const slotCount = (nameDims ? 1 : 0) + (penDims ? 1 : 0) + (defaultDims ? 1 : 0);
+          const totalRowW = textW + slotCount * (stampBaseSize + stampGap);
+          let curX = Math.round((logicalW - totalRowW) / 2);
 
           if (trimmedColophon) {
             ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
-            ctx.fillText(trimmedColophon, curColX, centerY);
-            curColX += textW;
+            ctx.fillText(trimmedColophon, curX, baseCenterY);
+            curX += textW;
           }
-          unmovedMain.forEach((it) => {
-            drawOneStamp(it.img, curColX, Math.round(centerY - it.h / 2), it.w, it.h);
-            curColX += it.w + stampGap;
-          });
+          if (nameDims && nameImg) {
+            drawAtCustomOrDefault("name", nameImg, nameDims.w, nameDims.h, curX, baseCenterY - nameDims.h / 2);
+            curX += stampBaseSize + stampGap;
+          }
+          if (penDims && penImg) {
+            drawAtCustomOrDefault("pen", penImg, penDims.w, penDims.h, curX, baseCenterY - penDims.h / 2);
+            curX += stampBaseSize + stampGap;
+          }
+          if (defaultDims) {
+            drawAtCustomOrDefault("default", null, defaultDims.w, defaultDims.h, curX, baseCenterY - defaultDims.h / 2);
+          }
         } else {
-          const maxStampW = Math.max(colFontSize + 6, ...unmovedMain.map((d) => d.w), 32);
-          const colCenterX =
-            effectivePos === "bl"
-              ? safeX + maxStampW / 2
-              : logicalW - safeX - maxStampW / 2;
-
-          const totalStampsH = unmovedMain.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
-          let stampTopY =
-            effectivePos === "tr" ? safeYTop : logicalH - safeYBot - totalStampsH;
-
+          // 낙관 서명 (고정 슬롯 위)
+          let trOffsetY = safeYTop;
           if (trimmedColophon) {
             const cChars = Array.from(trimmedColophon);
             const cStep = Math.round(colFontSize * 1.15);
             const cTotalH = cChars.length * cStep;
+            const totalFixedH =
+              (penDims ? fixedPenStep : 0) +
+              (nameDims ? fixedNameStep : 0) +
+              (defaultDims ? fixedNameStep : 0);
             const cStartY =
               effectivePos === "tr"
                 ? safeYTop
-                : Math.max(safeYTop + 6, stampTopY - cTotalH - 10);
-            if (effectivePos === "tr") stampTopY = cStartY + cTotalH + 10;
+                : Math.max(safeYTop + 6, logicalH - safeYBot - totalFixedH - cTotalH - 8);
+            if (effectivePos === "tr") trOffsetY = cStartY + cTotalH + 10;
             ctx.save();
             ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
             ctx.font = `600 ${colFontSize}px ${serifFont}`;
@@ -1817,11 +1812,36 @@ export default function SojeonKeyboardClient() {
             ctx.restore();
           }
 
-          let curY = stampTopY;
-          unmovedMain.forEach((it) => {
-            drawOneStamp(it.img, Math.round(colCenterX - it.w / 2), Math.round(curY), it.w, it.h);
-            curY += it.h + stampGap;
-          });
+          // 성명인 (고정 기본 자리: 아호인 위치·크기와 완전 무관!)
+          if (nameDims && nameImg) {
+            const defY =
+              effectivePos === "tr"
+                ? trOffsetY
+                : logicalH - safeYBot - (penDims ? fixedPenStep : 0) - nameDims.h;
+            drawAtCustomOrDefault("name", nameImg, nameDims.w, nameDims.h, colCenterX - nameDims.w / 2, defY);
+          }
+
+          // 아호인 (고정 기본 자리: 성명인 위치·크기와 완전 무관!)
+          if (penDims && penImg) {
+            const defY =
+              effectivePos === "tr"
+                ? trOffsetY + (nameDims ? fixedNameStep : 0)
+                : logicalH - safeYBot - penDims.h;
+            drawAtCustomOrDefault("pen", penImg, penDims.w, penDims.h, colCenterX - penDims.w / 2, defY);
+          }
+
+          // 기본 직인
+          if (defaultDims) {
+            const defY = effectivePos === "tr" ? trOffsetY : logicalH - safeYBot - defaultDims.h;
+            drawAtCustomOrDefault(
+              "default",
+              null,
+              defaultDims.w,
+              defaultDims.h,
+              colCenterX - defaultDims.w / 2,
+              defY
+            );
+          }
         }
 
         // 2) 두인 (頭印 · 引首印) — 개별 크기 & 개별 좌표
@@ -1843,34 +1863,21 @@ export default function SojeonKeyboardClient() {
           drawAtCustomOrDefault("leisure", leisureImg, dl.w, dl.h, defaultLx, defaultLy);
         }
 
-        // 4) 감상인 (鑑賞印) & 수장인 (收藏印) — 각각 개별 크기 & 개별 좌표!
+        // 4) 감상인 (鑑賞印) & 수장인 (收藏印) — 서로 독립된 고정 기본 자리 + 개별 좌표!
         if (stampEnabled && (appreciationImg || collectorImg)) {
           const oppOnLeft = effectivePos !== "bl";
-          const oppItems: Array<{ key: SealItemKey; img: HTMLImageElement; w: number; h: number }> = [];
+          const fixedOppStep = Math.round(stampBaseSize * 0.84) + stampGap;
+          const oppCenterX = oppOnLeft ? safeX + fixedOppStep / 2 : logicalW - safeX - fixedOppStep / 2;
+
           if (appreciationImg) {
             const d = fitStampDims(appreciationImg, Math.round(stampBaseSize * 0.84 * (sealItemScales.appreciation ?? 1)));
-            oppItems.push({ key: "appreciation", img: appreciationImg, w: d.w, h: d.h });
+            const defY = logicalH - safeYBot - (collectorImg ? fixedOppStep : 0) - d.h;
+            drawAtCustomOrDefault("appreciation", appreciationImg, d.w, d.h, oppCenterX - d.w / 2, defY);
           }
           if (collectorImg) {
             const d = fitStampDims(collectorImg, Math.round(stampBaseSize * 0.84 * (sealItemScales.collector ?? 1)));
-            oppItems.push({ key: "collector", img: collectorImg, w: d.w, h: d.h });
-          }
-
-          const unmovedOpp = oppItems.filter((it) => !sealItemPositions[it.key]);
-          const movedOpp = oppItems.filter((it) => Boolean(sealItemPositions[it.key]));
-
-          for (const it of movedOpp) {
-            drawAtCustomOrDefault(it.key, it.img, it.w, it.h, 0, 0);
-          }
-          if (unmovedOpp.length > 0) {
-            const totalOH = unmovedOpp.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
-            const maxOW = Math.max(...unmovedOpp.map((d) => d.w));
-            const oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
-            let curOY = logicalH - safeYBot - totalOH;
-            unmovedOpp.forEach((it) => {
-              drawOneStamp(it.img, Math.round(oppCenterX - it.w / 2), Math.round(curOY), it.w, it.h);
-              curOY += it.h + stampGap;
-            });
+            const defY = logicalH - safeYBot - d.h;
+            drawAtCustomOrDefault("collector", collectorImg, d.w, d.h, oppCenterX - d.w / 2, defY);
           }
         }
       }
@@ -3037,7 +3044,7 @@ export default function SojeonKeyboardClient() {
                   )}
                 </div>
 
-                {/* 낙관 서명 텍스트 (below가 아닌 경우) */}
+                {/* 낙관 서명 텍스트 (below가 아닌 경우 — 고정 슬롯 위, 다른 도장 이동과 무관) */}
                 {effPos !== "below" && colophonText.trim() && text.trim().length > 0 && (
                   <div
                     style={{
@@ -3047,9 +3054,9 @@ export default function SojeonKeyboardClient() {
                         : {
                             bottom: `${
                               baseBotY +
-                              (stampEnabled && resolvedSeals.pen && !sealItemPositions.pen ? penPx + 8 : 0) +
-                              (stampEnabled && resolvedSeals.name && !sealItemPositions.name ? namePx + 8 : 0) +
-                              (stampEnabled && !hasAnyCustomSeal && !sealItemPositions.default ? defaultPx + 8 : 0)
+                              (stampEnabled && resolvedSeals.pen ? stPreviewPx + 10 : 0) +
+                              (stampEnabled && resolvedSeals.name ? stPreviewPx + 10 : 0) +
+                              (stampEnabled && !hasAnyCustomSeal ? stPreviewPx + 10 : 0)
                             }px`,
                           }),
                     }}
@@ -3112,7 +3119,7 @@ export default function SojeonKeyboardClient() {
                   </div>
                 )}
 
-                {/* 3) 성명인 (姓名印) — 아호인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {/* 3) 성명인 (姓名印) — 아호인 이동·크기와 100% 무관한 고정 기본 자리! */}
                 {stampEnabled &&
                   resolvedSeals.name &&
                   text.trim().length > 0 &&
@@ -3132,8 +3139,7 @@ export default function SojeonKeyboardClient() {
                                 ? { top: `${baseTopY}px` }
                                 : {
                                     bottom: `${
-                                      baseBotY +
-                                      (resolvedSeals.pen && !sealItemPositions.pen ? penPx + 8 : 0)
+                                      baseBotY + (resolvedSeals.pen ? stPreviewPx + 10 : 0)
                                     }px`,
                                   }),
                             }
@@ -3146,7 +3152,7 @@ export default function SojeonKeyboardClient() {
                     </div>
                   )}
 
-                {/* 4) 아호인 (雅號印) — 성명인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {/* 4) 아호인 (雅號印) — 성명인 이동·크기와 100% 무관한 고정 기본 자리! */}
                 {stampEnabled &&
                   resolvedSeals.pen &&
                   text.trim().length > 0 &&
@@ -3165,8 +3171,7 @@ export default function SojeonKeyboardClient() {
                               ...(effPos === "tr"
                                 ? {
                                     top: `${
-                                      baseTopY +
-                                      (resolvedSeals.name && !sealItemPositions.name ? namePx + 8 : 0)
+                                      baseTopY + (resolvedSeals.name ? stPreviewPx + 10 : 0)
                                     }px`,
                                   }
                                 : { bottom: `${baseBotY}px` }),
@@ -3207,7 +3212,7 @@ export default function SojeonKeyboardClient() {
                     </div>
                   )}
 
-                {/* 5) 감상인 (鑑賞印) — 수장인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
+                {/* 5) 감상인 (鑑賞印) — 수장인 이동·크기와 100% 무관한 고정 기본 자리! */}
                 {stampEnabled && resolvedSeals.appreciation && text.trim().length > 0 && (
                   <div
                     role="button"
@@ -3222,7 +3227,7 @@ export default function SojeonKeyboardClient() {
                             [effPos !== "bl" ? "left" : "right"]: `${baseEdgeX}px`,
                             bottom: `${
                               baseBotY +
-                              (resolvedSeals.collector && !sealItemPositions.collector ? collectorPx + 8 : 0)
+                              (resolvedSeals.collector ? Math.round(stPreviewPx * 0.84) + 10 : 0)
                             }px`,
                           }
                     }
