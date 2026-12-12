@@ -20,6 +20,8 @@ import {
   formatNoteDateLabel,
   type KeyboardNoteConfig,
   type SavedKeyboardNote,
+  type SealGroupKey,
+  type SealPosCoord,
 } from "@/lib/keyboardNotesVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX(예:"3D003") 또는 null, 교육용1800 여부(1), 이체자/본자 메모]
@@ -127,6 +129,13 @@ const KAIYUAN_BASES = [
 
 const DRAFT_STORAGE_KEY = "sojeon-keyboard-draft-v1";
 const RECENT_STORAGE_KEY = "sojeon-keyboard-recent-v1";
+
+const SEAL_GROUP_LABELS: Record<SealGroupKey, string> = {
+  main: "주 낙관 (성명·아호인)",
+  head: "두인 (頭印)",
+  leisure: "유인 (遊印)",
+  opp: "수장·감상인",
+};
 
 const QUICK_SYMBOLS = ["·", "「", "」", "『", "』", "，", "。", "—", " ", "\n"];
 
@@ -376,10 +385,26 @@ export default function SojeonKeyboardClient() {
   });
   const [stampPosition, setStampPosition] = useState<StampPosition>("auto");
   const [stampSize, setStampSize] = useState<StampSizeOpt>("md");
+  const [stampScalePct, setStampScalePct] = useState<number>(100);              // 40~220% (전체 낙인 크기 미세 조절)
+  const [sealPositions, setSealPositions] = useState<Partial<Record<SealGroupKey, SealPosCoord>>>({});
+  const [sealGroupScales, setSealGroupScales] = useState<Partial<Record<SealGroupKey, number>>>({});
+  const [selectedSealGroup, setSelectedSealGroup] = useState<SealGroupKey | null>(null);
+  const [draggingSealGroup, setDraggingSealGroup] = useState<SealGroupKey | null>(null);
+  const previewBoxRef = useRef<HTMLDivElement | null>(null);
+  const sealDragRef = useRef<{
+    group: SealGroupKey;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    moved: boolean;
+  } | null>(null);
+
   const [colophonText, setColophonText] = useState<string>("");         // 낙관 서명 (예: 丙午年 冥想農夫)
   const [showKaishuSubtitle, setShowKaishuSubtitle] = useState<boolean>(false); // 족자 아래 해서체 원문 추가
   const [showCommentary, setShowCommentary] = useState<boolean>(false);         // 족자 아래 해설(풀이) 추가
   const [commentaryText, setCommentaryText] = useState<string>("");             // 해설 내용
+  const [commentaryScalePct, setCommentaryScalePct] = useState<number>(100);    // 60~180% (해설·사전 뜻 글자 크기)
   const [scrollWidthPct, setScrollWidthPct] = useState<number>(100);            // 55~145% (족자 가로 폭 조절)
 
   // 선택한 글자 공부 팝업
@@ -604,6 +629,92 @@ export default function SojeonKeyboardClient() {
     setSealSlots(next);
     setStampEnabled(true);
     showToast("저장된 직인을 종류별(성명·아호·두·유·수장·감상인) 전통 위치에 자동 배치했습니다!");
+  };
+
+  // 마우스·손가락으로 낙인을 끌어서 원하는 위치로 직관 이동 (PC + 모바일 터치 모두 지원!)
+  const handleSealPointerDown = (
+    group: SealGroupKey,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    e.stopPropagation();
+    const box = previewBoxRef.current;
+    if (!box) return;
+    const elRect = e.currentTarget.getBoundingClientRect();
+    const elCenterX = elRect.left + elRect.width / 2;
+    const elCenterY = elRect.top + elRect.height / 2;
+    sealDragRef.current = {
+      group,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - elCenterX,
+      offsetY: e.clientY - elCenterY,
+      moved: false,
+    };
+    setSelectedSealGroup(group);
+    setDraggingSealGroup(group);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* 일부 브라우저 무시 */
+    }
+  };
+
+  const handleSealPointerMove = (
+    group: SealGroupKey,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    const drag = sealDragRef.current;
+    if (!drag || drag.group !== group) return;
+    const box = previewBoxRef.current;
+    if (!box) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (!drag.moved && dist < 3) return;
+    drag.moved = true;
+    const rect = box.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(0.04, Math.min(0.96, (e.clientX - drag.offsetX - rect.left) / rect.width));
+    const ny = Math.max(0.05, Math.min(0.95, (e.clientY - drag.offsetY - rect.top) / rect.height));
+    setSealPositions((prev) => ({
+      ...prev,
+      [group]: { x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)) },
+    }));
+  };
+
+  const handleSealPointerUp = (
+    group: SealGroupKey,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    const drag = sealDragRef.current;
+    if (!drag || drag.group !== group) return;
+    sealDragRef.current = null;
+    setDraggingSealGroup(null);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* 무시 */
+    }
+  };
+
+  const handleResetSealGroup = (group: SealGroupKey) => {
+    setSealPositions((prev) => {
+      const next = { ...prev };
+      delete next[group];
+      return next;
+    });
+    setSealGroupScales((prev) => {
+      const next = { ...prev };
+      delete next[group];
+      return next;
+    });
+    showToast(`${SEAL_GROUP_LABELS[group]} 위치·크기를 기본값으로 되돌렸습니다.`);
+  };
+
+  const handleResetAllSealLayout = () => {
+    setSealPositions({});
+    setSealGroupScales({});
+    setStampScalePct(100);
+    setSelectedSealGroup(null);
+    showToast("모든 낙인의 위치와 크기를 기본값으로 되돌렸습니다.");
   };
 
   // 본문 한자의 사전 뜻(사자성어 우선 → 개별 훈음 조합)으로 해설 자동 채우기
@@ -1002,7 +1113,7 @@ export default function SojeonKeyboardClient() {
       const lineGap = Math.round(cellH * 0.24);
       const inkHex = inkTone === "seal-red" ? "#9c2f24" : "#1c1917";
 
-      // 직인 크기(극소/소/중/대) — 전통 서예 낙인 황금비율 (기본 중=0.44x, 본문 글자보다 단정하게!)
+      // 직인 크기(극소/소/중/대 + 미세 슬라이더 stampScalePct) — 전통 서예 낙인 황금비율
       const stampMult =
         stampSize === "lg"
           ? 0.58
@@ -1012,7 +1123,7 @@ export default function SojeonKeyboardClient() {
               ? 0.26
               : 0.44;
       const stampBaseSize = stampEnabled
-        ? Math.max(28, Math.min(92, Math.round(cellH * stampMult)))
+        ? Math.max(16, Math.min(200, Math.round(cellH * stampMult * (stampScalePct / 100))))
         : 0;
       const effectivePos: Exclude<StampPosition, "auto"> =
         stampPosition === "auto"
@@ -1031,8 +1142,15 @@ export default function SojeonKeyboardClient() {
         : "";
       const trimmedCommentary = showCommentary ? commentaryText.trim() : "";
 
-      const kaishuSubFontSize = Math.max(18, Math.min(28, Math.round(cellH * 0.2)));
-      const commentaryFontSize = Math.max(15, Math.min(22, Math.round(cellH * 0.16)));
+      const noteScale = Math.max(0.6, Math.min(1.8, commentaryScalePct / 100));
+      const kaishuSubFontSize = Math.max(
+        12,
+        Math.min(44, Math.round(Math.max(18, Math.min(28, Math.round(cellH * 0.2))) * noteScale))
+      );
+      const commentaryFontSize = Math.max(
+        11,
+        Math.min(40, Math.round(Math.max(15, Math.min(22, Math.round(cellH * 0.16))) * noteScale))
+      );
       const commentaryLineH = Math.round(commentaryFontSize * 1.55);
 
       const measureHorizontalLineW = (line: string[]) => {
@@ -1112,22 +1230,40 @@ export default function SojeonKeyboardClient() {
         }
       }
 
-      // 해설 문구 자동 줄바꿈 (양쪽 낙인 여백 피해 안전 폭 안에 단정하게 배치)
+      // 해설 문구 자동 줄바꿈 (단어·항목 경계를 우선 지켜서 '(모을 취)' 등이 중간에 끊기지 않게!)
       const noteMaxW = Math.max(
         200,
         logicalW - frameSide * 2 - Math.max(64, extraSideForStamp * 2 + 44)
       );
       const wrapTextLines = (raw: string, fontPx: number): string[] => {
         if (!raw) return [];
-        const approxChars = Math.max(10, Math.floor(noteMaxW / (fontPx * 0.92)));
+        const approxChars = Math.max(8, Math.floor(noteMaxW / (fontPx * 0.92)));
         const out: string[] = [];
         for (const para of raw.split("\n")) {
           const p = para.trim();
           if (!p) continue;
-          const chars = Array.from(p);
-          for (let i = 0; i < chars.length; i += approxChars) {
-            out.push(chars.slice(i, i + approxChars).join(""));
+          // ' · ' 항목 또는 공백 단위로 자연스럽게 줄바꿈
+          const tokens = p.includes(" · ") ? p.split(" · ").map((t, idx) => (idx === 0 ? t : `· ${t}`)) : p.split(" ");
+          let cur = "";
+          for (const tok of tokens) {
+            const joiner = cur ? " " : "";
+            if ((cur + joiner + tok).length <= approxChars) {
+              cur = cur + joiner + tok;
+            } else {
+              if (cur) out.push(cur);
+              if (tok.length > approxChars) {
+                const chars = Array.from(tok);
+                for (let i = 0; i < chars.length; i += approxChars) {
+                  const chunk = chars.slice(i, i + approxChars).join("");
+                  if (i + approxChars < chars.length) out.push(chunk);
+                  else cur = chunk;
+                }
+              } else {
+                cur = tok;
+              }
+            }
           }
+          if (cur) out.push(cur);
         }
         return out;
       };
@@ -1524,6 +1660,11 @@ export default function SojeonKeyboardClient() {
       const stampGap = 8;
 
       if (hasColophonOrStamp) {
+        const clampCenter = (cx: number, cy: number, w: number, h: number) => ({
+          x: Math.max(frameSide + w / 2 + 4, Math.min(logicalW - frameSide - w / 2 - 4, cx)),
+          y: Math.max(scrollBarH + h / 2 + 4, Math.min(logicalH - scrollBarH - h / 2 - 4, cy)),
+        });
+
         // 낙관 자리 1·2번: 성명인(name) → 아호인(pen). 둘 다 비었고 직인함도 비었으면 기본 소전 직인 1개
         const colophonStamps: Array<HTMLImageElement | null> = [];
         if (stampEnabled) {
@@ -1535,12 +1676,41 @@ export default function SojeonKeyboardClient() {
           }
         }
 
+        const mainScale = sealGroupScales.main ?? 1;
         const cDims = colophonStamps.map((im, idx) =>
-          fitStampDims(im, Math.round(stampBaseSize * (idx === 0 ? 1 : 0.96)))
+          fitStampDims(im, Math.round(stampBaseSize * mainScale * (idx === 0 ? 1 : 0.96)))
         );
-        const colFontSize = Math.max(15, Math.min(24, Math.round(cellH * 0.17)));
+        const colFontSize = Math.max(15, Math.min(28, Math.round(cellH * 0.17 * Math.min(1.4, Math.max(0.75, mainScale)))));
+        const customMainPos = sealPositions.main;
 
-        if (effectivePos === "below") {
+        if (customMainPos) {
+          // 사용자가 마우스/손가락으로 직접 끌어다 놓은 위치에 정중앙 배치!
+          const cChars = trimmedColophon ? Array.from(trimmedColophon) : [];
+          const cStep = Math.round(colFontSize * 1.15);
+          const cTotalH = cChars.length * cStep;
+          const totalStampsH = cDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
+          const blockW = Math.max(cChars.length > 0 ? colFontSize + 6 : 0, ...cDims.map((d) => d.w), 10);
+          const blockH = (cTotalH > 0 ? cTotalH + (totalStampsH > 0 ? 10 : 0) : 0) + totalStampsH;
+          const center = clampCenter(customMainPos.x * logicalW, customMainPos.y * logicalH, blockW, blockH);
+          let curY = center.y - blockH / 2;
+
+          if (cChars.length > 0) {
+            ctx.save();
+            ctx.fillStyle = "rgba(28, 25, 23, 0.78)";
+            ctx.font = `600 ${colFontSize}px ${serifFont}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            cChars.forEach((cCh, idx) => {
+              ctx.fillText(cCh, center.x, curY + idx * cStep + cStep / 2);
+            });
+            ctx.restore();
+            curY += cTotalH + 10;
+          }
+          colophonStamps.forEach((im, i) => {
+            drawOneStamp(im, Math.round(center.x - cDims[i].w / 2), Math.round(curY), cDims[i].w, cDims[i].h);
+            curY += cDims[i].h + stampGap;
+          });
+        } else if (effectivePos === "below") {
           const maxH = Math.max(colFontSize, ...cDims.map((d) => d.h), 0);
           const centerY = logicalH - safeYBot - maxH / 2;
           ctx.font = `600 ${colFontSize}px ${serifFont}`;
@@ -1597,38 +1767,59 @@ export default function SojeonKeyboardClient() {
           });
         }
 
-        // 두인 (頭印 · 引首印): 세로 족자 우측 상단 / 가로 족자 좌측 상단 (첫 글자 시작 옆)
+        // 두인 (頭印 · 引首印): 커스텀 드래그 위치 또는 첫 글자 시작 옆
         if (stampEnabled && headImg) {
-          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.84));
-          const hx =
-            writingDir === "vertical"
-              ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
-              : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
-          const hy = Math.max(safeYTop, firstGlyphPos.y + 4);
-          drawOneStamp(headImg, Math.round(hx), Math.round(hy), dh.w, dh.h);
+          const headScale = sealGroupScales.head ?? 1;
+          const dh = fitStampDims(headImg, Math.round(stampBaseSize * 0.84 * headScale));
+          if (sealPositions.head) {
+            const center = clampCenter(sealPositions.head.x * logicalW, sealPositions.head.y * logicalH, dh.w, dh.h);
+            drawOneStamp(headImg, Math.round(center.x - dh.w / 2), Math.round(center.y - dh.h / 2), dh.w, dh.h);
+          } else {
+            const hx =
+              writingDir === "vertical"
+                ? Math.min(logicalW - safeX - dh.w, firstGlyphPos.x + cellW + 14)
+                : Math.max(safeX, firstGlyphPos.x - dh.w - 14);
+            const hy = Math.max(safeYTop, firstGlyphPos.y + 4);
+            drawOneStamp(headImg, Math.round(hx), Math.round(hy), dh.w, dh.h);
+          }
         }
 
-        // 유인 (遊印 · 閑印): 상단 반대 여백 (세로 족자 좌측 상단 / 가로 족자 우측 상단)
+        // 유인 (遊印 · 閑印): 커스텀 드래그 위치 또는 상단 반대 여백
         if (stampEnabled && leisureImg) {
-          const dl = fitStampDims(leisureImg, Math.round(stampBaseSize * 0.86));
-          const lx = writingDir === "vertical" ? safeX : logicalW - safeX - dl.w;
-          const ly = safeYTop;
-          drawOneStamp(leisureImg, Math.round(lx), Math.round(ly), dl.w, dl.h);
+          const leisureScale = sealGroupScales.leisure ?? 1;
+          const dl = fitStampDims(leisureImg, Math.round(stampBaseSize * 0.86 * leisureScale));
+          if (sealPositions.leisure) {
+            const center = clampCenter(sealPositions.leisure.x * logicalW, sealPositions.leisure.y * logicalH, dl.w, dl.h);
+            drawOneStamp(leisureImg, Math.round(center.x - dl.w / 2), Math.round(center.y - dl.h / 2), dl.w, dl.h);
+          } else {
+            const lx = writingDir === "vertical" ? safeX : logicalW - safeX - dl.w;
+            const ly = safeYTop;
+            drawOneStamp(leisureImg, Math.round(lx), Math.round(ly), dl.w, dl.h);
+          }
         }
 
-        // 수장인 (收藏印) & 감상인 (鑑賞印): 하단 반대 모서리 (압각·소장·감상 자리!)
+        // 수장인 (收藏印) & 감상인 (鑑賞印): 커스텀 드래그 위치 또는 하단 반대 모서리
         if (stampEnabled && (collectorImg || appreciationImg)) {
-          const oppOnLeft = effectivePos !== "bl"; // 주 낙관이 오른쪽이면 반대쪽은 왼쪽 하단!
+          const oppScale = sealGroupScales.opp ?? 1;
+          const oppOnLeft = effectivePos !== "bl";
           const oppStamps: HTMLImageElement[] = [];
           if (appreciationImg) oppStamps.push(appreciationImg);
           if (collectorImg) oppStamps.push(collectorImg);
           const oDims = oppStamps.map((im) =>
-            fitStampDims(im, Math.round(stampBaseSize * 0.84))
+            fitStampDims(im, Math.round(stampBaseSize * 0.84 * oppScale))
           );
           const totalOH = oDims.reduce((acc, d, i) => acc + d.h + (i > 0 ? stampGap : 0), 0);
           const maxOW = Math.max(...oDims.map((d) => d.w));
-          const oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
-          let curOY = logicalH - safeYBot - totalOH;
+          let oppCenterX: number;
+          let curOY: number;
+          if (sealPositions.opp) {
+            const center = clampCenter(sealPositions.opp.x * logicalW, sealPositions.opp.y * logicalH, maxOW, totalOH);
+            oppCenterX = center.x;
+            curOY = center.y - totalOH / 2;
+          } else {
+            oppCenterX = oppOnLeft ? safeX + maxOW / 2 : logicalW - safeX - maxOW / 2;
+            curOY = logicalH - safeYBot - totalOH;
+          }
           oppStamps.forEach((im, i) => {
             drawOneStamp(
               im,
@@ -1669,16 +1860,20 @@ export default function SojeonKeyboardClient() {
       resolvedSeals,
       stampPosition,
       stampSize,
+      stampScalePct,
+      sealPositions,
+      sealGroupScales,
       colophonText,
       showKaishuSubtitle,
       showCommentary,
       commentaryText,
+      commentaryScalePct,
       scrollWidthPct,
       showToast,
     ]
   );
 
-  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}|${scrollWidthPct}`;
+  const currentRenderKey = `${text}|${glyphSize}|${exportSize}|${viewMode}|${inkTone}|${writingDir}|${paperBg}|${frameStyle}|${sealFontReady}|${stampEnabled}|${JSON.stringify(sealSlots)}|${stampPosition}|${stampSize}|${stampScalePct}|${JSON.stringify(sealPositions)}|${JSON.stringify(sealGroupScales)}|${colophonText}|${showKaishuSubtitle}|${showCommentary}|${commentaryText}|${commentaryScalePct}|${scrollWidthPct}`;
 
   // 모바일 1클릭 카톡 공유를 위해 글이 바뀌면 0.35초 뒤 백그라운드에서 PNG를 미리 준비해 둠
   // (클릭 후 네트워크 대기 시간이 길면 모바일 브라우저가 navigator.share를 차단하는 문제 해결!)
@@ -1914,10 +2109,14 @@ export default function SojeonKeyboardClient() {
       showKaishuSubtitle,
       showCommentary,
       commentaryText,
+      commentaryScalePct,
       stampEnabled,
       sealSlots: { ...sealSlots },
       stampPosition,
       stampSize,
+      stampScalePct,
+      sealPositions: { ...sealPositions },
+      sealGroupScales: { ...sealGroupScales },
       colophonText,
     };
   }, [
@@ -1932,10 +2131,14 @@ export default function SojeonKeyboardClient() {
     showKaishuSubtitle,
     showCommentary,
     commentaryText,
+    commentaryScalePct,
     stampEnabled,
     sealSlots,
     stampPosition,
     stampSize,
+    stampScalePct,
+    sealPositions,
+    sealGroupScales,
     colophonText,
   ]);
 
@@ -2008,6 +2211,7 @@ export default function SojeonKeyboardClient() {
       if (typeof cfg.showKaishuSubtitle === "boolean") setShowKaishuSubtitle(cfg.showKaishuSubtitle);
       if (typeof cfg.showCommentary === "boolean") setShowCommentary(cfg.showCommentary);
       if (typeof cfg.commentaryText === "string") setCommentaryText(cfg.commentaryText);
+      setCommentaryScalePct(typeof cfg.commentaryScalePct === "number" ? cfg.commentaryScalePct : 100);
       if (typeof cfg.stampEnabled === "boolean") setStampEnabled(cfg.stampEnabled);
       if (cfg.sealSlots && typeof cfg.sealSlots === "object") {
         setSealSlots({
@@ -2021,7 +2225,17 @@ export default function SojeonKeyboardClient() {
       }
       if (cfg.stampPosition) setStampPosition(cfg.stampPosition);
       if (cfg.stampSize) setStampSize(cfg.stampSize);
+      setStampScalePct(typeof cfg.stampScalePct === "number" ? cfg.stampScalePct : 100);
+      setSealPositions(cfg.sealPositions && typeof cfg.sealPositions === "object" ? { ...cfg.sealPositions } : {});
+      setSealGroupScales(
+        cfg.sealGroupScales && typeof cfg.sealGroupScales === "object" ? { ...cfg.sealGroupScales } : {}
+      );
       if (typeof cfg.colophonText === "string") setColophonText(cfg.colophonText);
+    } else {
+      setCommentaryScalePct(100);
+      setStampScalePct(100);
+      setSealPositions({});
+      setSealGroupScales({});
     }
 
     if (isMobileView) {
@@ -2415,7 +2629,7 @@ export default function SojeonKeyboardClient() {
                       ? "br"
                       : "bl"
                   : stampPosition;
-              const stPreviewPx = isMobileView
+              const stPreviewBase = isMobileView
                 ? stampSize === "lg"
                   ? 36
                   : stampSize === "sm"
@@ -2430,6 +2644,12 @@ export default function SojeonKeyboardClient() {
                     : stampSize === "xs"
                       ? 23
                       : 37;
+              const stPreviewPx = Math.max(12, Math.round(stPreviewBase * (stampScalePct / 100)));
+              const headPreviewPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealGroupScales.head ?? 1)));
+              const leisurePreviewPx = Math.max(12, Math.round(stPreviewPx * 0.84 * (sealGroupScales.leisure ?? 1)));
+              const mainPreviewPx = Math.max(12, Math.round(stPreviewPx * (sealGroupScales.main ?? 1)));
+              const oppPreviewPx = Math.max(12, Math.round(stPreviewPx * 0.82 * (sealGroupScales.opp ?? 1)));
+
               const isScrollFrame = paperBg === "hanji" && frameStyle === "scroll";
               const isPlaqueFrame = paperBg === "hanji" && frameStyle === "plaque";
 
@@ -2438,13 +2658,14 @@ export default function SojeonKeyboardClient() {
                   <img
                     src={st.dataUrl}
                     alt={st.label}
+                    draggable={false}
                     style={{ height: `${px}px` }}
-                    className="w-auto max-w-[80px] object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
+                    className="w-auto max-w-[220px] object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.08)] pointer-events-none select-none"
                   />
                 ) : (
                   <div
                     style={{ width: `${px}px`, height: `${px}px` }}
-                    className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] font-serif font-bold leading-none p-0.5 shadow-xs"
+                    className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[11px] font-serif font-bold leading-none p-0.5 shadow-xs pointer-events-none select-none"
                   >
                     <span>之</span>
                     <span>參</span>
@@ -2453,6 +2674,26 @@ export default function SojeonKeyboardClient() {
                   </div>
                 );
 
+              const sealDragClass = (group: SealGroupKey) =>
+                `touch-none select-none cursor-grab active:cursor-grabbing rounded-lg p-0.5 transition-shadow ${
+                  draggingSealGroup === group
+                    ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10 shadow-md z-30"
+                    : selectedSealGroup === group
+                      ? "ring-2 ring-dashed ring-[#b83a2d]/80 bg-[#b83a2d]/5 z-20"
+                      : "hover:ring-1 hover:ring-dashed hover:ring-[#b83a2d]/55 z-10"
+                }`;
+
+              const coordStyle = (coord?: SealPosCoord): React.CSSProperties | undefined =>
+                coord
+                  ? {
+                      left: `${(coord.x * 100).toFixed(2)}%`,
+                      top: `${(coord.y * 100).toFixed(2)}%`,
+                      right: "auto",
+                      bottom: "auto",
+                      transform: "translate(-50%, -50%)",
+                    }
+                  : undefined;
+
               const previewBoxMaxW =
                 writingDir === "vertical"
                   ? `${Math.round(340 * (scrollWidthPct / 100))}px`
@@ -2460,8 +2701,19 @@ export default function SojeonKeyboardClient() {
                     ? `${Math.round(680 * (scrollWidthPct / 100))}px`
                     : "100%";
 
+              const previewKaishuPx = Math.max(
+                10,
+                Math.round((isMobileView ? 14 : 16) * (commentaryScalePct / 100))
+              );
+              const previewCommentPx = Math.max(
+                9,
+                Math.round((isMobileView ? 12 : 14) * (commentaryScalePct / 100))
+              );
+
               return (
                 <div
+                  ref={previewBoxRef}
+                  onClick={() => setSelectedSealGroup(null)}
                   style={{ maxWidth: previewBoxMaxW }}
                   className={`relative mx-auto min-h-[96px] sm:min-h-[180px] rounded-2xl overflow-hidden transition-all ${
                     isPlaqueFrame
@@ -2480,27 +2732,51 @@ export default function SojeonKeyboardClient() {
                   </>
                 )}
 
-                {/* 두인 (頭印 · 引首印 · 첫 글자 위 머리 직인) */}
+                {/* 두인 (頭印 · 引首印 — 끌어서 원하는 곳으로 이동 가능!) */}
                 {stampEnabled && resolvedSeals.head && text.trim().length > 0 && (
                   <div
-                    className={`absolute z-10 opacity-92 ${
-                      writingDir === "vertical" ? "right-4 sm:right-6" : "left-4 sm:left-6"
-                    } ${isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"}`}
-                    title={`두인(頭印): ${resolvedSeals.head.label}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => handleSealPointerDown("head", e)}
+                    onPointerMove={(e) => handleSealPointerMove("head", e)}
+                    onPointerUp={(e) => handleSealPointerUp("head", e)}
+                    onPointerCancel={(e) => handleSealPointerUp("head", e)}
+                    style={coordStyle(sealPositions.head)}
+                    className={`absolute opacity-92 ${sealDragClass("head")} ${
+                      sealPositions.head
+                        ? ""
+                        : `${writingDir === "vertical" ? "right-4 sm:right-6" : "left-4 sm:left-6"} ${
+                            isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"
+                          }`
+                    }`}
+                    title={`두인(頭印): ${resolvedSeals.head.label} — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절`}
                   >
-                    {renderPreviewSeal(resolvedSeals.head, Math.round(stPreviewPx * 0.82))}
+                    {renderPreviewSeal(resolvedSeals.head, headPreviewPx)}
                   </div>
                 )}
 
-                {/* 유인 (遊印 · 상단 반대 여백 직인) */}
+                {/* 유인 (遊印 — 끌어서 원하는 곳으로 이동 가능!) */}
                 {stampEnabled && resolvedSeals.leisure && text.trim().length > 0 && (
                   <div
-                    className={`absolute z-10 opacity-92 ${
-                      writingDir === "vertical" ? "left-4 sm:left-6" : "right-4 sm:right-6"
-                    } ${isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"}`}
-                    title={`유인(遊印): ${resolvedSeals.leisure.label}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => handleSealPointerDown("leisure", e)}
+                    onPointerMove={(e) => handleSealPointerMove("leisure", e)}
+                    onPointerUp={(e) => handleSealPointerUp("leisure", e)}
+                    onPointerCancel={(e) => handleSealPointerUp("leisure", e)}
+                    style={coordStyle(sealPositions.leisure)}
+                    className={`absolute opacity-92 ${sealDragClass("leisure")} ${
+                      sealPositions.leisure
+                        ? ""
+                        : `${writingDir === "vertical" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
+                            isScrollFrame ? "top-5 sm:top-6" : "top-3 sm:top-4"
+                          }`
+                    }`}
+                    title={`유인(遊印): ${resolvedSeals.leisure.label} — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절`}
                   >
-                    {renderPreviewSeal(resolvedSeals.leisure, Math.round(stPreviewPx * 0.84))}
+                    {renderPreviewSeal(resolvedSeals.leisure, leisurePreviewPx)}
                   </div>
                 )}
 
@@ -2623,14 +2899,15 @@ export default function SojeonKeyboardClient() {
                     </div>
                   )}
 
-                  {/* 족자 본문 아래 해서체 원문 · 해설 미리보기 */}
+                  {/* 족자 본문 아래 해서체 원문 · 해설 미리보기 (해설 글자 크기 슬라이더 즉시 반영!) */}
                   {text.trim().length > 0 &&
                     (showKaishuSubtitle || (showCommentary && commentaryText.trim().length > 0)) && (
                       <div className="mt-3 pt-2.5 border-t border-[#b83a2d]/20 w-full max-w-[82%] text-center space-y-1">
                         {showKaishuSubtitle && (
                           <div
-                            className="text-sm sm:text-base font-serif font-bold tracking-[0.22em] break-keep"
+                            className="font-serif font-bold tracking-[0.22em] break-keep"
                             style={{
+                              fontSize: `${previewKaishuPx}px`,
                               color: inkTone === "seal-red" ? "rgba(156, 47, 36, 0.86)" : "rgba(28, 25, 23, 0.82)",
                               fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
                             }}
@@ -2644,8 +2921,11 @@ export default function SojeonKeyboardClient() {
                         )}
                         {showCommentary && commentaryText.trim().length > 0 && (
                           <p
-                            className="text-xs sm:text-sm font-serif text-foreground/72 leading-relaxed whitespace-pre-wrap break-keep"
-                            style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+                            className="font-serif text-foreground/72 leading-relaxed whitespace-pre-wrap break-keep"
+                            style={{
+                              fontSize: `${previewCommentPx}px`,
+                              fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                            }}
                           >
                             {commentaryText.trim()}
                           </p>
@@ -2653,64 +2933,71 @@ export default function SojeonKeyboardClient() {
                       </div>
                     )}
 
-                  {/* 낙관 위치: 글자 바로 아래 (below — 모바일 가로쓰기 기본, 글자와 절대 겹치지 않음!) */}
-                  {effPos === "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (isMobileView) setMobileTab("seal");
-                        else setStampPanelOpen((v) => !v);
-                      }}
-                      title="눌러서 낙관 서명 · 직인 설정 열기"
-                      className="mt-3 pt-1 pb-1 w-full flex items-center justify-end gap-2 pr-1 cursor-pointer opacity-92 hover:opacity-100"
+                  {/* 낙관 위치: 글자 바로 아래 (below — 드래그하면 즉시 자유 배치로 전환!) */}
+                  {effPos === "below" && !sealPositions.main && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => handleSealPointerDown("main", e)}
+                      onPointerMove={(e) => handleSealPointerMove("main", e)}
+                      onPointerUp={(e) => handleSealPointerUp("main", e)}
+                      onPointerCancel={(e) => handleSealPointerUp("main", e)}
+                      title="주 낙관 — 마우스/손가락으로 끌어서 원하는 자리에 놓을 수 있습니다"
+                      className={`mt-3 pt-1 pb-1 ml-auto inline-flex items-center justify-end gap-2 pr-1 opacity-92 hover:opacity-100 ${sealDragClass("main")}`}
                     >
                       {colophonText.trim() && (
-                        <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest">
+                        <span className="text-xs sm:text-sm font-serif font-semibold text-foreground/75 tracking-widest pointer-events-none select-none">
                           {colophonText.trim()}
                         </span>
                       )}
                       {stampEnabled &&
                         (resolvedSeals.name || resolvedSeals.pen ? (
                           <>
-                            {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, stPreviewPx)}
+                            {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, mainPreviewPx)}
                             {resolvedSeals.pen &&
-                              renderPreviewSeal(resolvedSeals.pen, Math.round(stPreviewPx * 0.94))}
+                              renderPreviewSeal(resolvedSeals.pen, Math.round(mainPreviewPx * 0.94))}
                           </>
                         ) : (
                           !resolvedSeals.head &&
                           !resolvedSeals.leisure &&
                           !resolvedSeals.collector &&
                           !resolvedSeals.appreciation &&
-                          renderPreviewSeal(null, stPreviewPx)
+                          renderPreviewSeal(null, mainPreviewPx)
                         ))}
-                    </button>
+                    </div>
                   )}
                 </div>
 
-                {/* 낙관 위치: 우측하단 / 좌측하단 / 우측상단 (성명인 + 아호인 쌍인!) */}
-                {effPos !== "below" && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isMobileView) setMobileTab("seal");
-                      else setStampPanelOpen((v) => !v);
-                    }}
-                    title="눌러서 낙관 서명 · 6종 낙인(성명·아호·두·유·수장·감상인) 설정 열기"
-                    className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 cursor-pointer transition-all ${
-                      effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
-                    } ${
-                      effPos === "tr"
-                        ? isScrollFrame
-                          ? "top-5 sm:top-6"
-                          : "top-3 sm:top-4"
-                        : isScrollFrame
-                          ? "bottom-5 sm:bottom-6"
-                          : "bottom-3 sm:bottom-4"
+                {/* 주 낙관 위치: 우측하단 / 좌측하단 / 우측상단 또는 사용자가 직접 끌어서 놓은 좌표! */}
+                {(effPos !== "below" || Boolean(sealPositions.main)) && (stampEnabled || colophonText.trim()) && text.trim().length > 0 && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => handleSealPointerDown("main", e)}
+                    onPointerMove={(e) => handleSealPointerMove("main", e)}
+                    onPointerUp={(e) => handleSealPointerUp("main", e)}
+                    onPointerCancel={(e) => handleSealPointerUp("main", e)}
+                    style={coordStyle(sealPositions.main)}
+                    title="주 낙관(성명·아호인) — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절"
+                    className={`absolute flex flex-col items-center gap-1 opacity-92 hover:opacity-100 ${sealDragClass("main")} ${
+                      sealPositions.main
+                        ? ""
+                        : `${effPos === "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
+                            effPos === "tr"
+                              ? isScrollFrame
+                                ? "top-5 sm:top-6"
+                                : "top-3 sm:top-4"
+                              : isScrollFrame
+                                ? "bottom-5 sm:bottom-6"
+                                : "bottom-3 sm:bottom-4"
+                          }`
                     }`}
                   >
                     {colophonText.trim() && (
                       <span
-                        className="text-[11px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest"
+                        className="text-[11px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest pointer-events-none select-none"
                         style={{ writingMode: "vertical-rl" }}
                       >
                         {colophonText.trim()}
@@ -2719,34 +3006,46 @@ export default function SojeonKeyboardClient() {
                     {stampEnabled &&
                       (resolvedSeals.name || resolvedSeals.pen ? (
                         <>
-                          {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, stPreviewPx)}
+                          {resolvedSeals.name && renderPreviewSeal(resolvedSeals.name, mainPreviewPx)}
                           {resolvedSeals.pen &&
-                            renderPreviewSeal(resolvedSeals.pen, Math.round(stPreviewPx * 0.94))}
+                            renderPreviewSeal(resolvedSeals.pen, Math.round(mainPreviewPx * 0.94))}
                         </>
                       ) : (
                         !resolvedSeals.head &&
                         !resolvedSeals.leisure &&
                         !resolvedSeals.collector &&
                         !resolvedSeals.appreciation &&
-                        renderPreviewSeal(null, stPreviewPx)
+                        renderPreviewSeal(null, mainPreviewPx)
                       ))}
-                  </button>
+                  </div>
                 )}
 
-                {/* 수장인 (收藏印) & 감상인 (鑑賞印): 하단 반대 모서리 */}
+                {/* 수장인 (收藏印) & 감상인 (鑑賞印) — 끌어서 이동 가능! */}
                 {stampEnabled &&
                   (resolvedSeals.collector || resolvedSeals.appreciation) &&
                   text.trim().length > 0 && (
                     <div
-                      className={`absolute flex flex-col items-center gap-1 opacity-92 ${
-                        effPos !== "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"
-                      } ${isScrollFrame ? "bottom-5 sm:bottom-6" : "bottom-3 sm:bottom-4"}`}
-                      title="수장인·감상인"
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => handleSealPointerDown("opp", e)}
+                      onPointerMove={(e) => handleSealPointerMove("opp", e)}
+                      onPointerUp={(e) => handleSealPointerUp("opp", e)}
+                      onPointerCancel={(e) => handleSealPointerUp("opp", e)}
+                      style={coordStyle(sealPositions.opp)}
+                      className={`absolute flex flex-col items-center gap-1 opacity-92 ${sealDragClass("opp")} ${
+                        sealPositions.opp
+                          ? ""
+                          : `${effPos !== "bl" ? "left-4 sm:left-6" : "right-4 sm:right-6"} ${
+                              isScrollFrame ? "bottom-5 sm:bottom-6" : "bottom-3 sm:bottom-4"
+                            }`
+                      }`}
+                      title="수장인·감상인 — 마우스/손가락으로 끌어서 이동, 눌러서 크기 조절"
                     >
                       {resolvedSeals.appreciation &&
-                        renderPreviewSeal(resolvedSeals.appreciation, Math.round(stPreviewPx * 0.82))}
+                        renderPreviewSeal(resolvedSeals.appreciation, oppPreviewPx)}
                       {resolvedSeals.collector &&
-                        renderPreviewSeal(resolvedSeals.collector, Math.round(stPreviewPx * 0.82))}
+                        renderPreviewSeal(resolvedSeals.collector, oppPreviewPx)}
                     </div>
                   )}
 
@@ -2760,6 +3059,73 @@ export default function SojeonKeyboardClient() {
               </div>
             );
           })()}
+
+            {/* 선택한 낙인 개별 크기·위치 빠른 조절 바 (낙인을 누르거나 끌어놓으면 바로 표시!) */}
+            {(selectedSealGroup || Object.keys(sealPositions).length > 0 || Object.keys(sealGroupScales).length > 0) &&
+              stampEnabled &&
+              text.trim().length > 0 && (
+                <div className="mt-1.5 px-2.5 py-1.5 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  {selectedSealGroup ? (
+                    <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[200px]">
+                      <span className="font-black text-[#9c2f24] whitespace-nowrap">
+                        🎯 {SEAL_GROUP_LABELS[selectedSealGroup]}
+                      </span>
+                      <label className="flex items-center gap-1.5 flex-1 min-w-[120px] max-w-[220px]">
+                        <span className="font-bold text-foreground/65 whitespace-nowrap">
+                          크기 {Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100)}%
+                        </span>
+                        <input
+                          type="range"
+                          min={50}
+                          max={200}
+                          step={5}
+                          value={Math.round((sealGroupScales[selectedSealGroup] ?? 1) * 100)}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10) / 100;
+                            setSealGroupScales((prev) => ({ ...prev, [selectedSealGroup]: val }));
+                          }}
+                          className="w-full accent-[#b83a2d]"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSealGroup(selectedSealGroup)}
+                        className="px-2 py-0.5 rounded-full bg-white border border-primary/15 text-foreground/70 font-bold hover:text-[#9c2f24] cursor-pointer whitespace-nowrap"
+                      >
+                        ↺ 이 낙인 초기화
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-foreground/65 font-bold">
+                      ✥ 낙인을 마우스·손가락으로 끌어서 이동하거나 눌러서 개별 크기를 조절하세요
+                    </span>
+                  )}
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    {(Object.keys(sealPositions).length > 0 ||
+                      Object.keys(sealGroupScales).length > 0 ||
+                      stampScalePct !== 100) && (
+                      <button
+                        type="button"
+                        onClick={handleResetAllSealLayout}
+                        className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        ↺ 전체 위치·크기 초기화
+                      </button>
+                    )}
+                    {selectedSealGroup && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSealGroup(null)}
+                        className="px-1.5 py-0.5 rounded-full text-foreground/45 hover:text-foreground font-bold cursor-pointer"
+                        aria-label="선택 닫기"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
           </div>
 
           {/* 모바일 전용 4탭 전환 바 — 미리보기 바로 아래 붙어 있어 한 화면에서 모든 도구 전환! */}
@@ -3001,6 +3367,42 @@ export default function SojeonKeyboardClient() {
                       className="w-full px-2.5 py-1.5 rounded-xl border border-primary/20 bg-white text-xs font-serif text-foreground focus:outline-none focus:border-primary"
                       style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
                     />
+                    <div className="pt-1 space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-primary">🔡 해설·뜻 글자 크기 ({commentaryScalePct}%)</span>
+                        <div className="flex items-center gap-1">
+                          {(
+                            [
+                              { label: "작게", val: 75 },
+                              { label: "보통", val: 100 },
+                              { label: "크게", val: 135 },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              onClick={() => setCommentaryScalePct(opt.val)}
+                              className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer ${
+                                commentaryScalePct === opt.val
+                                  ? "bg-primary text-white border-primary"
+                                  : "bg-white text-foreground/65 border-primary/15"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={60}
+                        max={180}
+                        step={5}
+                        value={commentaryScalePct}
+                        onChange={(e) => setCommentaryScalePct(parseInt(e.target.value, 10))}
+                        className="w-full accent-primary"
+                      />
+                    </div>
                   </div>
                 )}
               </div>
@@ -3080,6 +3482,45 @@ export default function SojeonKeyboardClient() {
                 className="w-full px-3 py-2 rounded-xl border border-primary/20 bg-white text-xs sm:text-sm font-serif text-foreground focus:outline-none focus:border-primary resize-y"
                 style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
               />
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-primary/10">
+                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <span className="text-[11px] font-bold text-primary whitespace-nowrap">
+                    🔡 해설·뜻 글자 크기 ({commentaryScalePct}%)
+                  </span>
+                  <input
+                    type="range"
+                    min={60}
+                    max={180}
+                    step={5}
+                    value={commentaryScalePct}
+                    onChange={(e) => setCommentaryScalePct(parseInt(e.target.value, 10))}
+                    className="flex-1 max-w-[220px] accent-primary"
+                  />
+                </div>
+                <div className="flex items-center gap-1">
+                  {(
+                    [
+                      { label: "작게", val: 75 },
+                      { label: "보통", val: 100 },
+                      { label: "크게", val: 135 },
+                      { label: "특대", val: 165 },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setCommentaryScalePct(opt.val)}
+                      className={`px-2 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer ${
+                        commentaryScalePct === opt.val
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-foreground/65 border-primary/15 hover:bg-primary/5"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -3163,9 +3604,22 @@ export default function SojeonKeyboardClient() {
                   </label>
                 </div>
 
-                {/* 직인 위치 */}
-                <div className="p-2.5 rounded-xl bg-white border border-primary/10">
-                  <div className="text-[11px] font-bold text-foreground/60 mb-1.5">낙관 · 직인 위치</div>
+                {/* 직인 위치 (프리셋 + 마우스/손가락 자유 드래그 안내) */}
+                <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] font-bold text-foreground/60">낙관 · 직인 위치</span>
+                    {(Object.keys(sealPositions).length > 0 ||
+                      Object.keys(sealGroupScales).length > 0 ||
+                      stampScalePct !== 100) && (
+                      <button
+                        type="button"
+                        onClick={handleResetAllSealLayout}
+                        className="text-[10px] font-bold text-[#9c2f24] hover:underline cursor-pointer"
+                      >
+                        ↺ 기본 위치로
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-3 gap-1">
                     {(
                       [
@@ -3179,9 +3633,17 @@ export default function SojeonKeyboardClient() {
                       <button
                         key={pos.id}
                         type="button"
-                        onClick={() => setStampPosition(pos.id)}
+                        onClick={() => {
+                          setStampPosition(pos.id);
+                          setSealPositions((prev) => {
+                            if (!prev.main) return prev;
+                            const next = { ...prev };
+                            delete next.main;
+                            return next;
+                          });
+                        }}
                         className={`py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                          stampPosition === pos.id
+                          stampPosition === pos.id && !sealPositions.main
                             ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                             : "bg-background text-foreground/70 border-primary/15"
                         }`}
@@ -3190,12 +3652,17 @@ export default function SojeonKeyboardClient() {
                       </button>
                     ))}
                   </div>
+                  <p className="text-[10px] text-foreground/55 leading-snug">
+                    ✥ 위 족자에서 낙인을 <strong>마우스·손가락으로 직접 끌어서</strong> 원하는 자리에 놓을 수 있습니다!
+                  </p>
                 </div>
 
-                {/* 직인 크기 + 낙관 글씨 */}
+                {/* 직인 크기 (단계 버튼 + 미세 조절 슬라이더) + 낙관 글씨 */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-foreground/60">직인 크기</span>
+                    <span className="text-[11px] font-bold text-foreground/60">
+                      직인 크기 ({stampScalePct}%)
+                    </span>
                     <div className="flex gap-1">
                       {(
                         [
@@ -3208,7 +3675,10 @@ export default function SojeonKeyboardClient() {
                         <button
                           key={sz.id}
                           type="button"
-                          onClick={() => setStampSize(sz.id)}
+                          onClick={() => {
+                            setStampSize(sz.id);
+                            setStampScalePct(100);
+                          }}
                           className={`px-2 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer ${
                             stampSize === sz.id
                               ? "bg-foreground text-white border-foreground"
@@ -3220,6 +3690,16 @@ export default function SojeonKeyboardClient() {
                       ))}
                     </div>
                   </div>
+                  <input
+                    type="range"
+                    min={40}
+                    max={220}
+                    step={5}
+                    value={stampScalePct}
+                    onChange={(e) => setStampScalePct(parseInt(e.target.value, 10))}
+                    className="w-full accent-[#b83a2d]"
+                    title="전체 낙인 크기를 40% ~ 220% 사이로 세밀하게 조절합니다"
+                  />
                   <input
                     type="text"
                     value={colophonText}

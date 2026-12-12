@@ -4,6 +4,13 @@
 
 import { getStampSyncCode, setStampSyncCode, type SealKind } from "./stampVault";
 
+export type SealGroupKey = "main" | "head" | "leisure" | "opp";
+
+export interface SealPosCoord {
+  x: number; // 0 ~ 1 (족자 가로 대비 중심 비율)
+  y: number; // 0 ~ 1 (족자 세로 대비 중심 비율)
+}
+
 export interface KeyboardNoteConfig {
   viewMode: "seal" | "both" | "kaishu";
   writingDir: "horizontal" | "vertical";
@@ -16,10 +23,14 @@ export interface KeyboardNoteConfig {
   showKaishuSubtitle: boolean;
   showCommentary: boolean;
   commentaryText: string;
+  commentaryScalePct?: number;
   stampEnabled: boolean;
   sealSlots: Record<SealKind, string>;
   stampPosition: "auto" | "br" | "bl" | "tr" | "below";
   stampSize: "xs" | "sm" | "md" | "lg";
+  stampScalePct?: number;
+  sealPositions?: Partial<Record<SealGroupKey, SealPosCoord>>;
+  sealGroupScales?: Partial<Record<SealGroupKey, number>>;
   colophonText: string;
 }
 
