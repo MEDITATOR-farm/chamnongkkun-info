@@ -3,13 +3,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  addStampToVault,
+  deleteStampFromCloudAndLocal,
+  getStampSyncCode,
   loadStampVault,
-  removeStampFromVault,
+  MAX_STAMPS,
+  saveStampToCloudAndLocal,
   SEAL_KIND_MAP,
   SEAL_KINDS,
+  setStampSyncCode,
+  syncStampVaultWithCloud,
   type SavedSealStamp,
   type SealKind,
+  type StampConfig,
 } from "@/lib/stampVault";
 
 // [훈음, 說文 스프라이트 [쪽, 칸] 또는 null, 유니코드18 소전 HEX 또는 null, 교육용1800 여부]
@@ -594,6 +599,20 @@ export default function SojeonStampClient() {
   const [toast, setToast] = useState("");
   const toastTimerRef = useRef<number | null>(null);
   const [stampVault, setStampVault] = useState<SavedSealStamp[]>([]);
+  const [editingStampId, setEditingStampId] = useState<string | null>(null);
+
+  // PC ↔ 모바일 양방향 클라우드 동기화 상태
+  const [syncCode, setSyncCode] = useState<string>("chamnongkkun");
+  const [syncCodeDraft, setSyncCodeDraft] = useState<string>("chamnongkkun");
+  const [syncPanelOpen, setSyncPanelOpen] = useState<boolean>(false);
+  const [cloudSynced, setCloudSynced] = useState<boolean>(false);
+  const [syncing, setSyncing] = useState<boolean>(false);
+  const [savingStamp, setSavingStamp] = useState<boolean>(false);
+
+  // 모바일 한 화면 편집용 탭 & 화면 크기 감지
+  const [isMobileView, setIsMobileView] = useState<boolean>(false);
+  const [mobilePreviewTab, setMobilePreviewTab] = useState<"imprint" | "carve">("imprint");
+  const [mobileToolTab, setMobileToolTab] = useState<"frame" | "font" | "chip" | "shape">("frame");
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -602,8 +621,50 @@ export default function SojeonStampClient() {
   }, []);
 
   useEffect(() => {
-    setStampVault(loadStampVault());
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileView(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
+
+  const refreshCloudVault = useCallback(
+    async (targetCode?: string, notify = false) => {
+      setSyncing(true);
+      try {
+        const res = await syncStampVaultWithCloud(targetCode);
+        setStampVault(res.stamps);
+        setCloudSynced(res.synced);
+        setSyncCode(res.code);
+        setSyncCodeDraft(res.code);
+        if (notify) {
+          showToast(
+            res.synced
+              ? `☁️ PC·모바일 공유 직인함 동기화 완료! (${res.stamps.length}개)`
+              : "오프라인(로컬) 직인함을 불러왔습니다."
+          );
+        }
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    const initialCode = getStampSyncCode();
+    setSyncCode(initialCode);
+    setSyncCodeDraft(initialCode);
+    setStampVault(loadStampVault());
+    refreshCloudVault(initialCode, false);
+
+    const onFocus = () => {
+      refreshCloudVault(getStampSyncCode(), false);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshCloudVault]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1468,29 +1529,144 @@ export default function SojeonStampClient() {
     showToast("새길 모양 + 찍힌 모양 2종 비교 도안을 저장했습니다!");
   };
 
-  const handleRegisterMyStamp = async () => {
-    if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
-    const stampCanvas = document.createElement("canvas");
-    await renderStampToCanvas(stampCanvas, { mirror: false, withGuide: false, pixelScale: 1.0 });
-    const dataUrl = stampCanvas.toDataURL("image/png");
-    const label = stampChars.join("");
-    const next = addStampToVault({
-      label,
-      kind: sealKind,
-      shape,
-      aspect: frameWidth / Math.max(1, frameHeight),
-      dataUrl,
-    });
-    setStampVault(next);
-    showToast(
-      `[${SEAL_KIND_MAP[sealKind].label}] 「${label}」 내 직인함에 저장 완료! (총 ${next.length}/12개)`
-    );
+  const buildCurrentStampConfig = (): StampConfig => ({
+    text,
+    sealKind,
+    shape,
+    frameWidth,
+    frameHeight,
+    lockAspect,
+    glyphStretchX,
+    direction,
+    colMode,
+    carveStyle,
+    inkHex,
+    fontScale,
+    strokeWeight,
+    borderThick,
+    innerMargin,
+    spacingPct,
+    shapeWarp,
+    cornerRadius,
+    textureLevel,
+    textureSeed,
+    cornerChipLevel,
+    chipCorners,
+    chipSeed,
+  });
+
+  // 기존 저장된 도장을 불러와 바로 수정할 수 있도록 모든 설정 복원
+  const handleLoadStampForEdit = (st: SavedSealStamp) => {
+    setEditingStampId(st.id);
+    if (st.config) {
+      const cfg = st.config;
+      setText(cfg.text || st.label);
+      setCursorPos((cfg.text || st.label).length);
+      setSealKind(cfg.sealKind || st.kind || "name");
+      const validShape = SHAPE_LIST.some((s) => s.id === cfg.shape)
+        ? (cfg.shape as StampShape)
+        : "square";
+      setShape(validShape);
+      setFrameWidth(cfg.frameWidth || 500);
+      setFrameHeight(cfg.frameHeight || 500);
+      setLockAspect(typeof cfg.lockAspect === "boolean" ? cfg.lockAspect : true);
+      setGlyphStretchX(cfg.glyphStretchX || 1);
+      const validDir = DIRECTION_LIST.some((d) => d.id === cfg.direction)
+        ? (cfg.direction as StampDirection)
+        : "v-rtl";
+      setDirection(validDir);
+      setColMode(cfg.colMode ?? "auto");
+      setCarveStyle(cfg.carveStyle === "yang" ? "yang" : "yin");
+      setInkHex(cfg.inkHex || INK_COLORS[0].hex);
+      setFontScale(cfg.fontScale || 1.06);
+      setStrokeWeight(typeof cfg.strokeWeight === "number" ? cfg.strokeWeight : 2);
+      setBorderThick(cfg.borderThick || 14);
+      setInnerMargin(typeof cfg.innerMargin === "number" ? cfg.innerMargin : 6);
+      setSpacingPct(typeof cfg.spacingPct === "number" ? cfg.spacingPct : 2);
+      setShapeWarp(typeof cfg.shapeWarp === "number" ? cfg.shapeWarp : 0.82);
+      setCornerRadius(typeof cfg.cornerRadius === "number" ? cfg.cornerRadius : 22);
+      setTextureLevel(cfg.textureLevel || "mild");
+      setTextureSeed(cfg.textureSeed || 2026);
+      setCornerChipLevel(typeof cfg.cornerChipLevel === "number" ? cfg.cornerChipLevel : 0);
+      if (cfg.chipCorners) setChipCorners(cfg.chipCorners);
+      setChipSeed(cfg.chipSeed || 7713);
+      showToast(`「${st.label}」 도장을 불러왔습니다! 원하는 대로 고친 뒤 「💾 수정 저장」을 누르세요.`);
+    } else {
+      // 이전 버전에서 저장된 도장도 글자·용도·모양·비율을 최대한 복원해 수정 가능!
+      const validShape = SHAPE_LIST.some((s) => s.id === st.shape)
+        ? (st.shape as StampShape)
+        : "square";
+      setText(st.label || "");
+      setCursorPos((st.label || "").length);
+      if (st.kind) setSealKind(st.kind);
+      setShape(validShape);
+      const asp = st.aspect && st.aspect > 0 ? st.aspect : 1;
+      const baseH = asp >= 1 ? Math.round(500 / asp) : 520;
+      const baseW = asp >= 1 ? 500 : Math.round(520 * asp);
+      setFrameWidth(Math.max(140, Math.min(760, Math.round(baseW / 10) * 10)));
+      setFrameHeight(Math.max(140, Math.min(760, Math.round(baseH / 10) * 10)));
+      setLockAspect(Math.abs(asp - 1) < 0.05);
+      showToast(`「${st.label}」 기존 도장을 불러왔습니다! 다듬은 뒤 「💾 수정 저장」을 누르세요.`);
+    }
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
-  const handleDeleteVaultStamp = (id: string) => {
-    const next = removeStampFromVault(id);
-    setStampVault(next);
-    showToast("직인함에서 도장을 삭제했습니다.");
+  const handleRegisterMyStamp = async (asNew = false) => {
+    if (stampChars.length === 0) return showToast("먼저 도장에 넣을 글자를 입력해 주세요.");
+    if (savingStamp) return;
+    setSavingStamp(true);
+    try {
+      const stampCanvas = document.createElement("canvas");
+      await renderStampToCanvas(stampCanvas, { mirror: false, withGuide: false, pixelScale: 1.0 });
+      const dataUrl = stampCanvas.toDataURL("image/png");
+      const label = stampChars.join("");
+      const targetId = !asNew && editingStampId ? editingStampId : undefined;
+      const { item, stamps, synced } = await saveStampToCloudAndLocal(
+        {
+          label,
+          kind: sealKind,
+          shape,
+          aspect: frameWidth / Math.max(1, frameHeight),
+          dataUrl,
+          config: buildCurrentStampConfig(),
+        },
+        targetId,
+        syncCode
+      );
+      setStampVault(stamps);
+      setCloudSynced(synced);
+      setEditingStampId(item.id);
+      showToast(
+        targetId
+          ? synced
+            ? `☁️ 「${label}」 도장 수정 완료! PC·모바일에 자동 공유됩니다.`
+            : `「${label}」 도장 수정 완료! (로컬 저장)`
+          : synced
+            ? `☁️ [${SEAL_KIND_MAP[sealKind].label}] 「${label}」 저장 완료! PC·모바일 공유됨 (${stamps.length}/${MAX_STAMPS})`
+            : `[${SEAL_KIND_MAP[sealKind].label}] 「${label}」 저장 완료! (${stamps.length}/${MAX_STAMPS})`
+      );
+    } finally {
+      setSavingStamp(false);
+    }
+  };
+
+  const handleDeleteVaultStamp = async (id: string) => {
+    const { stamps, synced } = await deleteStampFromCloudAndLocal(id, syncCode);
+    setStampVault(stamps);
+    setCloudSynced(synced);
+    if (editingStampId === id) setEditingStampId(null);
+    showToast(synced ? "☁️ 직인함에서 도장을 삭제했습니다 (PC·모바일 동시 반영)." : "직인함에서 도장을 삭제했습니다.");
+  };
+
+  const handleApplySyncCode = async () => {
+    const nextCode = setStampSyncCode(syncCodeDraft);
+    setSyncCode(nextCode);
+    setSyncCodeDraft(nextCode);
+    setEditingStampId(null);
+    await refreshCloudVault(nextCode, true);
+    setSyncPanelOpen(false);
   };
 
   const handleCopyImage = async (mirror: boolean) => {
@@ -1523,18 +1699,22 @@ export default function SojeonStampClient() {
         : `굵게 +${strokeWeight}`;
 
   // 미리보기 화면에서 도장틀 크기(가로·세로·원형 지름) 변화가 실제 비율대로 눈에 보이게 표시
-  const previewZoom = 0.36;
+  // (모바일은 상단 고정 한 화면 편집을 위해 아담한 0.21배율, PC는 0.36배율!)
+  const previewZoom = isMobileView ? 0.21 : 0.36;
   const previewStyle: React.CSSProperties = {
     width: `${Math.round(frameWidth * previewZoom)}px`,
     height: `${Math.round(frameHeight * previewZoom)}px`,
     maxWidth: "100%",
-    maxHeight: "260px",
+    maxHeight: isMobileView ? "136px" : "260px",
     objectFit: "contain",
   };
   const ratioText =
     frameWidth >= frameHeight
       ? `${(frameWidth / Math.max(1, frameHeight)).toFixed(1)} : 1`
       : `1 : ${(frameHeight / Math.max(1, frameWidth)).toFixed(1)}`;
+  const editingStamp = editingStampId
+    ? stampVault.find((s) => s.id === editingStampId) || null
+    : null;
 
   const handleUniformScaleChange = (nextSize: number) => {
     const baseMax = Math.max(frameWidth, frameHeight, 1);
@@ -1557,18 +1737,23 @@ export default function SojeonStampClient() {
       )}
 
       {/* ================================================================= */}
-      {/* 1. 도장 실시간 미리보기 + 바로 아래 밀착 조절 바 (한 화면 실시간 편집!)    */}
+      {/* 1. 도장 실시간 미리보기 + 바로 아래 밀착 조절 바 (모바일 상단 고정 한 화면 편집!) */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] sm:rounded-[28px] bg-white/95 border border-[#b83a2d]/15 shadow-sm overflow-hidden">
-        {/* 상단 제목줄 */}
-        <div className="px-4 sm:px-6 py-3 bg-[#faf6ee]/70 border-b border-[#b83a2d]/10 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-[24px] sm:rounded-[28px] bg-white/95 border border-[#b83a2d]/15 shadow-sm">
+        {/* PC 상단 제목줄 */}
+        <div className="hidden md:flex px-6 py-3 rounded-t-[28px] bg-[#faf6ee]/70 border-b border-[#b83a2d]/10 flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#b83a2d] text-white text-sm font-serif font-black">
               印
             </span>
-            <h2 className="text-sm sm:text-base font-bold text-foreground">
+            <h2 className="text-base font-bold text-foreground">
               도장 실시간 미리보기 (찍힌 모양 · 새길 모양)
             </h2>
+            {editingStamp && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-black">
+                ✏️ 「{editingStamp.label}」 수정 중
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {sealFontReady && (
@@ -1576,13 +1761,44 @@ export default function SojeonStampClient() {
                 ✓ 소전 글꼴
               </span>
             )}
-            <button
-              type="button"
-              onClick={handleRegisterMyStamp}
-              className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors"
-            >
-              🏮 {SEAL_KIND_MAP[sealKind].label} 저장 ({stampVault.length}/12)
-            </button>
+            {editingStamp ? (
+              <>
+                <button
+                  type="button"
+                  disabled={savingStamp}
+                  onClick={() => handleRegisterMyStamp(false)}
+                  className="px-3 py-1 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  {savingStamp ? "저장 중…" : "💾 수정 덮어쓰기"}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingStamp}
+                  onClick={() => handleRegisterMyStamp(true)}
+                  className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  + 새 도장 저장
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingStampId(null)}
+                  className="px-2.5 py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
+                >
+                  취소
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={savingStamp}
+                onClick={() => handleRegisterMyStamp(false)}
+                className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {savingStamp
+                  ? "저장 중…"
+                  : `🏮 ${SEAL_KIND_MAP[sealKind].label} 저장 (${stampVault.length}/${MAX_STAMPS})`}
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadComparison}
@@ -1593,85 +1809,183 @@ export default function SojeonStampClient() {
           </div>
         </div>
 
-        {/* 2가지 도장 미리보기 카드 */}
-        <div className="p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {/* ① 찍힌 모양 */}
-          <div className="rounded-2xl border border-[#b83a2d]/20 bg-[#faf6ee] p-3.5 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between mb-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-bold">
-                ① 찍힌 모양 (완성 도장)
-              </span>
-              <span className="text-[11px] text-foreground/60 font-semibold">
-                {frameWidth} × {frameHeight} ({ratioText})
-              </span>
-            </div>
-
-            <div className="w-full min-h-[220px] sm:min-h-[260px] flex items-center justify-center rounded-xl bg-[repeating-conic-gradient(#efe8dc_0%_25%,#faf6ee_0%_50%)_50%/16px_16px] border border-[#b83a2d]/10 p-3">
-              <canvas ref={imprintCanvasRef} style={previewStyle} />
-            </div>
-
-            <div className="w-full flex items-center gap-2 mt-2.5">
+        {/* 실시간 미리보기 — 모바일에서는 화면 상단에 딱 고정(sticky)되어 조절 툴과 한 화면에서 변화 확인! */}
+        <div className="sticky top-14 sm:top-20 z-30 md:static bg-white/98 md:bg-transparent backdrop-blur-md md:backdrop-blur-none rounded-t-[24px] md:rounded-none border-b border-[#b83a2d]/15 md:border-b-0 shadow-sm md:shadow-none">
+          {/* 모바일 전용 상단 1줄 컨트롤 바 (찍힌/반전 전환 + 빠른 저장) */}
+          <div className="md:hidden px-3 pt-2 pb-1.5 flex items-center justify-between gap-1.5 border-b border-[#b83a2d]/10 bg-[#faf6ee]/90 rounded-t-[24px]">
+            <div className="inline-flex rounded-full bg-white border border-[#b83a2d]/20 p-0.5 text-[11px]">
               <button
                 type="button"
-                onClick={() => handleDownloadPng(false)}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                onClick={() => setMobilePreviewTab("imprint")}
+                className={`px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer ${
+                  mobilePreviewTab === "imprint"
+                    ? "bg-[#b83a2d] text-white"
+                    : "text-foreground/70"
+                }`}
               >
-                💾 투명 PNG 저장
+                ① 찍힌 모양
               </button>
               <button
                 type="button"
-                onClick={() => handleCopyImage(false)}
-                className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                onClick={() => setMobilePreviewTab("carve")}
+                className={`px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer ${
+                  mobilePreviewTab === "carve"
+                    ? "bg-stone-800 text-white"
+                    : "text-foreground/70"
+                }`}
               >
-                📋 복사
+                ② 새길(반전)
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={savingStamp}
+                onClick={() => handleRegisterMyStamp(false)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
+                  editingStamp
+                    ? "bg-[#b83a2d] text-white"
+                    : "bg-amber-600/15 text-amber-950 border border-amber-600/25"
+                }`}
+              >
+                {savingStamp ? "…" : editingStamp ? "💾 수정저장" : "🏮 저장"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadPng(mobilePreviewTab === "carve")}
+                className="px-2.5 py-1 rounded-full bg-foreground text-white text-[11px] font-bold cursor-pointer"
+              >
+                PNG
               </button>
             </div>
           </div>
 
-          {/* ② 도장에 새길 모양 (좌우 반전) */}
-          <div className="rounded-2xl border border-foreground/15 bg-stone-50 p-3.5 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between mb-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-stone-800 text-white text-[11px] font-bold">
-                ② 도장에 새길 모양 (좌우 반전)
+          {/* 수정 중 안내 배지 (모바일) */}
+          {editingStamp && (
+            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-[#9c2f24] truncate">
+                ✏️ 「{editingStamp.label}」 수정 중
               </span>
-              <label className="inline-flex items-center gap-1 text-[11px] text-foreground/65 font-medium cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={showCarveGuide}
-                  onChange={(e) => setShowCarveGuide(e.target.checked)}
-                  className="accent-stone-700"
-                />
-                십자선
-              </label>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleRegisterMyStamp(true)}
+                  className="px-2 py-0.5 rounded-full bg-white text-amber-900 border border-amber-600/25 font-bold cursor-pointer"
+                >
+                  + 새로 저장
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingStampId(null)}
+                  className="px-2 py-0.5 rounded-full bg-white text-foreground/65 font-bold cursor-pointer"
+                >
+                  취소
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 2가지 도장 미리보기 카드 (모바일: 선택한 1칸 컴팩트 고정 / PC: 2칸 나란히) */}
+          <div className="p-2 md:p-5 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3.5">
+            {/* ① 찍힌 모양 */}
+            <div
+              className={`rounded-xl md:rounded-2xl border border-[#b83a2d]/20 bg-[#faf6ee] p-2 md:p-3.5 flex-col items-center ${
+                mobilePreviewTab === "imprint" ? "flex" : "hidden md:flex"
+              }`}
+            >
+              <div className="hidden md:flex w-full items-center justify-between mb-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-bold">
+                  ① 찍힌 모양 (완성 도장)
+                </span>
+                <span className="text-[11px] text-foreground/60 font-semibold">
+                  {frameWidth} × {frameHeight} ({ratioText})
+                </span>
+              </div>
+
+              <div className="relative w-full h-[146px] md:h-auto md:min-h-[260px] flex items-center justify-center rounded-xl bg-[repeating-conic-gradient(#efe8dc_0%_25%,#faf6ee_0%_50%)_50%/16px_16px] border border-[#b83a2d]/10 p-2 md:p-3">
+                <canvas ref={imprintCanvasRef} style={previewStyle} />
+                <span className="md:hidden absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white/85 text-[10px] font-bold text-foreground/65">
+                  {frameWidth}×{frameHeight} ({ratioText})
+                </span>
+              </div>
+
+              <div className="hidden md:flex w-full items-center gap-2 mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPng(false)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                >
+                  💾 투명 PNG 저장
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopyImage(false)}
+                  className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                >
+                  📋 복사
+                </button>
+              </div>
             </div>
 
-            <div className="w-full min-h-[220px] sm:min-h-[260px] flex items-center justify-center rounded-xl bg-white border border-dashed border-stone-300 p-3">
-              <canvas ref={carveCanvasRef} style={previewStyle} />
-            </div>
+            {/* ② 도장에 새길 모양 (좌우 반전) */}
+            <div
+              className={`rounded-xl md:rounded-2xl border border-foreground/15 bg-stone-50 p-2 md:p-3.5 flex-col items-center ${
+                mobilePreviewTab === "carve" ? "flex" : "hidden md:flex"
+              }`}
+            >
+              <div className="hidden md:flex w-full items-center justify-between mb-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-stone-800 text-white text-[11px] font-bold">
+                  ② 도장에 새길 모양 (좌우 반전)
+                </span>
+                <label className="inline-flex items-center gap-1 text-[11px] text-foreground/65 font-medium cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showCarveGuide}
+                    onChange={(e) => setShowCarveGuide(e.target.checked)}
+                    className="accent-stone-700"
+                  />
+                  십자선
+                </label>
+              </div>
 
-            <div className="w-full flex items-center gap-2 mt-2.5">
-              <button
-                type="button"
-                onClick={() => handleDownloadPng(true)}
-                className="flex-1 py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
-              >
-                💾 새길 도안 저장 (반전)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCopyImage(true)}
-                className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
-              >
-                📋 복사
-              </button>
+              <div className="relative w-full h-[146px] md:h-auto md:min-h-[260px] flex items-center justify-center rounded-xl bg-white border border-dashed border-stone-300 p-2 md:p-3">
+                <canvas ref={carveCanvasRef} style={previewStyle} />
+                <label className="md:hidden absolute bottom-1.5 right-2 px-2 py-0.5 rounded bg-stone-100/90 inline-flex items-center gap-1 text-[10px] font-bold text-foreground/70 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showCarveGuide}
+                    onChange={(e) => setShowCarveGuide(e.target.checked)}
+                    className="accent-stone-700"
+                  />
+                  십자선
+                </label>
+              </div>
+
+              <div className="hidden md:flex w-full items-center gap-2 mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPng(true)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                >
+                  💾 새길 도안 저장 (반전)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopyImage(true)}
+                  className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                >
+                  📋 복사
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         {/* ================================================================= */}
-        {/* 2. 도장 바로 아래 밀착 조절 메뉴 바 (보면서 바로 다듬기!)                */}
+        {/* 2. 도장 바로 아래 밀착 조절 메뉴 바 (모바일: 4개 탭으로 한 화면 편집 / PC: 전체 펼침) */}
         {/* ================================================================= */}
-        <div className="px-4 sm:px-6 py-4 bg-primary/[0.025] border-t border-primary/10 space-y-4">
+        <div className="px-3 md:px-6 py-3 md:py-4 bg-primary/[0.025] border-t border-primary/10 rounded-b-[24px] sm:rounded-b-[28px] space-y-3 md:space-y-4">
           {/* (A) 한 줄 글자 입력 + 漢 한자 변환 + 끝글자 */}
           <div className="space-y-2">
             <div className="flex gap-2">
@@ -1736,8 +2050,37 @@ export default function SojeonStampClient() {
             )}
           </div>
 
+          {/* 모바일 전용 4개 조절 탭 바 (위 고정 도장 보면서 스크롤 없이 한 화면에서 바로 전환!) */}
+          <div className="md:hidden grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white border border-primary/15 shadow-xs">
+            {(
+              [
+                { id: "frame", label: "📐 크기·틀" },
+                { id: "font", label: "✍️ 글자·선" },
+                { id: "chip", label: "🪨 깨짐·색" },
+                { id: "shape", label: "🏮 모양·용도" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setMobileToolTab(t.id)}
+                className={`py-2 px-1 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer ${
+                  mobileToolTab === t.id
+                    ? "bg-[#b83a2d] text-white shadow-xs"
+                    : "text-foreground/70 hover:bg-primary/5"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           {/* (A-2) 도장틀 크기 · 비율 직접 조절 툴 (가로 · 세로 · 원형 지름 · 글자 맞춤 · 장평) */}
-          <div className="p-3.5 rounded-2xl bg-[#faf6ee]/85 border border-[#b83a2d]/20 space-y-3">
+          <div
+            className={`p-3 md:p-3.5 rounded-2xl bg-[#faf6ee]/85 border border-[#b83a2d]/20 space-y-2.5 md:space-y-3 ${
+              mobileToolTab === "frame" ? "block" : "hidden md:block"
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-black text-[#9c2f24]">📐 도장틀 크기 · 비율 조절</span>
@@ -1878,7 +2221,11 @@ export default function SojeonStampClient() {
           </div>
 
           {/* (B) 핵심 슬라이더 6종 — 도장을 눈으로 보면서 바로 미세 조절! */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 p-3.5 rounded-2xl bg-white border border-primary/10">
+          <div
+            className={`grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 p-3 md:p-3.5 rounded-2xl bg-white border border-primary/10 ${
+              mobileToolTab === "font" ? "grid" : "hidden md:grid"
+            }`}
+          >
             <label className="block">
               <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
                 <span>글자 굵기</span>
@@ -1995,7 +2342,11 @@ export default function SojeonStampClient() {
           </div>
 
           {/* (B-0-chip) 모서리 깨짐 · 세월의 흔적 (전통 잔파 · 殘破) */}
-          <div className="p-3.5 rounded-2xl bg-stone-50/90 border border-stone-200 space-y-2.5">
+          <div
+            className={`p-3 md:p-3.5 rounded-2xl bg-stone-50/90 border border-stone-200 space-y-2.5 ${
+              mobileToolTab === "chip" ? "block" : "hidden md:block"
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-black text-stone-800">
@@ -2091,7 +2442,7 @@ export default function SojeonStampClient() {
           </div>
 
           {/* (B-0) 전통 낙인 6종 용도 선택 (성명인·아호인·두인·유인·수장인·감상인) */}
-          <div>
+          <div className={mobileToolTab === "shape" ? "block" : "hidden md:block"}>
             <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
               <span className="text-[11px] font-bold text-foreground/65">
                 낙인 용도 6종 (누르면 전통 모양·음각/양각 자동 추천 · 직인함 저장 시 자동 분류)
@@ -2125,7 +2476,7 @@ export default function SojeonStampClient() {
           </div>
 
           {/* (C) 도장 모양 8종 (원·타원·사각·팔각·육각·마름모) */}
-          <div>
+          <div className={mobileToolTab === "shape" ? "block" : "hidden md:block"}>
             <div className="text-[11px] font-bold text-foreground/60 mb-1.5">
               도장 모양 (원형·타원·다각형은 서체가 모양에 맞게 곡선으로 녹아듭니다)
             </div>
@@ -2156,7 +2507,11 @@ export default function SojeonStampClient() {
           {/* (D) 방향 · 줄수 · 양각/음각 · 돌질감 · 인주색 한눈에 */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* 방향 & 줄 수 */}
-            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+            <div
+              className={`p-3 rounded-xl bg-white border border-primary/10 space-y-2 ${
+                mobileToolTab === "shape" ? "block" : "hidden md:block"
+              }`}
+            >
               <div className="text-[11px] font-bold text-foreground/60">글자 방향 · 줄 수</div>
               <div className="grid grid-cols-2 gap-1">
                 {DIRECTION_LIST.map((d) => (
@@ -2199,7 +2554,11 @@ export default function SojeonStampClient() {
             </div>
 
             {/* 양각/음각 + 인주색 */}
-            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+            <div
+              className={`p-3 rounded-xl bg-white border border-primary/10 space-y-2 ${
+                mobileToolTab === "chip" ? "block" : "hidden md:block"
+              }`}
+            >
               <div className="text-[11px] font-bold text-foreground/60">새김 방식 · 인주 색상</div>
               <div className="flex gap-1.5">
                 <button
@@ -2248,7 +2607,11 @@ export default function SojeonStampClient() {
             </div>
 
             {/* 전각 돌 질감 + 끝글자 추가 */}
-            <div className="p-3 rounded-xl bg-white border border-primary/10 space-y-2">
+            <div
+              className={`p-3 rounded-xl bg-white border border-primary/10 space-y-2 ${
+                mobileToolTab === "chip" ? "block" : "hidden md:block"
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-foreground/60">전각 돌 질감</span>
                 {textureLevel !== "clean" && (
@@ -2303,13 +2666,18 @@ export default function SojeonStampClient() {
           </div>
 
           {/* (E) 빠른 예시 도장 */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            className={`flex-wrap items-center gap-1.5 ${
+              mobileToolTab === "shape" ? "flex" : "hidden md:flex"
+            }`}
+          >
             <span className="text-[11px] font-bold text-foreground/55 mr-1">빠른 예시:</span>
             {STAMP_PRESETS.map((p) => (
               <button
                 key={p.label}
                 type="button"
                 onClick={() => {
+                  setEditingStampId(null);
                   setText(p.text);
                   setCursorPos(p.text.length);
                   setShape(p.shape);
@@ -2329,58 +2697,147 @@ export default function SojeonStampClient() {
         </div>
       </section>
 
-      {/* 내 직인함 (저장된 도장 모음 — 최대 8개, 소전자판 족자에서 쌍인·두인으로 동시 사용!) */}
-      {stampVault.length > 0 && (
-        <section className="rounded-2xl bg-white/95 border border-amber-600/20 p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-              <span>🏮 내 직인함 ({stampVault.length}개 저장됨)</span>
-              <span className="text-[11px] font-normal text-foreground/60">
-                — 소전자판 족자에서 주 직인 · 쌍인(2개) · 두인(머리 직인)으로 동시에 찍을 수 있어요!
-              </span>
-            </div>
+      {/* 내 직인함 (PC ↔ 모바일 자동 양방향 공유 · 도장 클릭 시 불러와 수정 가능!) */}
+      <section className="rounded-2xl bg-white/95 border border-amber-600/25 p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs sm:text-sm font-black text-amber-950">
+              🏮 내 직인함 ({stampVault.length}/{MAX_STAMPS})
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                cloudSynced
+                  ? "bg-emerald-600/12 text-emerald-800"
+                  : "bg-stone-200/80 text-stone-700"
+              }`}
+            >
+              {syncing ? "🔄 동기화 중…" : cloudSynced ? "☁️ PC·모바일 공유 중" : "📱 이 기기 저장"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => refreshCloudVault(syncCode, true)}
+              className="px-2.5 py-1 rounded-full bg-primary/8 hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer disabled:opacity-50"
+            >
+              🔄 동기화
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyncPanelOpen((v) => !v)}
+              className="px-2.5 py-1 rounded-full bg-white hover:bg-foreground/5 text-foreground/75 border border-foreground/15 text-[11px] font-bold cursor-pointer"
+            >
+              🔑 공유 코드 ({syncCode})
+            </button>
             <Link
               href="/sojeon-keyboard"
-              className="text-xs font-bold text-[#9c2f24] hover:underline"
+              className="px-2.5 py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[11px] font-bold"
             >
-              족자에 찍으러 가기 →
+              족자에 찍기 →
             </Link>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {stampVault.map((st) => {
-              const kindMeta = st.kind ? SEAL_KIND_MAP[st.kind] : null;
-              return (
-                <div
-                  key={st.id}
-                  className="relative group flex flex-col items-center gap-1 p-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/15 min-w-[78px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteVaultStamp(st.id)}
-                    title="직인함에서 삭제"
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground/80 text-white text-[10px] font-bold flex items-center justify-center opacity-80 hover:opacity-100 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                  {kindMeta && (
-                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${kindMeta.badgeColor}`}>
-                      {kindMeta.label}
-                    </span>
-                  )}
-                  <img
-                    src={st.dataUrl}
-                    alt={st.label}
-                    className="h-11 w-auto max-w-[58px] object-contain"
-                  />
-                  <span className="text-[10px] font-bold text-foreground/75 truncate max-w-[68px]">
-                    {st.label}
-                  </span>
-                </div>
-              );
-            })}
+        </div>
+
+        {/* 공유 코드 변경 서랍 (기본은 PC·모바일 모두 chamnongkkun으로 자동 연결!) */}
+        {syncPanelOpen && (
+          <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-600/20 space-y-2 text-xs">
+            <p className="text-foreground/75 leading-relaxed">
+              <strong>PC와 모바일에 같은 공유 코드</strong>가 들어 있으면 만든 도장이 자동으로 서로 공유됩니다.
+              기본값(<code className="font-mono font-bold">chamnongkkun</code>) 그대로 쓰셔도 되고, 나만의 코드를 정해 PC·폰에 똑같이 넣으실 수도 있어요.
+            </p>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={syncCodeDraft}
+                maxLength={32}
+                onChange={(e) => setSyncCodeDraft(e.target.value)}
+                placeholder="공유 코드 (예: chamnongkkun)"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-amber-600/25 bg-white text-xs font-bold focus:outline-none focus:border-[#b83a2d]"
+              />
+              <button
+                type="button"
+                onClick={handleApplySyncCode}
+                className="px-3 py-1.5 rounded-lg bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                적용 · 불러오기
+              </button>
+            </div>
           </div>
-        </section>
-      )}
+        )}
+
+        {stampVault.length === 0 ? (
+          <p className="text-xs text-foreground/55 py-4 text-center bg-[#faf6ee]/60 rounded-xl border border-dashed border-amber-600/20">
+            아직 저장된 도장이 없습니다. 위에서 도장을 만든 뒤 <strong>「🏮 저장」</strong>을 누르면 PC와 모바일에 자동으로 공유됩니다!
+          </p>
+        ) : (
+          <>
+            <p className="text-[11px] text-foreground/60">
+              💡 저장된 도장을 <strong>누르면 위 편집창으로 불러와 바로 수정</strong>할 수 있고, <strong>소전자판 족자</strong>에서도 바로 찍을 수 있습니다!
+            </p>
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+              {stampVault.map((st) => {
+                const kindMeta = st.kind ? SEAL_KIND_MAP[st.kind] : null;
+                const isEditingThis = editingStampId === st.id;
+                return (
+                  <div
+                    key={st.id}
+                    className={`relative group flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+                      isEditingThis
+                        ? "bg-[#b83a2d]/10 border-[#b83a2d] ring-2 ring-[#b83a2d]/25"
+                        : "bg-[#faf6ee] border-[#b83a2d]/15 hover:border-[#b83a2d]/50"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteVaultStamp(st.id);
+                      }}
+                      title="직인함에서 삭제"
+                      aria-label={`${st.label} 삭제`}
+                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-foreground/85 text-white text-[10px] font-bold flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer z-10 shadow"
+                    >
+                      ✕
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleLoadStampForEdit(st)}
+                      className="w-full flex flex-col items-center gap-1 cursor-pointer text-center"
+                      title={`「${st.label}」 불러와서 수정하기`}
+                    >
+                      {kindMeta && (
+                        <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${kindMeta.badgeColor}`}>
+                          {kindMeta.label}
+                        </span>
+                      )}
+                      <img
+                        src={st.dataUrl}
+                        alt={st.label}
+                        className="h-12 w-auto max-w-[64px] object-contain"
+                      />
+                      <span className="text-[11px] font-bold text-foreground/80 truncate max-w-full">
+                        {st.label}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          isEditingThis
+                            ? "bg-[#b83a2d] text-white"
+                            : "bg-white text-[#9c2f24] border border-[#b83a2d]/20"
+                        }`}
+                      >
+                        {isEditingThis ? "수정 중" : "✏️ 수정"}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
 
       {/* 하단 안내 & 소전자판 족자 연동 링크 */}
       <div className="rounded-2xl bg-primary/[0.04] border border-primary/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground/70">

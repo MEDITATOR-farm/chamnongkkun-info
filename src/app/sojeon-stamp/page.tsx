@@ -34,19 +34,19 @@ export default function SojeonStampPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
 
-      <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-20 sm:pt-28 pb-24 sm:pb-36">
-        <header className="text-center mb-4 sm:mb-8 reveal-up">
+      <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-16 sm:pt-28 pb-24 sm:pb-36">
+        <header className="text-center mb-2.5 sm:mb-8 reveal-up">
           <span className="hidden sm:inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-xs font-bold tracking-widest mb-3 uppercase">
             SOJEON STAMP · 소전체 전각 도장 제작기
           </span>
           <h1
-            className="text-xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-1 sm:mb-3"
+            className="text-lg sm:text-5xl font-serif font-black text-foreground tracking-tight mb-0.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             소전체 도장 만들기
           </h1>
           <p
-            className="text-xs sm:text-base text-foreground/65 max-w-xl mx-auto leading-relaxed px-2"
+            className="hidden sm:block text-sm sm:text-base text-foreground/65 max-w-xl mx-auto leading-relaxed px-2"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             도장 모양과 방향을 고르고 소전체를 입력하면{" "}

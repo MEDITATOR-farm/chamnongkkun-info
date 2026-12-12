@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   loadStampVault,
+  syncStampVaultWithCloud,
   SEAL_KIND_MAP,
   SEAL_KINDS,
   type SavedSealStamp,
@@ -517,8 +518,7 @@ export default function SojeonKeyboardClient() {
     } catch {
       /* 브라우저 저장소 접근 불가 무시 */
     }
-    const reloadVault = () => {
-      const vault = loadStampVault();
+    const applyVaultToSlots = (vault: SavedSealStamp[]) => {
       setStampVault(vault);
       const idSet = new Set(vault.map((v) => v.id));
       setSealSlots((prev) => {
@@ -540,6 +540,17 @@ export default function SojeonKeyboardClient() {
         return next;
       });
     };
+
+    const reloadVault = () => {
+      applyVaultToSlots(loadStampVault());
+      syncStampVaultWithCloud().then(({ stamps, synced }) => {
+        if (synced) applyVaultToSlots(stamps);
+      });
+    };
+    // 최초 1회 PC ↔ 모바일 공유 직인함 자동 동기화!
+    syncStampVaultWithCloud().then(({ stamps, synced }) => {
+      if (synced) applyVaultToSlots(stamps);
+    });
     window.addEventListener("focus", reloadVault);
     return () => window.removeEventListener("focus", reloadVault);
   }, []);
