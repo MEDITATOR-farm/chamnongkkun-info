@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import CursorEffect from "@/components/CursorEffect";
 import MobileNav from "@/components/MobileNav";
+import HashScrollFixer from "@/components/HashScrollFixer";
 // import RecentViewsDrawer from "@/components/RecentViewsDrawer"; ← 나중에 활성화 예정
 import Script from "next/script";
 import { preload } from "react-dom";
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CursorEffect />
         {children}
         {/* <RecentViewsDrawer /> ← 나중에 활성화 예정 */}
+        <HashScrollFixer />
         <MobileNav />
         {/* <ChatBot /> ← 나중에 활성화 예정 */}
         <Script id="sw-register" strategy="afterInteractive">

@@ -111,7 +111,7 @@ export default function Home() {
       <main className="max-w-6xl mx-auto px-5 sm:px-6 pb-16 sm:pb-24">
         
         {/* ① 농부일기 & 현장소식 (Timeline · 최신 4건만 먼저 노출) */}
-        <section id="diary" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
+        <section id="diary" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
           <SectionHeader 
             title="게으른 농부의 게으른 시간들.." 
             subtitle="THE CHRONICLE" 
@@ -124,7 +124,7 @@ export default function Home() {
 
         {/* ② 오늘의 일상 (독립 섹션 · 최신 일상 사진 + 지난 일상 모아보기 연결) */}
         {photos && photos.length > 0 && (
-          <section id="daily-photo" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
+          <section id="daily-photo" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
             <div className="max-w-3xl mx-auto">
               <div className="flex items-end justify-between gap-4 mb-2">
                 <SectionHeader
@@ -148,7 +148,7 @@ export default function Home() {
         )}
 
         {/* ③ 거제 마스터 가이드 (Maps) */}
-        <section id="map" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-20">
+        <section id="map" className="mb-16 sm:mb-24 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
           <SectionHeader 
             title="거제의 숨은 보석" 
             subtitle="CURATED MAP" 
@@ -173,7 +173,7 @@ export default function Home() {
         </section>
 
         {/* ④ 오늘의 인사이트 (시 · 사자성어 · 논어 · 도덕경) */}
-        <section id="wisdom" className="pt-2 sm:pt-6 scroll-mt-20">
+        <section id="wisdom" className="pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
           {/* 카드 폭(최대 768px)을 1104px 컨테이너 가운데에 두어 오른쪽만 비어 보이지 않게 합니다.
               제목도 같은 가운데 축에 두어 카드 좌측선과 어긋나지 않게 맞춥니다. */}
           <div className="max-w-3xl mx-auto">

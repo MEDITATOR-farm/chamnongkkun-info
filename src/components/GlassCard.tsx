@@ -2,6 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import {
+  markPendingHashScroll,
+  scheduleAccurateHashScroll,
+} from "@/lib/scrollToHash";
 
 // 카드 공통 컨테이너
 export function GlassCard({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -175,7 +179,19 @@ export function NavLinks() {
                         key={item.href}
                         href={item.href}
                         role="menuitem"
-                        onClick={() => setOpenMenu(null)}
+                        onClick={(e) => {
+                          setOpenMenu(null);
+                          if (item.href.startsWith("/#")) {
+                            const hashId = item.href.slice(2);
+                            if (pathname === "/") {
+                              e.preventDefault();
+                              window.history.replaceState(null, "", item.href);
+                              scheduleAccurateHashScroll(hashId);
+                            } else {
+                              markPendingHashScroll(hashId);
+                            }
+                          }
+                        }}
                         className={`flex items-start gap-2.5 px-3 py-2.5 rounded-xl transition-colors ${
                           itemActive
                             ? "bg-primary/10 text-primary"

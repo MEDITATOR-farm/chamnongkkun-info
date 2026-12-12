@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  markPendingHashScroll,
+  scheduleAccurateHashScroll,
+} from "@/lib/scrollToHash";
 
 // 하단 탭은 5개만 두고, 나머지 메뉴는 「더보기」 시트에서 주제별로 엽니다.
 // (360px 화면에서도 가로 스크롤·라벨 가림 없이 한 줄에 들어갑니다.)
@@ -71,6 +75,33 @@ export default function MobileNav() {
 
   if (pathname.startsWith("/admin")) return null;
 
+  const handleSheetLinkClick = (
+    href: string,
+    e: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    // body 스크롤 잠금을 React 리렌더 전에 즉시 해제해 #map/#wisdom 점프가 씹히지 않게!
+    document.body.style.overflow = "";
+    setMoreOpen(false);
+
+    if (href.startsWith("/#")) {
+      const hashId = href.slice(2);
+      if (pathname === "/") {
+        e.preventDefault();
+        window.history.replaceState(null, "", href);
+        scheduleAccurateHashScroll(hashId);
+      } else {
+        markPendingHashScroll(hashId);
+      }
+      return;
+    }
+
+    if (href === "/" && pathname === "/") {
+      e.preventDefault();
+      window.history.replaceState(null, "", "/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   return (
     <>
       {/* 더보기 시트 (세로 스크롤 지원으로 작은 화면에서도 모든 꼭지 잘림 없음!) */}
@@ -112,7 +143,7 @@ export default function MobileNav() {
                       <li key={href}>
                         <Link
                           href={href}
-                          onClick={() => setMoreOpen(false)}
+                          onClick={(e) => handleSheetLinkClick(href, e)}
                           className="flex min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
                         >
                           <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
@@ -129,7 +160,7 @@ export default function MobileNav() {
             <div className="shrink-0 px-4 pt-2 pb-1 border-t border-primary/5">
               <Link
                 href="/"
-                onClick={() => setMoreOpen(false)}
+                onClick={(e) => handleSheetLinkClick("/", e)}
                 className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary/5 text-[12px] font-bold text-primary"
               >
                 🏡 홈으로
@@ -150,6 +181,17 @@ export default function MobileNav() {
               <Link
                 key={href}
                 href={href}
+                onClick={(e) => {
+                  if (moreOpen) {
+                    document.body.style.overflow = "";
+                    setMoreOpen(false);
+                  }
+                  if (href === "/" && pathname === "/") {
+                    e.preventDefault();
+                    window.history.replaceState(null, "", "/");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
                 aria-current={isActive ? "page" : undefined}
                 className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 min-h-[52px] py-1 rounded-xl transition-all active:scale-95"
               >
