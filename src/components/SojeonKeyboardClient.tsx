@@ -2692,18 +2692,17 @@ export default function SojeonKeyboardClient() {
           )}
 
           <div
-            className={`px-2.5 py-2 md:px-5 md:pt-5 md:pb-3 overflow-y-auto md:max-h-none md:overflow-visible transition-all ${
-              mobilePreviewExpanded ? "max-h-[300px]" : "max-h-[164px]"
-            }`}
+            className={`px-2.5 py-2 md:px-5 md:pt-5 md:pb-3 md:max-h-none md:overflow-visible transition-all ${
+              draggingSealKey ? "overflow-hidden touch-none" : "overflow-y-auto"
+            } ${mobilePreviewExpanded ? "max-h-[340px]" : "max-h-[195px]"}`}
           >
             {(() => {
+              // PC·모바일·카톡 저장 이미지가 100% 똑같은 기본 낙관 위치 사용!
               const effPos: Exclude<StampPosition, "auto"> =
                 stampPosition === "auto"
-                  ? isMobileView && writingDir === "horizontal"
-                    ? "below"
-                    : writingDir === "horizontal"
-                      ? "br"
-                      : "bl"
+                  ? writingDir === "horizontal"
+                    ? "br"
+                    : "bl"
                   : stampPosition;
               const stPreviewBase = isMobileView
                 ? stampSize === "lg"
@@ -2758,7 +2757,7 @@ export default function SojeonKeyboardClient() {
                 );
 
               const sealDragClass = (key: SealItemKey) =>
-                `touch-none select-none cursor-grab active:cursor-grabbing rounded-lg p-0.5 transition-shadow ${
+                `touch-none select-none cursor-grab active:cursor-grabbing rounded-lg p-1 md:p-0.5 transition-shadow ${
                   draggingSealKey === key
                     ? "ring-2 ring-[#b83a2d] bg-[#b83a2d]/10 shadow-md z-30"
                     : selectedSealKey === key
@@ -2768,7 +2767,7 @@ export default function SojeonKeyboardClient() {
 
               const renderSealTag = (key: SealItemKey) =>
                 selectedSealKey === key || draggingSealKey === key ? (
-                  <span className="pointer-events-none select-none absolute -top-4 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#b83a2d] text-white text-[9px] font-black whitespace-nowrap shadow-xs">
+                  <span className="pointer-events-none select-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#b83a2d] text-white text-[9px] font-black whitespace-nowrap shadow-xs">
                     {SEAL_ITEM_LABELS[key]}
                   </span>
                 ) : null;
@@ -3273,193 +3272,6 @@ export default function SojeonKeyboardClient() {
               </div>
             );
           })()}
-
-            {/* 도장별 개별 크기·위치 조절 바 — 두인·성명인·아호인 각각 따로 조절! */}
-            {stampEnabled && text.trim().length > 0 && activeEditSealTarget && (
-              <div className="mt-1.5 px-2.5 py-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-1.5 text-[11px]">
-                {/* 1줄: 조절할 도장 선택 탭 (두인 / 성명인 / 아호인 ... / 전체 함께) */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <span className="font-black text-[#9c2f24] mr-0.5 whitespace-nowrap">
-                      🎯 개별 조절:
-                    </span>
-                    {activeSealKeys.map((k) => {
-                      const isSel = activeEditSealTarget === k;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setSelectedSealKey(k)}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
-                            isSel
-                              ? "bg-[#b83a2d] text-white shadow-xs"
-                              : "bg-white text-foreground/75 border border-[#b83a2d]/20 hover:border-[#b83a2d]"
-                          }`}
-                        >
-                          {SEAL_ITEM_LABELS[k]}
-                        </button>
-                      );
-                    })}
-                    {activeSealKeys.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSealKey("all")}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
-                          activeEditSealTarget === "all"
-                            ? "bg-foreground text-white"
-                            : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"
-                        }`}
-                      >
-                        전체 함께
-                      </button>
-                    )}
-                  </div>
-
-                  {(Object.keys(sealItemPositions).length > 0 ||
-                    Object.keys(sealItemScales).length > 0 ||
-                    stampScalePct !== 100) && (
-                    <button
-                      type="button"
-                      onClick={handleResetAllSealLayout}
-                      className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-[10px] font-bold cursor-pointer whitespace-nowrap"
-                    >
-                      ↺ 전체 초기화
-                    </button>
-                  )}
-                </div>
-
-                {/* 2줄: 선택한 도장 1개만의 크기 슬라이더 + ± + 화살표 미세이동 */}
-                {activeEditSealTarget === "all" ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-foreground/75 whitespace-nowrap">
-                      전체 일괄 크기 <strong className="text-[#9c2f24]">{stampScalePct}%</strong>
-                    </span>
-                    <div className="flex items-center gap-1 flex-1 min-w-[150px] max-w-[260px]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStampSize("md");
-                          setStampScalePct((v) => Math.max(40, v - 10));
-                        }}
-                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
-                      >
-                        −
-                      </button>
-                      <input
-                        type="range"
-                        min={40}
-                        max={250}
-                        step={5}
-                        value={stampScalePct}
-                        onChange={(e) => {
-                          setStampSize("md");
-                          setStampScalePct(parseInt(e.target.value, 10));
-                        }}
-                        className="w-full accent-[#b83a2d]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStampSize("md");
-                          setStampScalePct((v) => Math.min(250, v + 10));
-                        }}
-                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-1 min-w-[170px] max-w-[280px]">
-                      <span className="font-bold text-foreground/75 whitespace-nowrap">
-                        {SEAL_ITEM_LABELS[activeEditSealTarget]} 크기
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
-                          setSingleSealScalePct(activeEditSealTarget, cur - 10);
-                        }}
-                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                        title="작게"
-                      >
-                        −
-                      </button>
-                      <input
-                        type="range"
-                        min={30}
-                        max={250}
-                        step={5}
-                        value={Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}
-                        onChange={(e) =>
-                          setSingleSealScalePct(activeEditSealTarget, parseInt(e.target.value, 10))
-                        }
-                        className="w-full accent-[#b83a2d]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
-                          setSingleSealScalePct(activeEditSealTarget, cur + 10);
-                        }}
-                        className="w-6 h-6 rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
-                        title="크게"
-                      >
-                        +
-                      </button>
-                      <span className="font-black text-[#9c2f24] w-9 text-right shrink-0">
-                        {Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}%
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <div className="inline-flex items-center gap-0.5 bg-white border border-primary/15 rounded-lg p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => handleNudgeSeal(activeEditSealTarget, -0.025, 0)}
-                          className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
-                          title="왼쪽으로 이동"
-                        >
-                          ◀
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0, -0.03)}
-                          className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
-                          title="위로 이동"
-                        >
-                          ▲
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0, 0.03)}
-                          className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
-                          title="아래로 이동"
-                        >
-                          ▼
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleNudgeSeal(activeEditSealTarget, 0.025, 0)}
-                          className="w-6 h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
-                          title="오른쪽으로 이동"
-                        >
-                          ▶
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleResetOneSeal(activeEditSealTarget)}
-                        className="px-2 py-0.5 rounded-full bg-white border border-primary/15 text-foreground/70 font-bold hover:text-[#9c2f24] cursor-pointer whitespace-nowrap"
-                      >
-                        ↺ 초기화
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
           {/* 모바일 전용 4탭 전환 바 — 미리보기 바로 아래 붙어 있어 한 화면에서 모든 도구 전환! */}
@@ -3491,11 +3303,215 @@ export default function SojeonKeyboardClient() {
         {/* 미리보기 아래 조절·꾸미기 영역 */}
         <div
           className={
-            mobileTab === "style" || mobileTab === "seal" || inspectedChar
-              ? "p-2.5 md:px-5 md:pb-5 md:pt-0"
-              : "hidden md:block md:px-5 md:pb-5 md:pt-0"
+            mobileTab === "style" ||
+            mobileTab === "seal" ||
+            Boolean(inspectedChar) ||
+            (Boolean(selectedSealKey) && stampEnabled && text.trim().length > 0)
+              ? "p-2.5 md:px-5 md:pb-5 md:pt-0 space-y-2.5"
+              : "hidden md:block md:px-5 md:pb-5 md:pt-0 space-y-2.5"
           }
         >
+          {/* 도장별 개별 크기·위치 조절 바 (PC: 항상 표시 / 모바일: 「🏮 족자·직인」 탭 또는 도장을 톡 눌렀을 때 미리보기 바로 아래에 잘림 없이 표시!) */}
+          {stampEnabled && text.trim().length > 0 && activeEditSealTarget && (
+            <div
+              className={`${
+                mobileTab === "seal" || Boolean(selectedSealKey) ? "block" : "hidden md:block"
+              } px-2.5 py-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-1.5 text-[11px]`}
+            >
+              {/* 1줄: 조절할 도장 선택 탭 (두인 / 성명인 / 아호인 ... / 전체 함께) */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className="font-black text-[#9c2f24] mr-0.5 whitespace-nowrap">
+                    🎯 개별 조절:
+                  </span>
+                  {activeSealKeys.map((k) => {
+                    const isSel = activeEditSealTarget === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setSelectedSealKey(k)}
+                        className={`px-2.5 py-1 md:px-2 md:py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                          isSel
+                            ? "bg-[#b83a2d] text-white shadow-xs"
+                            : "bg-white text-foreground/75 border border-[#b83a2d]/20 hover:border-[#b83a2d]"
+                        }`}
+                      >
+                        {SEAL_ITEM_LABELS[k]}
+                      </button>
+                    );
+                  })}
+                  {activeSealKeys.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSealKey("all")}
+                      className={`px-2 py-1 md:py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                        activeEditSealTarget === "all"
+                          ? "bg-foreground text-white"
+                          : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"
+                      }`}
+                    >
+                      전체 함께
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  {(Object.keys(sealItemPositions).length > 0 ||
+                    Object.keys(sealItemScales).length > 0 ||
+                    stampScalePct !== 100) && (
+                    <button
+                      type="button"
+                      onClick={handleResetAllSealLayout}
+                      className="px-2 py-1 md:py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      ↺ 전체 초기화
+                    </button>
+                  )}
+                  {mobileTab !== "seal" && selectedSealKey && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSealKey(null)}
+                      className="md:hidden px-2 py-1 rounded-full bg-white border border-primary/15 text-foreground/60 text-[10px] font-bold cursor-pointer"
+                    >
+                      닫기 ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 2줄: 선택한 도장 1개만의 크기 슬라이더 + ± + 화살표 미세이동 (모바일 엄지용 32px 버튼!) */}
+              {activeEditSealTarget === "all" ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-foreground/75 whitespace-nowrap">
+                    전체 일괄 크기 <strong className="text-[#9c2f24]">{stampScalePct}%</strong>
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-1 min-w-[160px] max-w-[260px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStampSize("md");
+                        setStampScalePct((v) => Math.max(40, v - 10));
+                      }}
+                      className="w-8 h-8 md:w-6 md:h-6 rounded-lg md:rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min={40}
+                      max={250}
+                      step={5}
+                      value={stampScalePct}
+                      onChange={(e) => {
+                        setStampSize("md");
+                        setStampScalePct(parseInt(e.target.value, 10));
+                      }}
+                      className="w-full accent-[#b83a2d]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStampSize("md");
+                        setStampScalePct((v) => Math.min(250, v + 10));
+                      }}
+                      className="w-8 h-8 md:w-6 md:h-6 rounded-lg md:rounded-md bg-white border border-primary/20 font-black cursor-pointer shrink-0"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-1 min-w-[180px] max-w-[300px]">
+                    <span className="font-bold text-foreground/75 whitespace-nowrap">
+                      {SEAL_ITEM_LABELS[activeEditSealTarget]} 크기
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                        setSingleSealScalePct(activeEditSealTarget, cur - 10);
+                      }}
+                      className="w-8 h-8 md:w-6 md:h-6 rounded-lg md:rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
+                      title="작게"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min={30}
+                      max={250}
+                      step={5}
+                      value={Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}
+                      onChange={(e) =>
+                        setSingleSealScalePct(activeEditSealTarget, parseInt(e.target.value, 10))
+                      }
+                      className="w-full accent-[#b83a2d]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100);
+                        setSingleSealScalePct(activeEditSealTarget, cur + 10);
+                      }}
+                      className="w-8 h-8 md:w-6 md:h-6 rounded-lg md:rounded-md bg-white border border-primary/20 font-black text-foreground/80 hover:bg-primary/5 cursor-pointer shrink-0"
+                      title="크게"
+                    >
+                      +
+                    </button>
+                    <span className="font-black text-[#9c2f24] w-9 text-right shrink-0">
+                      {Math.round((sealItemScales[activeEditSealTarget] ?? 1) * 100)}%
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="inline-flex items-center gap-0.5 bg-white border border-primary/15 rounded-lg p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleNudgeSeal(activeEditSealTarget, -0.025, 0)}
+                        className="w-8 h-8 md:w-6 md:h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
+                        title="왼쪽으로 이동"
+                      >
+                        ◀
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNudgeSeal(activeEditSealTarget, 0, -0.03)}
+                        className="w-8 h-8 md:w-6 md:h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
+                        title="위로 이동"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNudgeSeal(activeEditSealTarget, 0, 0.03)}
+                        className="w-8 h-8 md:w-6 md:h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
+                        title="아래로 이동"
+                      >
+                        ▼
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNudgeSeal(activeEditSealTarget, 0.025, 0)}
+                        className="w-8 h-8 md:w-6 md:h-6 rounded hover:bg-primary/10 font-bold cursor-pointer"
+                        title="오른쪽으로 이동"
+                      >
+                        ▶
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleResetOneSeal(activeEditSealTarget)}
+                      className="px-2.5 py-1.5 md:px-2 md:py-0.5 rounded-full bg-white border border-primary/15 text-foreground/70 font-bold hover:text-[#9c2f24] cursor-pointer whitespace-nowrap"
+                    >
+                      ↺ 초기화
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {/* 모바일 전용 「🎨 글씨·틀」 컴팩트 조절 패널 (위 미리보기를 보면서 바로 조절!) */}
           {mobileTab === "style" && (
             <div className="md:hidden space-y-2.5">
