@@ -43,8 +43,8 @@ export default function AboutPage() {
                 Our Story · 게으른 농부의 이야기
               </span>
               <h1
-                className="font-serif font-black mb-6 sm:mb-10 leading-[1.3] tracking-tight"
-                style={{ fontSize: "clamp(28px, 8vw, 60px)" }}
+                className="font-serif font-black mb-5 sm:mb-10 leading-[1.3] tracking-tight"
+                style={{ fontSize: "clamp(24px, 6.8vw, 56px)" }}
               >
                 거제도 한쪽에서 <br />
                 <span className="text-primary">그냥 살고 있습니다.</span>

@@ -142,10 +142,10 @@ export default async function PostPage({ params }: Props) {
             </span>
             <time className="text-sm text-neutral-500">최종 업데이트: {postData.date}</time>
           </div>
-          <h1 className="text-[24px] sm:text-[32px] md:text-5xl font-serif font-extrabold text-neutral-900 leading-[1.3] mb-5 sm:mb-6">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-serif font-extrabold text-neutral-900 leading-[1.32] mb-4 sm:mb-6">
             {postData.title}
           </h1>
-          <p className="text-[17px] sm:text-lg text-neutral-500 border-l-4 border-accent pl-4 leading-relaxed">
+          <p className="text-[0.96rem] sm:text-lg text-neutral-600 border-l-4 border-accent pl-3.5 sm:pl-4 leading-relaxed">
             {postData.summary}
           </p>
         </header>

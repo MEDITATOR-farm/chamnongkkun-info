@@ -73,8 +73,8 @@ export default function DiariesPage() {
       <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-16">
         <header className="text-center mb-7 sm:mb-10 reveal-up">
           <h1
-            className="font-serif font-black text-foreground tracking-tight leading-[1.25]"
-            style={{ fontSize: "clamp(28px, 7.5vw, 40px)" }}
+            className="font-serif font-black text-foreground tracking-tight leading-[1.28]"
+            style={{ fontSize: "clamp(23px, 6.2vw, 40px)" }}
           >
             <span className="block text-2xl mb-1" aria-hidden="true">🧑‍🌾</span>
             참농꾼의 농부일기

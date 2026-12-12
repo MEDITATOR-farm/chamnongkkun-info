@@ -92,7 +92,7 @@ export default function ClientPage({
 
       <div className="bg-white p-5 sm:p-10 rounded-[22px] sm:rounded-[28px] shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-[#f0eee0] font-serif">
         <div className="text-xs sm:text-[13px] text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
-        <h1 className="text-[22px] sm:text-3xl font-black text-[#2d241e] mb-5 sm:mb-7 leading-snug text-balance">{diary.title}</h1>
+        <h1 className="text-xl sm:text-3xl font-black text-[#2d241e] mb-4 sm:mb-7 leading-snug text-balance">{diary.title}</h1>
 
         {/* 이미지가 있을 경우 (슬라이드 구현) */}
         {((diary.images && diary.images.length > 0) || diary.image) && (() => {
@@ -155,7 +155,7 @@ export default function ClientPage({
           </div>
         )}
 
-        <p className="text-[16px] sm:text-[17px] leading-[1.85] sm:leading-[2] text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
+        <p className="text-[0.98rem] sm:text-[17px] leading-[1.85] sm:leading-[2] text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
 
         <div className="mt-7 pt-5 border-t border-[#f0eee0] flex justify-end">
           <KakaoShareButton

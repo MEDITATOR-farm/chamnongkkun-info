@@ -59,7 +59,7 @@ export default function BlogIndexPage() {
             GEOJE NEWS &amp; STORIES
           </span>
           <h1
-            className="text-[28px] sm:text-5xl font-serif font-black tracking-tight mb-4"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black tracking-tight mb-3 sm:mb-4"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제 소식 · 지난 이야기

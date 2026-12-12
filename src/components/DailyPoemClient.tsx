@@ -78,17 +78,17 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
             출처 : {poem.author || "거제의 시인"}
           </div>
 
-          {/* 시 본문 — 모바일에서는 화면 높이의 약 55%(55vh)로 설정해 상하 스크롤 잘림 완전 방지, PC는 500px */}
-          <div className="relative z-10 flex flex-col items-center justify-center px-8 pt-14 pb-12 text-center text-white min-h-[55vh] md:min-h-[500px]">
-            <div className="space-y-3 w-full">
+          {/* 시 본문 — 모바일 화면 폭에 맞춰 시 글자 크기도 자동 조절(clamp)해 줄바꿈이 깔끔하게! */}
+          <div className="relative z-10 flex flex-col items-center justify-center px-5 sm:px-8 pt-12 sm:pt-14 pb-10 sm:pb-12 text-center text-white min-h-[48vh] md:min-h-[500px]">
+            <div className="space-y-2.5 sm:space-y-3 w-full">
               {(poem.content || "").split("\n").map((line: string, idx: number) => (
                 <p
                   key={idx}
                   className="font-bold leading-relaxed drop-shadow-xl"
                   style={{
-                    minHeight: "1.5rem",
+                    minHeight: "1.4rem",
                     wordBreak: "keep-all",
-                    fontSize: poem.fontSize ? `${poem.fontSize}px` : "1.5rem",
+                    fontSize: `clamp(15px, 4.3vw, ${Number(poem.fontSize) || 24}px)`,
                     color: poem.fontColor || "#ffffff",
                     fontFamily: poem.fontFamily || "var(--font-nanum-myeongjo), serif"
                   }}

@@ -63,7 +63,7 @@ export default function DailyPage() {
             </span>
           </div>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             📸 오늘의 일상

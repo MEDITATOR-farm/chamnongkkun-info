@@ -105,7 +105,7 @@ export default function PoemsPage() {
     <main style={containerStyle}>
       <header style={headerStyle}>
         <Link href="/" style={backLinkStyle}>← 홈으로 돌아가기</Link>
-        <h1 className="text-[28px] sm:text-5xl font-serif font-black" style={{ color: "#3d3228", marginBottom: 12 }}>지난 시 모음</h1>
+        <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif font-black" style={{ color: "#3d3228", marginBottom: 12 }}>지난 시 모음</h1>
         <p style={subtitleStyle}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
         {/* 관리자 시 등록 페이지 바로가기 */}

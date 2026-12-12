@@ -69,10 +69,10 @@ export default function TipsHubPage() {
           <Link href="/" style={{ textDecoration: "none", color: "#666", fontWeight: "bold", fontSize: "0.9rem" }}>
             ← 홈으로 돌아가기
           </Link>
-          <h1 style={{ fontSize: "clamp(1.75rem, 6vw, 2.5rem)", fontWeight: "900", color: "#1a1a1a", marginTop: "1rem", letterSpacing: "-1px" }}>
+          <h1 style={{ fontSize: "clamp(1.45rem, 5.2vw, 2.5rem)", fontWeight: "900", color: "#1a1a1a", marginTop: "1rem", letterSpacing: "-0.02em" }}>
             💡 알면 돈이 되는 <span style={{ color: "#1a73e8" }}>정보 센터</span>
           </h1>
-          <p style={{ fontSize: "1.1rem", color: "#666", marginTop: "10px" }}>
+          <p style={{ fontSize: "0.96rem", color: "#666", marginTop: "10px" }}>
             거제 생활의 품격을 높여주는 핵심 혜택들을 모두 모았습니다.
           </p>
         </div>

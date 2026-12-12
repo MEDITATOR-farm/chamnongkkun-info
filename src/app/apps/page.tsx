@@ -166,7 +166,7 @@ export default function AppsPage() {
           <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-4 uppercase">
             PLAYGROUND & REPOSITORY
           </span>
-          <h1 className="text-[28px] md:text-5xl font-serif font-black tracking-tight mb-4">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif font-black tracking-tight mb-3 sm:mb-4">
             🧩 참농꾼 앱 놀이터
           </h1>
           <p className="text-base text-foreground/70 max-w-xl mx-auto leading-relaxed">

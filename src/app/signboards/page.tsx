@@ -57,7 +57,7 @@ export default function SignboardsPage() {
             SIGNBOARD &amp; CALLIGRAPHY · 먹향의 기록
           </span>
           <h1
-            className="text-[28px] sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3 sm:mb-5"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-3 sm:mb-5"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             현판과 글씨 이야기

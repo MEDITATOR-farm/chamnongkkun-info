@@ -75,26 +75,26 @@ export default function Home() {
             ESTABLISHED 2024 · 거제도 참농꾼
           </span>
 
-          {/* 메인 타이틀: 나눔명조체 감성 폰트 */}
-          <h1 className="font-serif mb-6 leading-[1.3] tracking-tight">
-            <span className="block text-[clamp(17px,5vw,44px)] text-foreground/65 font-normal mb-2"
-              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.05em" }}
+          {/* 메인 타이틀: 화면 폭에 맞춰 자동 조절되는 명조체 */}
+          <h1 className="font-serif mb-5 sm:mb-6 leading-[1.3] tracking-tight">
+            <span className="block text-[clamp(15px,4.2vw,38px)] text-foreground/65 font-normal mb-1.5 sm:mb-2"
+              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.04em" }}
             >
               자급자족을 꿈꾸는
             </span>
-            <span className="block text-[clamp(34px,11vw,72px)] font-black text-foreground"
+            <span className="block text-[clamp(28px,8.6vw,68px)] font-black text-foreground"
               style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
             >
               "게으른 농부"의{" "}
             </span>
-            <span className="block text-[clamp(20px,5.9vw,32px)] text-primary font-normal mt-3"
-              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.03em" }}
+            <span className="block text-[clamp(17px,4.8vw,30px)] text-primary font-normal mt-2 sm:mt-3"
+              style={{ fontFamily: "var(--font-nanum-myeongjo), serif", letterSpacing: "0.02em" }}
             >
               삶의 이야기
             </span>
           </h1>
 
-          <p className="text-[15px] sm:text-lg text-foreground/70 max-w-xl mx-auto mb-8 sm:mb-10 leading-[1.9] sm:leading-[2] font-medium"
+          <p className="text-[0.95rem] sm:text-lg text-foreground/70 max-w-xl mx-auto mb-7 sm:mb-10 leading-[1.85] sm:leading-[2] font-medium"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제도 한쪽에서 땅 파고 씨 뿌리고 사는 농부입니다. <br />

@@ -225,15 +225,15 @@ export function HeroButton() {
   return null;
 }
 
-// 콘텐츠 제목 (섹션 헤더)
+// 콘텐츠 제목 (섹션 헤더 — 모바일에서 과하게 크지 않고 1~2줄로 단정하게!)
 export function SectionHeader({ title, subtitle, icon }: { title: string; subtitle?: string; icon?: string }) {
   return (
-    <div className="mb-10 reveal-up">
-      <div className="flex items-center gap-2 mb-2">
-        {icon && <span className="text-xl">{icon}</span>}
-        <span className="text-xs font-black tracking-[0.2em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
+    <div className="mb-6 sm:mb-10 reveal-up">
+      <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+        {icon && <span className="text-lg sm:text-xl">{icon}</span>}
+        <span className="text-[11px] sm:text-xs font-black tracking-[0.18em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
       </div>
-      <h2 className="text-3xl md:text-4xl font-serif font-bold text-foreground">{title}</h2>
+      <h2 className="text-[1.45rem] sm:text-3xl md:text-4xl font-serif font-bold text-foreground leading-snug">{title}</h2>
     </div>
   );
 }

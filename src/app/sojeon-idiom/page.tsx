@@ -57,7 +57,7 @@ export default function SojeonIdiomPage() {
             REVERSE SOJEON IDIOM · 매일 한 편 거꾸로 사자성어
           </span>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거꾸로 소전 사자성어

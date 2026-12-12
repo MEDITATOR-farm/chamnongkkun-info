@@ -107,7 +107,7 @@ export default function EventsPage() {
             GEOJE STAGE &amp; FESTIVALS · 거제 문화 캘린더
           </span>
           <h1
-            className="text-[28px] sm:text-5xl font-serif font-black tracking-tight mb-4"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black tracking-tight mb-3 sm:mb-4"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제 행사 · 공연 일정

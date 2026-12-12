@@ -52,7 +52,7 @@ export default function HaruSojeonPage() {
             HARU SOJEON · 하루 한 자 소전체 공부
           </span>
           <h1
-            className="text-3xl sm:text-5xl font-serif font-black text-foreground tracking-tight mb-3"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             하루소전 · 기본 소전체 81자
