@@ -294,7 +294,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                           meaning: item.meaning,
                         })
                       }
-                      className="absolute bottom-3 right-3 min-h-[40px] bg-black/65 hover:bg-black/85 text-white text-[12px] font-bold px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
+                      className="absolute bottom-3 right-3 min-h-[44px] bg-black/65 hover:bg-black/85 text-white text-[12px] font-bold px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
                     >
                       <span>🔍</span>
                       <span>크게 보기</span>

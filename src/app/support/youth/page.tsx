@@ -21,7 +21,7 @@ export default function YouthSupportPage() {
       <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#e37400", fontWeight: "bold", fontSize: "0.9rem" }}>
+          <Link href="/" style={{ textDecoration: "none", color: "#e37400", fontWeight: "bold", fontSize: "0.9rem" }} className="inline-flex items-center min-h-[44px]">
             ← 홈으로 돌아가기
           </Link>
           <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
@@ -63,7 +63,7 @@ export default function YouthSupportPage() {
               <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>{item.desc || item.how}</p>
               {item.link && (
                 <a href={item.link} target="_blank" rel="noopener noreferrer" style={{
-                  display: "inline-block", marginTop: "16px",
+                  display: "inline-flex", alignItems: "center", minHeight: "44px", marginTop: "16px",
                   background: "#f1f1f1", border: "none", padding: "10px 16px",
                   borderRadius: "10px", fontWeight: "700", fontSize: "0.85rem",
                   color: "#666", textDecoration: "none"

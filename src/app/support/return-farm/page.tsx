@@ -50,7 +50,7 @@ export default function ReturnFarmPage() {
       <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         <div style={{ marginBottom: "2rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#795548", fontWeight: "bold", fontSize: "0.9rem" }}>
+          <Link href="/" style={{ textDecoration: "none", color: "#795548", fontWeight: "bold", fontSize: "0.9rem" }} className="inline-flex items-center min-h-[44px]">
             ← 홈으로 돌아가기
           </Link>
           <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
