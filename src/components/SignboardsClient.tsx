@@ -135,7 +135,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
   // 불러오는 중 화면 (초기 목록이 비어 있을 때만 표시)
   if (isLoading && (!signboards || signboards.length === 0)) {
     return (
-      <div className="glass-nature rounded-[32px] p-12 md:p-16 text-center border border-primary/10">
+      <div className="glass-nature rounded-3xl p-12 md:p-16 text-center border border-primary/10">
         <div className="text-4xl mb-4 animate-pulse">🖌️</div>
         <p className="text-sm md:text-base text-foreground/70 font-medium">
           현판 이야기를 불러오고 있습니다...
@@ -147,7 +147,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
   // 아직 등록된 글이 없을 때 안내 화면
   if (!signboards || signboards.length === 0) {
     return (
-      <div className="glass-nature rounded-[32px] p-12 md:p-16 text-center border border-primary/10">
+      <div className="glass-nature rounded-3xl p-12 md:p-16 text-center border border-primary/10">
         <div className="text-5xl mb-5">🖌️</div>
         <h2
           className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-3"
@@ -172,7 +172,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* ── 분류 필터 & 검색 바 (모바일 기본 최적화) ── */}
-      <div className="glass-nature rounded-[22px] sm:rounded-[28px] p-3.5 sm:p-5 border border-primary/10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
+      <div className="glass-nature rounded-[22px] sm:rounded-3xl p-3.5 sm:p-5 border border-primary/10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {CATEGORIES.map((cat) => {
             const count = categoryCounts[cat] || 0;
@@ -191,7 +191,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                 }`}
               >
                 {cat}
-                <span className={`ml-1 text-[12px] ${isActive ? "text-white/80" : "text-foreground/70"}`}>
+                <span className={`ml-1 text-xs ${isActive ? "text-white/80" : "text-foreground/70"}`}>
                   {count}
                 </span>
               </button>
@@ -226,7 +226,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
 
       {/* ── 검색 결과 없음 안내 ── */}
       {filteredItems.length === 0 ? (
-        <div className="glass-nature rounded-[28px] p-12 text-center border border-primary/10">
+        <div className="glass-nature rounded-3xl p-12 text-center border border-primary/10">
           <p className="text-foreground/70 text-base font-medium mb-4">
             조건에 맞는 현판 이야기가 없습니다.
           </p>
@@ -253,7 +253,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
               <article
                 key={item.id}
                 id={`sb-${item.id}`}
-                className={`glass-nature rounded-[24px] sm:rounded-[32px] overflow-hidden border shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 scroll-mt-24 ${
+                className={`glass-nature rounded-[24px] sm:rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 scroll-mt-24 ${
                   highlightedId === item.id
                     ? "border-amber-500 ring-4 ring-amber-400/30"
                     : "border-primary/10"
@@ -294,7 +294,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                           meaning: item.meaning,
                         })
                       }
-                      className="absolute bottom-3 right-3 min-h-[44px] bg-black/65 hover:bg-black/85 text-white text-[12px] font-bold px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
+                      className="absolute bottom-3 right-3 min-h-[44px] bg-black/65 hover:bg-black/85 text-white text-xs font-bold px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-1"
                     >
                       <span>🔍</span>
                       <span>크게 보기</span>
@@ -303,7 +303,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                     {/* 여러 장일 때 좌우 넘김 버튼 & 장수 표시 */}
                     {images.length > 1 && (
                       <>
-                        <div className="absolute top-3 right-3 bg-black/60 text-white text-[12px] font-bold px-3 py-1 rounded-full backdrop-blur-sm">
+                        <div className="absolute top-3 right-3 bg-black/60 text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm">
                           {activeIdx + 1} / {images.length}
                         </div>
                         <button
@@ -365,25 +365,22 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                 <div className="p-4 sm:p-8 md:p-10 space-y-4 sm:space-y-5">
                   {/* 상단 배지 & 날짜 */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-[13px] font-bold">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-bold">
                       🖌️ {item.category || "현판"}
                     </span>
-                    <span className="text-[13px] font-semibold text-foreground/70">{item.date}</span>
+                    <span className="t-caption font-semibold text-foreground/70">{item.date}</span>
                   </div>
 
                   {/* 현판 글씨 / 제목 */}
                   <div>
-                    <h2
-                      className="text-xl sm:text-3xl font-serif font-black text-foreground leading-snug tracking-tight text-balance"
-                      style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-                    >
+                    <h2 className="t-h2 text-foreground">
                       {item.title}
                     </h2>
 
                     {/* 한 줄 뜻풀이 */}
                     {item.meaning && (
                       <p
-                        className="mt-2.5 sm:mt-3 pl-3.5 sm:pl-4 border-l-4 border-primary/40 text-sm sm:text-lg text-primary font-semibold leading-relaxed"
+                        className="mt-2.5 pl-3.5 border-l-4 border-primary/40 t-body text-primary font-semibold"
                         style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
                       >
                         “{item.meaning}”
@@ -392,13 +389,13 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
                   </div>
 
                   {/* 상세 설명 및 감상 */}
-                  <div className="text-[16px] sm:text-base text-foreground/80 leading-[1.85] sm:leading-[1.95] whitespace-pre-wrap pt-2 border-t border-primary/5">
+                  <div className="t-body text-foreground/80 whitespace-pre-wrap pt-2.5 border-t border-primary/5">
                     {item.content}
                   </div>
 
                   {/* 하단 부가 정보 (장소, 글쓴이) & 카카오톡 공유 버튼 */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-primary/5">
-                    <div className="flex flex-wrap gap-2 text-[13px] sm:text-sm text-foreground/70 font-medium">
+                    <div className="flex flex-wrap gap-2 text-sm sm:text-sm text-foreground/70 font-medium">
                       {item.location && (
                         <span className="inline-flex items-center gap-1.5 bg-primary/5 px-3 py-1.5 rounded-full">
                           <span>📍</span>

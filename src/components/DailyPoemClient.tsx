@@ -81,10 +81,10 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
           }}
         >
           {/* 날짜 + 출처 (글 시에서만 배지로 표시) */}
-          <div className="absolute top-3.5 left-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white font-semibold tracking-wider z-10">
+          <div className="absolute top-3.5 left-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs text-white font-semibold tracking-wider z-10">
             {poem.date}
           </div>
-          <div className="absolute top-3.5 right-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white font-semibold tracking-wider z-10 max-w-[58%] truncate">
+          <div className="absolute top-3.5 right-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs text-white font-semibold tracking-wider z-10 max-w-[58%] truncate">
             출처 : {poem.author || "거제의 시인"}
           </div>
 
@@ -126,7 +126,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
             ◀ 이전 시
           </button>
 
-          <span className="text-[12px] font-bold text-foreground/70 whitespace-nowrap px-1">
+          <span className="text-xs font-bold text-foreground/70 whitespace-nowrap px-1">
             {currentIndex + 1} / {poems.length}
           </span>
 

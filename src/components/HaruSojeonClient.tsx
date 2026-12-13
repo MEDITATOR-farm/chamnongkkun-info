@@ -299,12 +299,12 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* ── 상단 컨트롤 바: 오늘의 글자 · 이전/다음 · 전체 목록 · 원리 사전 ── */}
-      <section className="glass-nature rounded-[24px] sm:rounded-[30px] p-4 sm:p-6 border border-primary/10 shadow-sm">
+      <section className="glass-nature rounded-[24px] sm:rounded-3xl p-4 sm:p-6 border border-primary/10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* 인주 도장 스타일 배지 */}
             <div className="min-w-[3.75rem] sm:min-w-[4.25rem] h-[3.5rem] sm:h-14 px-1.5 rounded-2xl bg-[#b83a2d] text-[#fdfdfc] flex flex-col items-center justify-center shadow-md shadow-[#b83a2d]/20 shrink-0 rotate-[-3deg]">
-              <span className="text-[12px] sm:text-xs font-bold opacity-90 leading-none whitespace-nowrap">제 {String(lesson.no).padStart(2, "0")} 강</span>
+              <span className="text-xs sm:text-xs font-bold opacity-90 leading-none whitespace-nowrap">제 {String(lesson.no).padStart(2, "0")} 강</span>
               <span className="text-xl sm:text-2xl font-serif font-black leading-tight mt-0.5" style={KAISHU_FONT_STYLE}>
                 {lesson.isSpecialBeast ? "篆" : lesson.char}
               </span>
@@ -312,20 +312,20 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 {selectedIdx === todayIdx ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[12px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-xs font-bold">
                     오늘의 자동 소전
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => selectLesson(todayIdx)}
-                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-[12px] font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
+                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-xs font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
                   >
                     ↺ 오늘의 글자(제 {lessons[todayIdx]?.no}강)로 돌아가기
                   </button>
                 )}
                 {isCompleted && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[12px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-xs font-bold">
                     ✓ 학습 완료
                   </span>
                 )}
@@ -374,7 +374,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
         {/* 전체 진도 바 */}
         <div className="mt-4 pt-3.5 border-t border-primary/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex-1 flex items-center gap-3">
-            <span className="text-[12px] font-bold text-foreground/50 whitespace-nowrap">
+            <span className="t-meta font-bold text-foreground/50 whitespace-nowrap">
               나의 공부 진도
             </span>
             <div className="flex-1 h-2 rounded-full bg-primary/10 overflow-hidden">
@@ -383,16 +383,16 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <span className="text-[12px] font-black text-primary whitespace-nowrap">
+            <span className="t-meta font-black text-primary whitespace-nowrap">
               {completedNos.length} / {total} ({progressPct}%)
             </span>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center justify-between gap-2 w-full sm:w-auto sm:self-auto">
             <button
               type="button"
               onClick={() => setViewAll((v) => !v)}
-              className={`px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full text-[12px] font-bold transition-all cursor-pointer ${
+              className={`px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full t-meta font-bold transition-all cursor-pointer whitespace-nowrap ${
                 viewAll
                   ? "bg-primary text-white shadow-sm"
                   : "bg-foreground/5 text-foreground/65 hover:bg-foreground/10"
@@ -443,16 +443,16 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 1단계: 소전체 글자 하나 만나기                                           */}
       {/* ===================================================================== */}
       {canShow(1) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-bold mb-4">
-            <span>STEP 1</span>
-            <span>·</span>
+        <section className="glass-nature rounded-3xl p-5 sm:p-9 border border-primary/10 shadow-sm text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/8 text-[#9c2f24] t-meta font-bold mb-4 whitespace-nowrap">
+            <span className="t-kicker">STEP 1</span>
+            <span className="opacity-30">|</span>
             <span>소전체 글자 만나기</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground mb-2">
+          <h2 className="t-h2 text-foreground mb-2">
             먼저 소전체 모양만 가만히 살펴보세요
           </h2>
-          <p className="text-xs sm:text-sm text-foreground/55 mb-7 max-w-md mx-auto">
+          <p className="t-caption text-foreground/60 mb-6 max-w-md mx-auto">
             뜻이나 해서를 보기 전에, 선이 어디로 뻗고 어디가 열려 있는지 그림처럼 느껴 보세요.
           </p>
 
@@ -468,7 +468,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 size={168}
                 fallbackImg={lesson.titleImg}
               />
-              <span className="absolute bottom-2.5 right-3 text-[12px] font-bold text-[#b83a2d]/50 tracking-widest">
+              <span className="absolute bottom-2.5 right-3 text-xs font-bold text-[#b83a2d]/50 tracking-widest">
                 小篆 · 제{String(lesson.no).padStart(2, "0")}강
               </span>
             </div>
@@ -507,10 +507,10 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 2단계: 해서로 변환하기                                                   */}
       {/* ===================================================================== */}
       {canShow(2) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-4">
-            <span>STEP 2</span>
-            <span>·</span>
+        <section className="glass-nature rounded-3xl p-5 sm:p-9 border border-primary/10 shadow-sm text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/8 text-primary t-meta font-bold mb-4 whitespace-nowrap">
+            <span className="t-kicker">STEP 2</span>
+            <span className="opacity-30">|</span>
             <span>해서(楷書)로 변환</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground mb-6">
@@ -538,7 +538,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             {/* 변환 화살표 */}
             <div className="flex flex-col items-center text-primary">
               <span className="text-2xl sm:text-3xl font-black rotate-90 sm:rotate-0">➔</span>
-              <span className="text-[12px] font-bold text-foreground/45 mt-1">해서 변환</span>
+              <span className="text-xs font-bold text-foreground/45 mt-1">해서 변환</span>
             </div>
 
             {/* 해서 */}
@@ -595,11 +595,11 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 3단계: 최선생의 분해코드에 맞게 분해하기                                  */}
       {/* ===================================================================== */}
       {canShow(3) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm">
+        <section className="glass-nature rounded-3xl p-6 sm:p-10 border border-primary/10 shadow-sm">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-900 text-xs font-bold mb-3">
-              <span>STEP 3</span>
-              <span>·</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-900 t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 3</span>
+              <span className="opacity-30">|</span>
               <span>최선생의 분해코드</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -618,7 +618,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   <span className="text-2xl font-black text-[#b83a2d]">+</span>
                 )}
                 <div className="flex flex-col items-center bg-white rounded-2xl p-3.5 sm:p-4 border border-primary/15 shadow-sm min-w-[116px] sm:min-w-[134px]">
-                  <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-2">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-2">
                     {part.kind}
                   </span>
                   <div
@@ -645,7 +645,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
 
             {/* 완성 글자 */}
             <div className="flex flex-col items-center bg-primary/5 rounded-2xl p-3.5 sm:p-4 border-2 border-primary/30 min-w-[116px] sm:min-w-[134px]">
-              <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-2">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-2">
                 완성 소전
               </span>
               <div
@@ -718,7 +718,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   loading="lazy"
                 />
               )}
-              <p className="text-[12px] text-white/55 text-center">
+              <p className="text-xs text-white/55 text-center">
                 출처: 한자해례 채널 「기초자81」 영상 (최규화 · 저자 허락 게시)
               </p>
             </div>
@@ -742,7 +742,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   }}
                 />
               </div>
-              <figcaption className="text-[12px] text-foreground/45 mt-1.5 text-right">
+              <figcaption className="text-xs text-foreground/45 mt-1.5 text-right">
                 최규화, 『설문해자 540부수의 자형 분해』 {lesson.chart540.page}쪽 · 說文 {lesson.chart540.juan} · 부수{" "}
                 {String(lesson.chart540.num).padStart(3, "0")} {lesson.chart540.ch}
               </figcaption>
@@ -774,11 +774,11 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 4단계: 최선생의 분해코드 기본 의미 나열하기                                */}
       {/* ===================================================================== */}
       {canShow(4) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm">
+        <section className="glass-nature rounded-3xl p-6 sm:p-10 border border-primary/10 shadow-sm">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-600/10 text-emerald-900 text-xs font-bold mb-3">
-              <span>STEP 4</span>
-              <span>·</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-600/10 text-emerald-900 t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 4</span>
+              <span className="opacity-30">|</span>
               <span>분해코드의 기본 의미</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -809,7 +809,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                     )}
                   </div>
                   <div className="sm:hidden">
-                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                       {part.kind}
                     </span>
                     <div className="text-lg font-serif font-black text-foreground mt-0.5" style={KAISHU_FONT_STYLE}>
@@ -824,7 +824,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                       {part.code}
                     </span>
                     <span className="text-sm font-bold text-primary">{part.hun}</span>
-                    <span className="text-[12px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
                       {part.kind}
                     </span>
                   </div>
@@ -890,11 +890,11 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 5단계: 나열된 의미에서 글자의 의미가 확대 발전해 나가는 모습                 */}
       {/* ===================================================================== */}
       {canShow(5) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm">
+        <section className="glass-nature rounded-3xl p-6 sm:p-10 border border-primary/10 shadow-sm">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-3">
-              <span>STEP 5</span>
-              <span>·</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 text-primary t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 5</span>
+              <span className="opacity-30">|</span>
               <span>의미 확대 · 발전 지도</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -934,7 +934,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                         {stageLabels[idx] || `${idx + 1}단계 · 의미 발전`}
                       </span>
                     </div>
-                    <p className="text-sm sm:text-[15px] text-foreground/85 leading-[1.85]">
+                    <p className="text-sm sm:text-base text-foreground/85 leading-[1.85]">
                       {stepText}
                     </p>
                   </div>
@@ -1001,13 +1001,13 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 6단계: 소전체 → 해서 변환 겹쳐보기 (해서를 보면 소전체가 떠오르게!)          */}
       {/* ===================================================================== */}
       {canShow(6) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-bold mb-3">
-            <span>STEP 6</span>
-            <span>·</span>
-            <span>해서를 보면 소전이 떠오르게</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground mb-2">
+        <section className="glass-nature rounded-3xl p-5 sm:p-9 border border-primary/10 shadow-sm text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 6</span>
+              <span className="opacity-30">|</span>
+              <span>해서를 보면 소전이 떠오르게</span>
+            </div>
+          <h2 className="t-h2 text-foreground mb-2">
             소전체가 해서로 변하는 순간을 겹쳐 보세요
           </h2>
           <p className="text-xs sm:text-sm text-foreground/55 mb-6 max-w-lg mx-auto">
@@ -1057,10 +1057,10 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               </div>
 
               {/* 현재 비율 배지 */}
-              <span className="absolute top-2.5 left-3 text-[12px] font-black px-2 py-0.5 rounded-full bg-white/85 text-[#9c2f24] border border-[#b83a2d]/15">
+              <span className="absolute top-2.5 left-3 text-xs font-black px-2 py-0.5 rounded-full bg-white/85 text-[#9c2f24] border border-[#b83a2d]/15">
                 소전 {100 - morphValue}%
               </span>
-              <span className="absolute top-2.5 right-3 text-[12px] font-black px-2 py-0.5 rounded-full bg-white/85 text-primary border border-primary/15">
+              <span className="absolute top-2.5 right-3 text-xs font-black px-2 py-0.5 rounded-full bg-white/85 text-primary border border-primary/15">
                 해서 {morphValue}%
               </span>
             </div>
@@ -1177,13 +1177,13 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 7단계: 해서에서 소전으로 거꾸로 확인하는 작업                               */}
       {/* ===================================================================== */}
       {canShow(7) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-600/15 text-emerald-900 text-xs font-bold mb-3">
-            <span>STEP 7</span>
-            <span>·</span>
-            <span>거꾸로 확인하기 (해서 → 소전)</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground mb-2">
+        <section className="glass-nature rounded-3xl p-5 sm:p-9 border border-primary/10 shadow-sm text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-600/15 text-emerald-900 t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 7</span>
+              <span className="opacity-30">|</span>
+              <span>거꾸로 확인하기 (해서 → 소전)</span>
+            </div>
+          <h2 className="t-h2 text-foreground mb-2">
             해서를 보고 소전체를 떠올려 맞춰 보세요!
           </h2>
           <p className="text-xs sm:text-sm text-foreground/55 mb-5">
@@ -1386,11 +1386,11 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* 8단계: 소전체 글자와 이어지는 글자 · 낱말 · 늘어나는 소전체 확장하기         */}
       {/* ===================================================================== */}
       {canShow(8) && (
-        <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-6 sm:p-10 border border-primary/10 shadow-sm space-y-8">
+        <section className="glass-nature rounded-3xl p-6 sm:p-10 border border-primary/10 shadow-sm space-y-8">
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-bold mb-3">
-              <span>STEP 8</span>
-              <span>·</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] t-meta font-bold mb-3 whitespace-nowrap">
+              <span className="t-kicker">STEP 8</span>
+              <span className="opacity-30">|</span>
               <span>글자 · 낱말 · 소전체 확장</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -1408,7 +1408,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 <span>🌳</span>
                 <span>이어지는 소전체 글자들 ({lesson.relatedChars.length}자)</span>
               </h3>
-              <span className="text-[12px] text-foreground/45 font-semibold">
+              <span className="text-xs text-foreground/45 font-semibold">
                 글자를 누르면 크게 비교할 수 있어요
               </span>
             </div>
@@ -1430,7 +1430,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   <div className="text-lg font-bold text-foreground leading-none" style={KAISHU_FONT_STYLE}>
                     {rc.ch}
                   </div>
-                  <div className="text-[12px] text-foreground/60 font-medium text-center leading-tight line-clamp-1">
+                  <div className="text-xs text-foreground/60 font-medium text-center leading-tight line-clamp-1">
                     {rc.hun}
                   </div>
                 </button>
@@ -1530,7 +1530,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           onClick={() => setShowListModal(false)}
         >
           <div
-            className="w-full max-w-3xl max-h-[86vh] bg-[#fdfdfc] rounded-[28px] border border-primary/15 shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[86vh] bg-[#fdfdfc] rounded-3xl border border-primary/15 shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 sm:p-6 border-b border-primary/10 flex items-center justify-between gap-3">
@@ -1578,7 +1578,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                         : "border-primary/10 bg-white hover:border-[#b83a2d]/40"
                     }`}
                   >
-                    <div className="w-full flex items-center justify-between text-[12px] font-bold">
+                    <div className="w-full flex items-center justify-between text-xs font-bold">
                       <span className="text-foreground/40">{String(item.no).padStart(2, "0")}</span>
                       {done ? (
                         <span className="text-[#b83a2d] font-black">完</span>
@@ -1595,7 +1595,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                     <div className="text-sm font-bold text-foreground leading-none" style={KAISHU_FONT_STYLE}>
                       {item.isSpecialBeast ? item.hun : item.displayKaishu}
                     </div>
-                    <div className="text-[12px] text-foreground/55 line-clamp-1">{item.hun}</div>
+                    <div className="text-xs text-foreground/55 line-clamp-1">{item.hun}</div>
                   </button>
                 );
               })}
@@ -1613,7 +1613,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           onClick={() => setShowPrincipleModal(false)}
         >
           <div
-            className="w-full max-w-3xl max-h-[86vh] bg-[#fdfdfc] rounded-[28px] border border-primary/15 shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[86vh] bg-[#fdfdfc] rounded-3xl border border-primary/15 shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 sm:p-6 border-b border-primary/10 flex items-center justify-between gap-3">
@@ -1650,7 +1650,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                         </span>
                         <span className="text-xs font-bold text-primary">({pos})</span>
                       </div>
-                      <p className="text-[12px] text-foreground/70 mt-1 leading-snug">{meanings}</p>
+                      <p className="text-xs text-foreground/70 mt-1 leading-snug">{meanings}</p>
                     </div>
                   ))}
                 </div>
@@ -1684,19 +1684,19 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                             {b.ch}
                           </span>
                           <span className="text-xs font-bold text-primary">{b.hun}</span>
-                          <span className="text-[12px] text-foreground/45">· {b.kind}</span>
+                          <span className="text-xs text-foreground/45">· {b.kind}</span>
                         </div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {b.mean.map((m, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-[12px] font-bold"
+                              className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-bold"
                             >
                               {m}
                             </span>
                           ))}
                         </div>
-                        <p className="text-[12px] text-foreground/65 mt-1.5 leading-relaxed line-clamp-3">
+                        <p className="text-xs text-foreground/65 mt-1.5 leading-relaxed line-clamp-3">
                           {b.say}
                         </p>
                       </div>
@@ -1718,7 +1718,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           onClick={() => setZoomedRelated(null)}
         >
           <div
-            className="w-full max-w-md bg-[#fdfdfc] rounded-[28px] p-6 border border-primary/15 shadow-2xl text-center"
+            className="w-full max-w-md bg-[#fdfdfc] rounded-3xl p-6 border border-primary/15 shadow-2xl text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -1736,7 +1736,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
 
             <div className="flex items-center justify-center gap-5 my-4">
               <div className="flex flex-col items-center gap-1.5">
-                <span className="text-[12px] font-bold text-[#9c2f24]">소전체</span>
+                <span className="text-xs font-bold text-[#9c2f24]">소전체</span>
                 <div
                   className="w-32 h-32 rounded-2xl border-2 border-[#b83a2d]/20 flex items-center justify-center"
                   style={HANJI_GRID_STYLE}
@@ -1746,7 +1746,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               </div>
               <span className="text-xl font-black text-primary">↔</span>
               <div className="flex flex-col items-center gap-1.5">
-                <span className="text-[12px] font-bold text-primary">해서체</span>
+                <span className="text-xs font-bold text-primary">해서체</span>
                 <div className="w-32 h-32 rounded-2xl border-2 border-primary/20 bg-white flex items-center justify-center">
                   <span className="text-6xl font-bold text-foreground" style={KAISHU_FONT_STYLE}>
                     {zoomedRelated.ch}

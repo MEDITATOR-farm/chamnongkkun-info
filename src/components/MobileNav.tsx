@@ -135,7 +135,7 @@ export default function MobileNav() {
             <div className="overflow-y-auto px-3 pt-3 pb-2 space-y-4">
               {MORE_GROUPS.map((group) => (
                 <div key={group.title}>
-                  <h3 className="px-2 mb-1.5 text-[12px] font-black tracking-wider text-primary/80">
+                  <h3 className="px-2 mb-1.5 text-xs font-black tracking-wider text-primary/80">
                     {group.title}
                   </h3>
                   <ul className="grid grid-cols-3 gap-1">
@@ -147,8 +147,8 @@ export default function MobileNav() {
                           className="flex min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
                         >
                           <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
-                          <span className="text-[12px] font-bold text-foreground">{label}</span>
-                          <span className="text-[12px] leading-tight text-foreground/65 line-clamp-1">{desc}</span>
+                          <span className="text-xs font-bold text-foreground">{label}</span>
+                          <span className="text-xs leading-tight text-foreground/65 line-clamp-1">{desc}</span>
                         </Link>
                       </li>
                     ))}
@@ -161,7 +161,7 @@ export default function MobileNav() {
               <Link
                 href="/"
                 onClick={(e) => handleSheetLinkClick("/", e)}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary/5 text-[12px] font-bold text-primary"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary/5 text-xs font-bold text-primary"
               >
                 🏡 홈으로
               </Link>
@@ -196,7 +196,7 @@ export default function MobileNav() {
                 className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 min-h-[52px] py-1 rounded-xl transition-all active:scale-95"
               >
                 <span
-                  className={`text-[19px] leading-none transition-all ${
+                  className={`text-lg leading-none transition-all ${
                     isActive ? "scale-110 drop-shadow-sm" : "opacity-70 grayscale"
                   }`}
                   aria-hidden="true"
@@ -204,7 +204,7 @@ export default function MobileNav() {
                   {icon}
                 </span>
                 <span
-                  className={`text-[12px] leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${
+                  className={`text-xs leading-tight font-bold tracking-tight whitespace-nowrap transition-colors ${
                     isActive ? "text-primary" : "text-foreground/70"
                   }`}
                 >
@@ -222,12 +222,12 @@ export default function MobileNav() {
             className="flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 min-h-[52px] py-1 rounded-xl transition-all active:scale-95"
           >
             <span
-              className={`text-[19px] leading-none ${moreOpen ? "" : "opacity-70 grayscale"}`}
+              className={`text-lg leading-none ${moreOpen ? "" : "opacity-70 grayscale"}`}
               aria-hidden="true"
             >
               ⋯
             </span>
-            <span className="text-[12px] leading-tight font-bold tracking-tight text-foreground/70">
+            <span className="text-xs leading-tight font-bold tracking-tight text-foreground/70">
               전체메뉴
             </span>
           </button>

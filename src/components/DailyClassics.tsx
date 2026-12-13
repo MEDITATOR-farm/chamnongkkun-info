@@ -64,13 +64,13 @@ function CardHead({
       <div className="flex items-center gap-2.5 min-w-0">
         <span
           aria-hidden="true"
-          className="shrink-0 w-8 h-8 rounded-full bg-primary/5 border border-primary/15 flex items-center justify-center font-serif text-[13px] font-black text-primary"
+          className="shrink-0 w-8 h-8 rounded-full bg-primary/5 border border-primary/15 flex items-center justify-center font-serif text-sm font-black text-primary"
         >
           {badge}
         </span>
         <div className="min-w-0">
-          <p className="text-[12px] font-black tracking-[0.16em] uppercase text-secondary-ink">{label}</p>
-          <p className="text-[12px] font-semibold text-foreground/70 truncate">{meta}</p>
+          <p className="text-xs font-black tracking-[0.16em] uppercase text-secondary-ink">{label}</p>
+          <p className="text-xs font-semibold text-foreground/70 truncate">{meta}</p>
         </div>
       </div>
       <KakaoShareButton title={share.title} text={share.text} url="/#wisdom" label="공유" compact />
@@ -86,14 +86,14 @@ function ClassicText({ original, reading }: { original: string; reading: string 
   return (
     <div>
       <p
-        className={`font-serif text-[15px] leading-[1.85] text-foreground/90 ${
+        className={`font-serif text-base leading-[1.85] text-foreground/90 ${
           isLong && !open ? "line-clamp-4" : ""
         }`}
       >
         {original}
       </p>
       <p
-        className={`mt-3 text-[15px] leading-[1.85] text-foreground/70 break-keep ${
+        className={`mt-3 text-base leading-[1.85] text-foreground/70 break-keep ${
           isLong && !open ? "line-clamp-3" : ""
         }`}
       >
@@ -104,7 +104,7 @@ function ClassicText({ original, reading }: { original: string; reading: string 
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-[12px] font-bold text-primary hover:text-primary/80 transition-colors"
+          className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-xs font-bold text-primary hover:text-primary/80 transition-colors"
         >
           {open ? "접기" : "전문 보기"} <span aria-hidden="true">{open ? "↑" : "↓"}</span>
         </button>
@@ -193,7 +193,7 @@ export default function DailyClassics({
             <p className="mt-4 font-serif text-base font-medium text-foreground/90 leading-relaxed border-l-2 border-secondary/30 pl-3">
               {idiom.meaning}
             </p>
-            <p className="mt-2 text-[15px] text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
+            <p className="mt-2 text-base text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
           </div>
           <div className="mt-4 pt-3 border-t border-primary/10">
             <Link
@@ -218,7 +218,7 @@ export default function DailyClassics({
           />
           <ClassicText original={analect.original} reading={analect.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-[15px] leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
+            <p className="text-base leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
               {analect.comment}
             </p>
           </div>
@@ -236,7 +236,7 @@ export default function DailyClassics({
           />
           <ClassicText original={dao.original} reading={dao.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-[15px] leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
+            <p className="text-base leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
               {dao.comment}
             </p>
           </div>

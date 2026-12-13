@@ -69,20 +69,20 @@ export default function FarmGallery({
       {/* 중앙 수직선 - 모바일에서는 숨김 */}
       <div className="absolute hidden md:block left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-primary/30 via-primary/10 to-transparent -translate-x-1/2" />
 
-      <div className="space-y-16 md:space-y-28">
+      <div className="space-y-14 md:space-y-24">
         {monthKeys.map((monthKey) => (
           <div key={monthKey} className="relative">
 
             {/* 월별 배지 — 스크롤해도 따라오지 않게 두어 아래 일기 날짜를 가리지 않습니다. */}
-            <div className="mb-8 md:mb-12 flex items-center justify-center gap-4">
+            <div className="mb-6 md:mb-10 flex items-center justify-center gap-4">
               <span className="hidden md:block h-px flex-1 max-w-[160px] bg-gradient-to-r from-transparent to-primary/20" />
-              <div className="bg-primary text-white px-5 py-2 rounded-full font-serif font-bold shadow-xl shadow-primary/20 flex items-center gap-2 text-sm">
+              <div className="bg-primary text-white px-4 py-1.5 rounded-full font-serif font-bold shadow-md shadow-primary/20 flex items-center gap-2 t-caption">
                 🗓️ {monthKey}
               </div>
               <span className="hidden md:block h-px flex-1 max-w-[160px] bg-gradient-to-l from-transparent to-primary/20" />
             </div>
 
-            <div className="space-y-12 md:space-y-20">
+            <div className="space-y-10 md:space-y-16">
               {groupedDiaries[monthKey].map((diary, index) => {
                 const globalIndex = diaries.indexOf(diary);
                 const isRight = globalIndex % 2 === 1;
@@ -109,12 +109,12 @@ export default function FarmGallery({
                     >
                       <div className="mb-4">
                         <div className="flex items-center justify-between md:block">
-                          <span className="text-secondary-ink font-black tracking-widest text-[12px] uppercase">
+                          <span className="text-secondary-ink t-kicker">
                             RECORD No.{diaries.length - globalIndex}
                           </span>
-                          <div className="text-foreground/70 font-bold text-xs md:mt-0.5">{diary.date}</div>
+                          <div className="text-foreground/70 font-bold t-meta md:mt-0.5">{diary.date}</div>
                         </div>
-                        <h3 className="text-xl md:text-2xl font-serif font-bold text-foreground mt-2 leading-snug text-balance">
+                        <h3 className="t-h3 text-foreground mt-1.5">
                           {diary.title}
                         </h3>
                       </div>
@@ -181,7 +181,7 @@ export default function FarmGallery({
                                   decoding="async"
                                 />
                                 {images.length > 1 && (
-                                  <div className="absolute top-4 right-4 bg-black/60 text-white text-[12px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
+                                  <div className="absolute top-3 right-3 bg-black/60 text-white t-meta font-black px-2.5 py-1 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
                                     {idx + 1} / {images.length}
                                   </div>
                                 )}
@@ -196,13 +196,13 @@ export default function FarmGallery({
                       )}
 
                       {diary.content && (
-                        <p className="mt-4 sm:mt-5 text-foreground/70 leading-relaxed text-[15px] sm:text-base line-clamp-3">
+                        <p className="mt-3.5 t-body text-foreground/70 line-clamp-3">
                           {diary.content}
                         </p>
                       )}
 
                       <div className="mt-3 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-primary">
+                        <span className="inline-flex items-center gap-1 t-meta font-bold text-primary">
                           일기 읽기 <span aria-hidden="true">→</span>
                         </span>
                         <KakaoShareButton

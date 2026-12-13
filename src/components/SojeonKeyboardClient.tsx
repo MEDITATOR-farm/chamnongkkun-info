@@ -2456,7 +2456,7 @@ export default function SojeonKeyboardClient() {
       {/* ================================================================= */}
       {/* 1. 실시간 소전체 족자 미리보기 (모바일 상단 고정 한 화면 편집!)             */}
       {/* ================================================================= */}
-      <section className="rounded-[24px] sm:rounded-[28px] bg-white/90 border border-primary/10 shadow-sm">
+      <section className="rounded-[24px] sm:rounded-3xl bg-white/90 border border-primary/10 shadow-sm">
         {/* PC 상단 컨트롤 바 */}
         <div className="hidden md:flex px-5 py-2.5 rounded-t-[28px] bg-primary/[0.03] border-b border-primary/10 flex-wrap items-center justify-between gap-2">
           {/* 1줄: 보기 모드 + 가로/세로 + 글자 크기 (모바일에서 가장 자주 쓰는 버튼 바로 노출) */}
@@ -2502,7 +2502,7 @@ export default function SojeonKeyboardClient() {
                   key={opt.px}
                   type="button"
                   onClick={() => setGlyphSize(opt.px)}
-                  className={`px-2 sm:px-2.5 min-h-[32px] text-[12px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
+                  className={`px-2 sm:px-2.5 min-h-[32px] text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
                     glyphSize === opt.px
                       ? "bg-primary text-white"
                       : "text-foreground/65 hover:bg-primary/5"
@@ -2545,7 +2545,7 @@ export default function SojeonKeyboardClient() {
                 className="flex items-center rounded-lg border border-foreground/15 bg-white overflow-hidden"
                 title="족자 가로 폭 조절 (세밀 조절은 족자·직인 패널)"
               >
-                <span className="px-1.5 text-[12px] font-bold text-foreground/50 select-none">폭</span>
+                <span className="px-1.5 text-xs font-bold text-foreground/50 select-none">폭</span>
                 {(
                   [
                     { label: "좁", val: 65 },
@@ -2562,7 +2562,7 @@ export default function SojeonKeyboardClient() {
                       key={w.label}
                       type="button"
                       onClick={() => setScrollWidthPct(w.val)}
-                      className={`px-2 min-h-[30px] text-[12px] font-bold cursor-pointer ${
+                      className={`px-2 min-h-[30px] text-xs font-bold cursor-pointer ${
                         isAct
                           ? "bg-foreground text-white"
                           : "text-foreground/65 hover:bg-primary/5"
@@ -2690,7 +2690,7 @@ export default function SojeonKeyboardClient() {
 
           {/* 모바일 수정 중 안내 줄 */}
           {editingNote && (
-            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 border-b border-[#b83a2d]/15 flex items-center justify-between gap-2 text-[12px]">
+            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 border-b border-[#b83a2d]/15 flex items-center justify-between gap-2 text-xs">
               <span className="font-black text-[#9c2f24] truncate">
                 ✏️ 「{editingNote.title}」 수정 중
               </span>
@@ -2773,7 +2773,7 @@ export default function SojeonKeyboardClient() {
                 ) : (
                   <div
                     style={{ width: `${px}px`, height: `${px}px` }}
-                    className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-[12px] font-serif font-bold leading-none p-0.5 shadow-xs pointer-events-none select-none shrink-0"
+                    className="rounded-[4px] bg-[#B8291E] text-[#f8f3e6] grid grid-cols-2 grid-rows-2 place-items-center text-xs font-serif font-bold leading-none p-0.5 shadow-xs pointer-events-none select-none shrink-0"
                   >
                     <span>之</span>
                     <span>參</span>
@@ -2793,7 +2793,7 @@ export default function SojeonKeyboardClient() {
 
               const renderSealTag = (key: SealItemKey) =>
                 selectedSealKey === key || draggingSealKey === key ? (
-                  <span className="pointer-events-none select-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#b83a2d] text-white text-[12px] font-black whitespace-nowrap shadow-xs">
+                  <span className="pointer-events-none select-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#b83a2d] text-white text-xs font-black whitespace-nowrap shadow-xs">
                     {SEAL_ITEM_LABELS[key]}
                   </span>
                 ) : null;
@@ -2896,7 +2896,7 @@ export default function SojeonKeyboardClient() {
                   {text.trim().length === 0 ? (
                     <div className="h-[72px] sm:h-[110px] flex flex-col items-center justify-center text-center text-foreground/45 text-xs sm:text-sm px-2">
                       <p className="font-bold mb-1">아래 입력창에 한글을 적고 「漢 한자」 키를 눌러 보세요</p>
-                      <p className="text-[12px] sm:text-xs">
+                      <p className="text-xs sm:text-xs">
                         해서체 한자를 고르면 이곳 족자에 소전체 글자가 바로 찍힙니다.
                       </p>
                     </div>
@@ -2978,7 +2978,7 @@ export default function SojeonKeyboardClient() {
                                     />
                                   )}
                                   {viewMode === "both" && (
-                                    <span className="mt-0.5 text-[12px] sm:text-xs font-serif font-bold text-foreground/70 leading-tight">
+                                    <span className="mt-0.5 text-xs sm:text-xs font-serif font-bold text-foreground/70 leading-tight">
                                       {ch}
                                     </span>
                                   )}
@@ -3170,7 +3170,7 @@ export default function SojeonKeyboardClient() {
                     className="absolute z-10 pointer-events-none select-none"
                   >
                     <span
-                      className="text-[12px] sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest"
+                      className="text-xs sm:text-xs font-serif font-semibold text-foreground/75 leading-tight tracking-widest"
                       style={{ writingMode: "vertical-rl" }}
                     >
                       {colophonText.trim()}
@@ -3424,7 +3424,7 @@ export default function SojeonKeyboardClient() {
             <div
               className={`${
                 mobileTab === "seal" || Boolean(selectedSealKey) ? "block" : "hidden md:block"
-              } px-2.5 py-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-1.5 text-[12px]`}
+              } px-2.5 py-2 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-1.5 text-xs`}
             >
               {/* 1줄: 조절할 도장 선택 탭 (두인 / 성명인 / 아호인 ... / 전체 함께) */}
               <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -3439,7 +3439,7 @@ export default function SojeonKeyboardClient() {
                         key={k}
                         type="button"
                         onClick={() => setSelectedSealKey(k)}
-                        className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:px-2 md:py-0.5 rounded-full text-[12px] font-bold transition-all cursor-pointer ${
+                        className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:px-2 md:py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                           isSel
                             ? "bg-[#b83a2d] text-white shadow-xs"
                             : "bg-white text-foreground/75 border border-[#b83a2d]/20 hover:border-[#b83a2d]"
@@ -3453,7 +3453,7 @@ export default function SojeonKeyboardClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedSealKey("all")}
-                      className={`px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:py-0.5 rounded-full text-[12px] font-bold transition-all cursor-pointer ${
+                      className={`px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                         activeEditSealTarget === "all"
                           ? "bg-foreground text-white"
                           : "bg-foreground/5 text-foreground/60 hover:bg-foreground/10"
@@ -3471,7 +3471,7 @@ export default function SojeonKeyboardClient() {
                     <button
                       type="button"
                       onClick={handleResetAllSealLayout}
-                      className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-[12px] font-bold cursor-pointer whitespace-nowrap"
+                      className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 md:py-0.5 rounded-full bg-white border border-[#b83a2d]/25 text-[#9c2f24] text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
                       ↺ 전체 초기화
                     </button>
@@ -3480,7 +3480,7 @@ export default function SojeonKeyboardClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedSealKey(null)}
-                      className="md:hidden min-h-[44px] md:min-h-0 inline-flex items-center px-2 py-1 rounded-full bg-white border border-primary/15 text-foreground/60 text-[12px] font-bold cursor-pointer"
+                      className="md:hidden min-h-[44px] md:min-h-0 inline-flex items-center px-2 py-1 rounded-full bg-white border border-primary/15 text-foreground/60 text-xs font-bold cursor-pointer"
                     >
                       닫기 ✕
                     </button>
@@ -3669,7 +3669,7 @@ export default function SojeonKeyboardClient() {
                         key={opt.px}
                         type="button"
                         onClick={() => setGlyphSize(opt.px)}
-                        className={`px-2.5 py-1.5 text-[12px] font-bold cursor-pointer ${
+                        className={`px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                           glyphSize === opt.px
                             ? "bg-primary text-white"
                             : "text-foreground/65"
@@ -3691,7 +3691,7 @@ export default function SojeonKeyboardClient() {
                         key={bg.id}
                         type="button"
                         onClick={() => setPaperBg(bg.id)}
-                        className={`px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg text-[12px] font-bold cursor-pointer ${
+                        className={`px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                           paperBg === bg.id
                             ? "bg-foreground text-white"
                             : "bg-white text-foreground/70 border border-foreground/15"
@@ -3705,7 +3705,7 @@ export default function SojeonKeyboardClient() {
 
                 {/* 족자 가로 폭 조절 (버튼 + 슬라이더) */}
                 <div className="pt-1.5 border-t border-primary/10 space-y-1">
-                  <div className="flex items-center justify-between text-[12px] font-bold">
+                  <div className="flex items-center justify-between text-xs font-bold">
                     <span className="text-foreground/75">↔ 족자 가로 폭 ({scrollWidthPct}%)</span>
                     <div className="flex items-center gap-1">
                       {(
@@ -3719,7 +3719,7 @@ export default function SojeonKeyboardClient() {
                           key={w.label}
                           type="button"
                           onClick={() => setScrollWidthPct(w.val)}
-                          className={`px-2 py-0.5 rounded-md border text-[12px] font-bold cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-md border text-xs font-bold cursor-pointer ${
                             scrollWidthPct === w.val
                               ? "bg-foreground text-white border-foreground"
                               : "bg-white text-foreground/65 border-primary/15"
@@ -3770,7 +3770,7 @@ export default function SojeonKeyboardClient() {
                     </button>
                   </div>
                   {/* 출력 해상도 */}
-                  <div className="inline-flex items-center rounded-full border border-primary/15 bg-white p-0.5 text-[12px]">
+                  <div className="inline-flex items-center rounded-full border border-primary/15 bg-white p-0.5 text-xs">
                     {(
                       [
                         { id: "compact", label: "소" },
@@ -3799,12 +3799,12 @@ export default function SojeonKeyboardClient() {
                     {showCommentary && (
                       <>
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="text-[12px] font-black text-primary">📖 족자 아래 해설(풀이)</span>
+                          <span className="text-xs font-black text-primary">📖 족자 아래 해설(풀이)</span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={handleAutoFillCommentary}
-                              className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-primary text-white text-[12px] font-bold cursor-pointer"
+                              className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-primary text-white text-xs font-bold cursor-pointer"
                             >
                               ✨ 사전 뜻 자동 채우기
                             </button>
@@ -3812,7 +3812,7 @@ export default function SojeonKeyboardClient() {
                               <button
                                 type="button"
                                 onClick={() => setCommentaryText("")}
-                                className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-white border border-primary/15 text-foreground/65 text-[12px] font-bold cursor-pointer"
+                                className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-white border border-primary/15 text-foreground/65 text-xs font-bold cursor-pointer"
                               >
                                 지우기
                               </button>
@@ -3830,7 +3830,7 @@ export default function SojeonKeyboardClient() {
                       </>
                     )}
                     <div className="pt-1 space-y-1">
-                      <div className="flex items-center justify-between text-[12px] font-bold">
+                      <div className="flex items-center justify-between text-xs font-bold">
                         <span className="text-primary">🔡 해설·해서 글자 크기 ({commentaryScalePct}%)</span>
                         <div className="flex items-center gap-1">
                           {(
@@ -3845,7 +3845,7 @@ export default function SojeonKeyboardClient() {
                               key={opt.label}
                               type="button"
                               onClick={() => setCommentaryScalePct(opt.val)}
-                              className={`px-1.5 py-0.5 rounded-md border text-[12px] font-bold cursor-pointer ${
+                              className={`px-1.5 py-0.5 rounded-md border text-xs font-bold cursor-pointer ${
                                 commentaryScalePct === opt.val
                                   ? "bg-primary text-white border-primary"
                                   : "bg-white text-foreground/65 border-primary/15"
@@ -3891,21 +3891,21 @@ export default function SojeonKeyboardClient() {
                 <button
                   type="button"
                   onClick={handleCopyForHwp}
-                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-emerald-600/10 text-emerald-800 text-[12px] font-bold cursor-pointer"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-emerald-600/10 text-emerald-800 text-xs font-bold cursor-pointer"
                 >
                   📄 한글·워드 복사
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyUnicodeSeal}
-                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-primary/10 text-primary text-[12px] font-bold cursor-pointer"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold cursor-pointer"
                 >
                   篆 소전코드
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyStudyFormat}
-                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-foreground/5 text-foreground/80 text-[12px] font-bold cursor-pointer"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-foreground/5 text-foreground/80 text-xs font-bold cursor-pointer"
                 >
                   📖 훈음 병기
                 </button>
@@ -3918,7 +3918,7 @@ export default function SojeonKeyboardClient() {
                       setCursorPos(s.text.length);
                       setHanjaOpen(false);
                     }}
-                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-amber-600/10 text-amber-900 text-[12px] font-bold cursor-pointer"
+                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-amber-600/10 text-amber-900 text-xs font-bold cursor-pointer"
                   >
                     예시: {s.label}
                   </button>
@@ -3940,7 +3940,7 @@ export default function SojeonKeyboardClient() {
                       <button
                         type="button"
                         onClick={handleAutoFillCommentary}
-                        className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-primary text-white text-[12px] font-bold hover:opacity-95 cursor-pointer"
+                        className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-primary text-white text-xs font-bold hover:opacity-95 cursor-pointer"
                       >
                         ✨ 사전 뜻 자동 채우기
                       </button>
@@ -3948,7 +3948,7 @@ export default function SojeonKeyboardClient() {
                         <button
                           type="button"
                           onClick={() => setCommentaryText("")}
-                          className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-white border border-primary/15 text-foreground/65 text-[12px] font-bold hover:text-red-600 cursor-pointer"
+                          className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-white border border-primary/15 text-foreground/65 text-xs font-bold hover:text-red-600 cursor-pointer"
                         >
                           지우기
                         </button>
@@ -3967,7 +3967,7 @@ export default function SojeonKeyboardClient() {
               )}
               <div className={`flex flex-wrap items-center justify-between gap-2 ${showCommentary ? "pt-1 border-t border-primary/10" : ""}`}>
                 <div className="flex items-center gap-1.5 flex-1 min-w-[240px]">
-                  <span className="text-[12px] font-bold text-primary whitespace-nowrap">
+                  <span className="text-xs font-bold text-primary whitespace-nowrap">
                     🔡 해설·해서 글자 크기 ({commentaryScalePct}%)
                   </span>
                   <button
@@ -4009,7 +4009,7 @@ export default function SojeonKeyboardClient() {
                       key={opt.label}
                       type="button"
                       onClick={() => setCommentaryScalePct(opt.val)}
-                      className={`px-2 py-0.5 rounded-md border text-[12px] font-bold cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md border text-xs font-bold cursor-pointer ${
                         commentaryScalePct === opt.val
                           ? "bg-primary text-white border-primary"
                           : "bg-white text-foreground/65 border-primary/15 hover:bg-primary/5"
@@ -4049,7 +4049,7 @@ export default function SojeonKeyboardClient() {
                 </div>
                 <Link
                   href="/sojeon-stamp"
-                  className="px-2.5 py-1 rounded-full bg-[#b83a2d] text-white text-[12px] font-bold hover:bg-[#9c2f24]"
+                  className="px-2.5 py-1 rounded-full bg-[#b83a2d] text-white text-xs font-bold hover:bg-[#9c2f24]"
                 >
                   + 새 도장 만들기 →
                 </Link>
@@ -4059,7 +4059,7 @@ export default function SojeonKeyboardClient() {
                 {/* 표구 스타일 + 족자 가로 폭 미세 조절 */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div>
-                    <div className="text-[12px] font-bold text-foreground/60 mb-1.5">표구 스타일 (한지)</div>
+                    <div className="text-xs font-bold text-foreground/60 mb-1.5">표구 스타일 (한지)</div>
                     <div className="flex gap-1">
                       {(
                         [
@@ -4075,7 +4075,7 @@ export default function SojeonKeyboardClient() {
                             setPaperBg("hanji");
                             setFrameStyle(f.id);
                           }}
-                          className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-lg border text-[12px] font-bold cursor-pointer ${
+                          className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-lg border text-xs font-bold cursor-pointer ${
                             paperBg === "hanji" && frameStyle === f.id
                               ? "bg-foreground text-white border-foreground"
                               : "bg-background text-foreground/70 border-primary/15"
@@ -4087,7 +4087,7 @@ export default function SojeonKeyboardClient() {
                     </div>
                   </div>
                   <label className="block pt-1 border-t border-primary/10">
-                    <div className="flex items-center justify-between text-[12px] font-bold text-foreground/70 mb-0.5">
+                    <div className="flex items-center justify-between text-xs font-bold text-foreground/70 mb-0.5">
                       <span>↔ 족자 가로 폭</span>
                       <span className="text-[#9c2f24]">{scrollWidthPct}%</span>
                     </div>
@@ -4106,14 +4106,14 @@ export default function SojeonKeyboardClient() {
                 {/* 직인 위치 (프리셋 + 개별 자유 드래그 안내) */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[12px] font-bold text-foreground/60">낙관 · 직인 위치</span>
+                    <span className="text-xs font-bold text-foreground/60">낙관 · 직인 위치</span>
                     {(Object.keys(sealItemPositions).length > 0 ||
                       Object.keys(sealItemScales).length > 0 ||
                       stampScalePct !== 100) && (
                       <button
                         type="button"
                         onClick={handleResetAllSealLayout}
-                        className="text-[12px] font-bold text-[#9c2f24] hover:underline cursor-pointer"
+                        className="text-xs font-bold text-[#9c2f24] hover:underline cursor-pointer"
                       >
                         ↺ 기본 위치로
                       </button>
@@ -4142,7 +4142,7 @@ export default function SojeonKeyboardClient() {
                             return next;
                           });
                         }}
-                        className={`py-1 min-h-[44px] md:min-h-0 inline-flex items-center rounded-lg border text-[12px] font-bold cursor-pointer ${
+                        className={`py-1 min-h-[44px] md:min-h-0 inline-flex items-center rounded-lg border text-xs font-bold cursor-pointer ${
                           stampPosition === pos.id && !sealItemPositions.name && !sealItemPositions.pen
                             ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                             : "bg-background text-foreground/70 border-primary/15"
@@ -4152,7 +4152,7 @@ export default function SojeonKeyboardClient() {
                       </button>
                     ))}
                   </div>
-                  <p className="text-[12px] text-foreground/55 leading-snug">
+                  <p className="text-xs text-foreground/55 leading-snug">
                     ✥ 두인·성명인·아호인을 <strong>각각 따로 끌어</strong> 원하는 자리에 놓을 수 있습니다!
                   </p>
                 </div>
@@ -4160,7 +4160,7 @@ export default function SojeonKeyboardClient() {
                 {/* 직인 크기 — 선택한 도장 1개만 개별 조절 (원할 때만 '전체' 선택!) + 낙관 글씨 */}
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
-                    <span className="text-[12px] font-bold text-foreground/70">
+                    <span className="text-xs font-bold text-foreground/70">
                       {activeEditSealTarget && activeEditSealTarget !== "all"
                         ? `${SEAL_ITEM_LABELS[activeEditSealTarget]} 크기`
                         : "전체 직인 크기"}{" "}
@@ -4176,7 +4176,7 @@ export default function SojeonKeyboardClient() {
                           key={k}
                           type="button"
                           onClick={() => setSelectedSealKey(k)}
-                          className={`px-1.5 py-0.5 rounded-md border text-[12px] font-bold cursor-pointer ${
+                          className={`px-1.5 py-0.5 rounded-md border text-xs font-bold cursor-pointer ${
                             activeEditSealTarget === k
                               ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                               : "bg-background text-foreground/70 border-primary/15"
@@ -4189,7 +4189,7 @@ export default function SojeonKeyboardClient() {
                         <button
                           type="button"
                           onClick={() => setSelectedSealKey("all")}
-                          className={`px-1.5 py-0.5 rounded-md border text-[12px] font-bold cursor-pointer ${
+                          className={`px-1.5 py-0.5 rounded-md border text-xs font-bold cursor-pointer ${
                             activeEditSealTarget === "all"
                               ? "bg-foreground text-white border-foreground"
                               : "bg-background text-foreground/60 border-primary/15"
@@ -4271,14 +4271,14 @@ export default function SojeonKeyboardClient() {
               {stampVault.length > 0 ? (
                 <div className="p-2.5 rounded-xl bg-white border border-primary/10 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[12px] font-bold text-foreground/70">
+                    <span className="text-xs font-bold text-foreground/70">
                       내 직인함 ({stampVault.length}개) — 원하는 도장을 6종 전통 자리에 동시에 찍으세요
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={handleAutoAssignSealsByKind}
-                        className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 text-[12px] font-bold cursor-pointer"
+                        className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 text-xs font-bold cursor-pointer"
                       >
                         ✨ 종류별 자동 배치
                       </button>
@@ -4294,7 +4294,7 @@ export default function SojeonKeyboardClient() {
                             appreciation: "",
                           })
                         }
-                        className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/65 text-[12px] font-bold cursor-pointer"
+                        className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/65 text-xs font-bold cursor-pointer"
                       >
                         비우기
                       </button>
@@ -4314,12 +4314,12 @@ export default function SojeonKeyboardClient() {
                           }`}
                         >
                           {kindMeta && (
-                            <span className={`px-1.5 py-0.5 rounded-full text-[12px] font-bold ${kindMeta.badgeColor}`}>
+                            <span className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${kindMeta.badgeColor}`}>
                               {kindMeta.label}
                             </span>
                           )}
                           <img src={st.dataUrl} alt={st.label} className="h-10 w-auto max-w-[52px] object-contain" />
-                          <span className="text-[12px] font-bold text-foreground/75 truncate max-w-[78px]">
+                          <span className="text-xs font-bold text-foreground/75 truncate max-w-[78px]">
                             {st.label}
                           </span>
                           <div className="grid grid-cols-3 gap-0.5 pt-0.5">
@@ -4337,7 +4337,7 @@ export default function SojeonKeyboardClient() {
                                       [k.id]: prev[k.id] === st.id ? "" : st.id,
                                     }));
                                   }}
-                                  className={`px-1.5 py-0.5 rounded text-[12px] font-bold cursor-pointer transition-colors ${
+                                  className={`px-1.5 py-0.5 rounded text-xs font-bold cursor-pointer transition-colors ${
                                     active
                                       ? k.badgeColor
                                       : "bg-foreground/10 text-foreground/70 hover:bg-foreground/15"
@@ -4388,12 +4388,12 @@ export default function SojeonKeyboardClient() {
                       {inspectedInfo?.[0] || "훈음 정보 없음"}
                     </span>
                     {inspectedInfo?.[4] && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[12px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
                         소전 출처: {inspectedInfo[4]}
                       </span>
                     )}
                   </div>
-                  <div className="text-[12px] text-foreground/60 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <div className="text-xs text-foreground/60 mt-0.5 flex items-center gap-2 flex-wrap">
                     <span>
                       유니코드 18.0 소전:{" "}
                       <strong className="font-mono">
@@ -4513,7 +4513,7 @@ export default function SojeonKeyboardClient() {
 
               <div className="flex items-center gap-1.5">
                 {/* 출력 이미지 크기 (콤팩트) */}
-                <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-[12px]">
+                <div className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.03] p-0.5 text-xs">
                   {(
                     [
                       { id: "compact", label: "소", title: "카톡용 (작게)" },
@@ -4582,19 +4582,19 @@ export default function SojeonKeyboardClient() {
           </div>
 
           {/* PC 상태 표시줄 */}
-          <div className="hidden md:flex mt-2 pt-2 border-t border-primary/10 flex-wrap items-center justify-between gap-1.5 text-[12px] text-foreground/55">
+          <div className="hidden md:flex mt-2 pt-2 border-t border-primary/10 flex-wrap items-center justify-between gap-1.5 text-xs text-foreground/55">
             <span className="flex items-center gap-1.5 flex-wrap">
               <span>
                 한자 <strong>{docStats.hanjaCount}</strong>자 → 소전{" "}
                 <strong className="text-[#9c2f24]">{docStats.sealCount}</strong>자
               </span>
               {sealFontReady && (
-                <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700 font-bold text-[12px]">
+                <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700 font-bold text-xs">
                   ✓ 유니코드 18 소전 글꼴
                 </span>
               )}
               {editingNote && (
-                <span className="inline-block px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] font-bold text-[12px]">
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] font-bold text-xs">
                   ✏️ 「{editingNote.title}」 수정 중
                 </span>
               )}
@@ -4625,17 +4625,17 @@ export default function SojeonKeyboardClient() {
       <section
         className={`${
           mobileTab === "input" ? "block" : "hidden md:block"
-        } rounded-[24px] sm:rounded-[28px] bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden`}
+        } rounded-[24px] sm:rounded-3xl bg-white border-2 border-[#b83a2d]/20 shadow-md overflow-hidden`}
       >
         {/* (A) 해서체 한자 후보 선택 바 — 한자 키를 누르면 열림 */}
         <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#faf6ee] border-b border-[#b83a2d]/15">
           <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="inline-flex items-center justify-center shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[12px] font-black">
+              <span className="inline-flex items-center justify-center shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-xs font-black">
                 漢 후보
               </span>
               {sealFontLoading && !sealFontReady && (
-                <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-900 text-[12px] font-bold">
+                <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-900 text-xs font-bold">
                   ⏳ 소전 서체 준비 중
                 </span>
               )}
@@ -4645,7 +4645,7 @@ export default function SojeonKeyboardClient() {
                   {lookupResult.items.length}자
                 </span>
               ) : (
-                <span className="text-[12px] sm:text-xs text-foreground/55 truncate">
+                <span className="text-xs sm:text-xs text-foreground/55 truncate">
                   한글 입력 후 「漢 한자」 키를 누르세요
                 </span>
               )}
@@ -4727,16 +4727,16 @@ export default function SojeonKeyboardClient() {
                         />
                       )}
                     </div>
-                    <span className="mt-1 text-[12px] font-bold text-foreground/70 max-w-[124px] truncate">
+                    <span className="mt-1 text-xs font-bold text-foreground/70 max-w-[124px] truncate">
                       {item.hun || item.reading}
                     </span>
                     {item.kind === "word" ? (
-                      <span className="mt-0.5 text-[12px] font-black text-amber-800">
+                      <span className="mt-0.5 text-xs font-black text-amber-800">
                         단어 · {Array.from(item.hanja).length}자
                       </span>
                     ) : (
                       item.isEdu && (
-                        <span className="mt-0.5 text-[12px] font-bold text-[#9c2f24]/80">
+                        <span className="mt-0.5 text-xs font-bold text-[#9c2f24]/80">
                           기초
                         </span>
                       )
@@ -4832,7 +4832,7 @@ export default function SojeonKeyboardClient() {
                 className="flex-1 min-h-[50px] rounded-2xl bg-[#b83a2d] hover:bg-[#9c2f24] active:scale-95 text-white font-black shadow-md shadow-[#b83a2d]/20 flex flex-col items-center justify-center transition-all cursor-pointer px-1"
               >
                 <span className="text-base sm:text-xl leading-none">漢 한자</span>
-                <span className="text-[12px] font-medium text-white/80 mt-1 truncate max-w-full">
+                <span className="text-xs font-medium text-white/80 mt-1 truncate max-w-full">
                   {lookupResult.targetReading
                     ? `‘${lookupResult.targetReading}’ 변환`
                     : "한자 변환"}
@@ -4933,7 +4933,7 @@ export default function SojeonKeyboardClient() {
               </span>
             </button>
             <span
-              className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${
+              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                 notesSyncState === "synced"
                   ? "bg-emerald-600/10 text-emerald-700"
                   : notesSyncState === "syncing"
@@ -4953,7 +4953,7 @@ export default function SojeonKeyboardClient() {
             <button
               type="button"
               onClick={handleManualSyncAll}
-              className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-[12px] font-bold cursor-pointer"
+              className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-bold cursor-pointer"
               title="PC와 모바일에서 만든 작품·직인을 지금 바로 불러옵니다"
             >
               🔄 동기화
@@ -4961,7 +4961,7 @@ export default function SojeonKeyboardClient() {
             <button
               type="button"
               onClick={() => setSyncDrawerOpen((v) => !v)}
-              className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full text-[12px] font-bold border cursor-pointer ${
+              className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full text-xs font-bold border cursor-pointer ${
                 syncDrawerOpen
                   ? "bg-foreground text-white border-foreground"
                   : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
@@ -4977,7 +4977,7 @@ export default function SojeonKeyboardClient() {
           <div className="p-3 rounded-2xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-2 text-xs">
             <p className="text-foreground/75 leading-relaxed">
               PC와 휴대폰에서 같은 <strong>공유 코드</strong>를 쓰면 소전 작품과 직인함이 서로 자동 공유됩니다. (기본 코드:{" "}
-              <code className="px-1.5 py-0.5 rounded bg-white border border-primary/15 font-mono text-[12px]">
+              <code className="px-1.5 py-0.5 rounded bg-white border border-primary/15 font-mono text-xs">
                 chamnongkkun
               </code>
               , 현재:{" "}
@@ -5063,7 +5063,7 @@ export default function SojeonKeyboardClient() {
               </p>
             ) : (
               <>
-                <p className="text-[12px] text-foreground/55 mb-2">
+                <p className="text-xs text-foreground/55 mb-2">
                   💡 카드를 누르면 <strong>글자·가로/세로·족자 폭·해설·직인 설정</strong>까지 그대로 불러와 바로 수정할 수 있습니다.
                 </p>
                 <div className="grid sm:grid-cols-2 gap-2.5">
@@ -5089,7 +5089,7 @@ export default function SojeonKeyboardClient() {
                               {note.title}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 rounded-full text-[12px] font-black shrink-0 ${
+                              className={`px-1.5 py-0.5 rounded-full text-xs font-black shrink-0 ${
                                 isEditingThis
                                   ? "bg-[#b83a2d] text-white"
                                   : "bg-[#b83a2d]/10 text-[#9c2f24]"
@@ -5098,17 +5098,17 @@ export default function SojeonKeyboardClient() {
                               {isEditingThis ? "수정 중" : "✏️ 수정"}
                             </span>
                           </div>
-                          <div className="text-[12px] text-foreground/70 truncate mt-1 font-serif">
+                          <div className="text-xs text-foreground/70 truncate mt-1 font-serif">
                             {note.text}
                           </div>
                           <div className="flex items-center gap-1 flex-wrap mt-1.5">
                             {cfg && (
                               <>
-                                <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-[12px] font-bold text-foreground/65">
+                                <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-xs font-bold text-foreground/65">
                                   {cfg.writingDir === "vertical" ? "세로" : "가로"}
                                 </span>
                                 {cfg.paperBg === "hanji" && (
-                                  <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-[12px] font-bold text-foreground/65">
+                                  <span className="px-1.5 py-0.5 rounded bg-white border border-primary/10 text-xs font-bold text-foreground/65">
                                     {cfg.frameStyle === "scroll"
                                       ? "족자"
                                       : cfg.frameStyle === "plaque"
@@ -5117,18 +5117,18 @@ export default function SojeonKeyboardClient() {
                                   </span>
                                 )}
                                 {cfg.showKaishuSubtitle && (
-                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-[12px] font-bold text-primary">
+                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-xs font-bold text-primary">
                                     해서
                                   </span>
                                 )}
                                 {cfg.showCommentary && cfg.commentaryText?.trim() && (
-                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-[12px] font-bold text-primary">
+                                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-xs font-bold text-primary">
                                     해설
                                   </span>
                                 )}
                               </>
                             )}
-                            <span className="text-[12px] text-foreground/45 ml-auto">
+                            <span className="text-xs text-foreground/45 ml-auto">
                               {formatNoteDateLabel(note.updatedAt)}
                             </span>
                           </div>
@@ -5155,7 +5155,7 @@ export default function SojeonKeyboardClient() {
       {/* ================================================================= */}
       {/* 4. 사용 안내 및 출처                                                 */}
       {/* ================================================================= */}
-      <section className="p-5 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[12px] sm:text-xs text-foreground/60 leading-relaxed space-y-2">
+      <section className="p-5 rounded-3xl bg-primary/[0.03] border border-primary/10 text-xs sm:text-xs text-foreground/60 leading-relaxed space-y-2">
         <div className="font-bold text-foreground/80 flex items-center justify-between flex-wrap gap-2">
           <span>💡 소전 한자 키보드(하이브리드) 활용 팁</span>
           <div className="flex items-center gap-3">
@@ -5269,7 +5269,7 @@ export default function SojeonKeyboardClient() {
                 </button>
               </div>
 
-              <p className="text-[12px] text-foreground/55 leading-relaxed text-center">
+              <p className="text-xs text-foreground/55 leading-relaxed text-center">
                 💡 스마트폰(특히 카카오톡 안에서 열었을 때)에서는 위 완성 이미지를{" "}
                 <strong>손가락으로 길게 꾹 눌러</strong> 바로 저장·전달할 수도 있어요!
               </p>

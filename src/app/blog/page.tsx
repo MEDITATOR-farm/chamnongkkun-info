@@ -4,6 +4,7 @@ import { getSortedPostsData } from "@/lib/posts";
 import SiteHeader from "@/components/SiteHeader";
 import ScrollToTop from "@/components/ScrollToTop";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import PageHeader from "@/components/PageHeader";
 
 const BASE_URL = "https://www.chamnongkkun.com";
 
@@ -54,35 +55,20 @@ export default function BlogIndexPage() {
       <SiteHeader />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-20 sm:pt-32 pb-16">
-        <header className="text-center mb-12 sm:mb-16 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[12px] sm:text-xs font-bold tracking-widest mb-4 uppercase">
-            GEOJE NEWS &amp; STORIES
-          </span>
-          <h1
-            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black tracking-tight mb-3 sm:mb-4"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            거제 소식 · 지난 이야기
-          </h1>
-          <p
-            className="text-sm sm:text-lg text-foreground/70 max-w-xl mx-auto leading-relaxed"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            거제의 축제와 행사, 지원금과 귀농 소식을
-            <br className="hidden sm:block" /> 차곡차곡 모아 두었습니다.
-          </p>
-        </header>
+        <PageHeader kicker="Geoje News" title="거제 소식 · 지난 이야기">
+          거제의 축제와 행사, 지원금과 귀농 소식을 차곡차곡 모아 두었습니다.
+        </PageHeader>
 
         {posts.length === 0 ? (
           <p className="text-center text-foreground/70 font-serif py-20">
             아직 정리된 이야기가 없습니다.
           </p>
         ) : (
-          <div className="grid gap-6 sm:gap-8 sm:grid-cols-2">
+          <div className="grid gap-5 sm:gap-6 sm:grid-cols-2">
             {posts.map((post) => (
               <article
                 key={post.slug}
-                className="glass-nature rounded-[28px] overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 transition-all duration-500"
+                className="glass-nature rounded-3xl overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300"
               >
                 <Link href={`/blog/${post.slug}`} className="block">
                   {post.thumbnail ? (
@@ -106,25 +92,25 @@ export default function BlogIndexPage() {
                     </div>
                   )}
                 </Link>
-                <div className="p-6 flex flex-col flex-1">
-                  <div className="flex items-center gap-2.5 mb-3 text-[12px] font-bold">
+                <div className="p-5 flex flex-col flex-1">
+                  <div className="flex items-center gap-2.5 mb-2.5 t-meta font-bold">
                     <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary">
                       {post.category}
                     </span>
                     <time className="text-foreground/70 font-medium">{post.date}</time>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-serif font-bold leading-snug text-balance mb-3">
+                  <h2 className="t-h2 mb-2.5">
                     <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors">
                       {post.title}
                     </Link>
                   </h2>
-                  <p className="text-sm text-foreground/70 leading-relaxed line-clamp-3 mb-4">
+                  <p className="t-body text-foreground/70 line-clamp-3 mb-3">
                     {post.summary}
                   </p>
                   <div className="mt-auto flex items-center justify-between gap-3">
                     <Link
                       href={`/blog/${post.slug}`}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-bold text-primary/80 hover:text-primary transition-colors"
+                      className="inline-flex items-center gap-1 min-h-[44px] t-caption font-bold text-primary/80 hover:text-primary transition-colors"
                     >
                       글 읽기 <span>→</span>
                     </Link>
@@ -143,7 +129,7 @@ export default function BlogIndexPage() {
           </div>
         )}
 
-        <div className="mt-16 text-center">
+        <div className="mt-12 text-center">
           <Link
             href="/"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border-2 border-primary/20 text-primary font-bold hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5"

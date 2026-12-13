@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
 import ScrollToTop from "@/components/ScrollToTop";
 import SojeonKeyboardClient from "@/components/SojeonKeyboardClient";
+import PageHeader from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "소전 한자 키보드 · 해서체 선택으로 소전체 입력 | 참농꾼",
@@ -35,23 +36,15 @@ export default function SojeonKeyboardPage() {
       <SiteHeader />
 
       <main className="max-w-4xl mx-auto px-3 sm:px-6 pt-16 sm:pt-28 pb-24 sm:pb-36">
-        <header className="text-center mb-2 sm:mb-7 reveal-up">
-          <span className="hidden sm:inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-xs font-bold tracking-widest mb-3 uppercase">
-            SOJEON KEYBOARD · 하이브리드 소전 한자 입력기
-          </span>
-          <h1
-            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-1 sm:mb-3"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            소전 한자 키보드
-          </h1>
-          <p
-            className="hidden sm:block text-sm sm:text-base text-foreground/65 max-w-xl mx-auto leading-relaxed px-2"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            한글 입력 → <strong>漢 한자</strong> 키로 해서체 선택 → <strong>소전체</strong>로 바로 출력!
-          </p>
-        </header>
+        <PageHeader
+          kicker="Sojeon Keyboard"
+          title="소전 한자 키보드"
+          tone="accent"
+          introOn="desktop"
+          className="!mb-3 sm:!mb-8"
+        >
+          한글 입력 → 漢 한자 키로 해서체 선택 → 소전체로 바로 출력!
+        </PageHeader>
 
         <SojeonKeyboardClient />
       </main>

@@ -36,20 +36,18 @@ export default function AboutPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-20 sm:pt-32 pb-16">
 
         {/* 히어로 */}
-        <section className="mb-14 sm:mb-24 reveal-up">
-          <div className="flex flex-col md:flex-row items-center gap-12">
+        <section className="mb-12 sm:mb-20 reveal-up">
+          <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
             <div className="flex-1">
-              <span className="inline-block px-4 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-black tracking-widest mb-8 uppercase">
-                Our Story · 게으른 농부의 이야기
-              </span>
-              <h1
-                className="font-serif font-black mb-5 sm:mb-10 leading-[1.3] tracking-tight"
-                style={{ fontSize: "clamp(24px, 6.8vw, 56px)" }}
-              >
+              <p className="flex items-center gap-2.5 mb-4">
+                <span className="h-px w-5 shrink-0 bg-primary/25" aria-hidden="true" />
+                <span className="t-kicker text-secondary-ink">Our Story</span>
+              </p>
+              <h1 className="t-h1 mb-4 sm:mb-6">
                 거제도 한쪽에서 <br />
                 <span className="text-primary">그냥 살고 있습니다.</span>
               </h1>
-              <p className="text-[16px] sm:text-xl text-foreground/70 leading-relaxed max-w-xl font-medium">
+              <p className="t-body text-foreground/70 max-w-xl font-medium">
                 땅 파고, 씨 뿌리고, 가끔 바다 보고. <br />
                 별거 없는 하루를 기록하는 게으른 농부입니다.
               </p>
@@ -58,7 +56,7 @@ export default function AboutPage() {
               <img
                 src="/images/farmer-character.png"
                 alt="게으른 농부 캐릭터"
-                className="w-64 md:w-80 drop-shadow-2xl"
+                className="w-56 md:w-72 mx-auto mix-blend-multiply"
                 loading="lazy"
                 decoding="async"
               />
@@ -67,7 +65,7 @@ export default function AboutPage() {
         </section>
 
         {/* 철학 카드 3개 */}
-        <section className="grid gap-5 sm:gap-8 md:grid-cols-3 mb-14 sm:mb-24 reveal-up reveal-delay-1">
+        <section className="grid gap-4 sm:gap-6 md:grid-cols-3 mb-12 sm:mb-20 reveal-up reveal-delay-1">
           {[
             {
               icon: "🌱",
@@ -85,22 +83,22 @@ export default function AboutPage() {
               desc: "기록이 누적될수록 더 깊어지는 신뢰. 이 페이지는 참농꾼의 살아있는 역사입니다."
             }
           ].map(({ icon, title, desc }) => (
-            <div key={title} className="glass-nature rounded-[28px] sm:rounded-[32px] p-5 sm:p-10 hover:-translate-y-2 transition-all duration-500">
-              <div className="w-14 h-14 bg-primary/5 rounded-[16px] flex items-center justify-center mb-5 sm:mb-8">
-                <span className="text-3xl">{icon}</span>
+            <div key={title} className="glass-nature rounded-3xl sm:rounded-3xl p-5 sm:p-10 hover:-translate-y-2 transition-all duration-500">
+              <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center mb-4">
+                <span className="text-2xl">{icon}</span>
               </div>
-              <h2 className="text-2xl font-serif font-bold text-foreground mb-2.5 sm:mb-4">{title}</h2>
-              <p className="text-foreground/70 leading-relaxed">{desc}</p>
+              <h2 className="t-h2 text-foreground mb-2">{title}</h2>
+              <p className="t-body text-foreground/70">{desc}</p>
             </div>
           ))}
         </section>
 
         {/* 약속 섹션 */}
-        <section className="bg-primary rounded-[32px] sm:rounded-[56px] p-6 sm:p-12 md:p-20 text-white relative overflow-hidden shadow-2xl shadow-primary/10 reveal-up reveal-delay-2">
+        <section className="bg-primary rounded-3xl sm:rounded-3xl p-6 sm:p-12 md:p-20 text-white relative overflow-hidden shadow-2xl shadow-primary/10 reveal-up reveal-delay-2">
           <div className="absolute -top-20 -right-20 w-80 h-80 bg-white/5 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10">
-            <span className="text-[#e8cbab] font-black tracking-[0.3em] text-xs uppercase mb-4 block">Our Promise</span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black mb-7 sm:mb-12 tracking-tight">참농꾼의 약속 🤝</h2>
+            <span className="text-[#e8cbab] t-kicker mb-3 block">Our Promise</span>
+            <h2 className="t-h2 text-white mb-6 sm:mb-10">참농꾼의 약속 🤝</h2>
             <ul className="space-y-6 sm:space-y-10">
               {[
                 "매일 직접 기록하는 정직한 농부의 일상을 공유합니다.",
@@ -111,7 +109,7 @@ export default function AboutPage() {
                   <span className="flex-shrink-0 w-10 h-10 bg-white/10 border border-white/20 text-white rounded-full flex items-center justify-center text-sm font-black">
                     {i + 1}
                   </span>
-                  <span className="text-white/90 font-medium text-[15px] sm:text-lg md:text-xl leading-relaxed pt-1">{text}</span>
+                  <span className="t-body text-white/90 font-medium pt-1">{text}</span>
                 </li>
               ))}
             </ul>

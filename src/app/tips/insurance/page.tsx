@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import PageHeader from "@/components/PageHeader";
 
 export default function InsurancePage() {
   const tips = [
@@ -54,28 +55,28 @@ export default function InsurancePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f0f7ff] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+    <div className="min-h-screen bg-background px-4 pt-[76px] pb-12 sm:pt-[112px]">
       <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
-        <div style={{ marginBottom: "2rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#0277bd", fontWeight: "bold", fontSize: "0.9rem" }}>
-            홈으로 돌아가기
-          </Link>
-          <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
-            건강보험료 절감 방법
-          </h1>
-          <p style={{ color: "#666" }}>거제 농촌 주민이 활용할 수 있는 건강보험료 절감 제도를 안내합니다.</p>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
+        >
+          ← 홈으로 돌아가기
+        </Link>
+        <PageHeader kicker="Insurance" title="건강보험료 절감 방법" icon="🩺" className="!mb-6">
+          거제 농촌 주민이 활용할 수 있는 건강보험료 절감 제도를 안내합니다.
+        </PageHeader>
 
         <div style={{
-          background: "linear-gradient(135deg, #0277bd, #01579b)",
+          background: "var(--primary)",
           padding: "24px",
           borderRadius: "24px",
           color: "#fff",
           marginBottom: "2rem"
         }}>
-          <h2 style={{ fontSize: "1.2rem", fontWeight: "700", marginBottom: "8px" }}>절감 핵심 포인트</h2>
-          <p style={{ fontSize: "0.95rem", lineHeight: "1.6", opacity: 0.9 }}>
+          <h2 className="t-h3" style={{ marginBottom: "6px" }}>절감 핵심 포인트</h2>
+          <p className="t-body" style={{ opacity: 0.92 }}>
             농업경영체 등록만 해도 건강보험료 22%, 장기요양보험료 30%를 경감받습니다.
             아직 신청 안 하셨다면 지금 바로 국민건강보험공단(1577-1000)에 문의하세요.
           </p>
@@ -85,31 +86,32 @@ export default function InsurancePage() {
           {tips.map((item, index) => (
             <div key={index} style={{
               background: "#fff",
-              borderRadius: "20px",
+              borderRadius: "24px",
               padding: "24px",
-              border: "1px solid #b3d9f5"
+              border: "1px solid rgba(45,90,76,0.12)"
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
                 <span style={{
-                  background: "#e1f0fa",
-                  color: "#0277bd",
+                  background: "rgba(45,90,76,0.08)",
+                  color: "var(--primary)",
                   padding: "4px 12px",
                   borderRadius: "8px",
-                  fontSize: "0.75rem",
+                  fontSize: "var(--fs-meta)",
+                  lineHeight: "var(--lh-meta)",
                   fontWeight: "800"
                 }}>{item.category}</span>
-                <span style={{ color: "#0277bd", fontWeight: "800", fontSize: "1rem" }}>{item.save}</span>
+                <span className="t-h3" style={{ color: "var(--primary)", fontWeight: "800" }}>{item.save}</span>
               </div>
-              <h3 style={{ fontSize: "1.3rem", fontWeight: "800", margin: "0 0 8px 0", color: "#1a1a1a" }}>{item.title}</h3>
-              <p style={{ fontSize: "0.9rem", color: "#d32f2f", fontWeight: "700", marginBottom: "8px" }}>대상: {item.target}</p>
-              <p style={{ fontSize: "0.95rem", color: "#555", margin: "0 0 8px 0", lineHeight: "1.6" }}>{item.desc}</p>
-              <p style={{ fontSize: "0.85rem", color: "#888", margin: 0 }}>{item.detail}</p>
+              <h3 className="t-h3" style={{ margin: "0 0 6px 0", color: "#1a1a1a" }}>{item.title}</h3>
+              <p className="t-caption" style={{ color: "#b53a2a", fontWeight: "700", marginBottom: "6px" }}>대상: {item.target}</p>
+              <p className="t-body" style={{ color: "#555", margin: "0 0 8px 0" }}>{item.desc}</p>
+              <p className="t-caption" style={{ color: "#7a7f88", margin: 0 }}>{item.detail}</p>
             </div>
           ))}
         </div>
 
         <div style={{ marginTop: "3rem", textAlign: "center", paddingBottom: "4rem" }}>
-          <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>
+          <p className="t-caption" style={{ color: "#8a8f98" }}>
             건강보험료 관련 문의는 국민건강보험공단 고객센터(1577-1000)로 연락하세요.
           </p>
         </div>

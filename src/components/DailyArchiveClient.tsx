@@ -84,7 +84,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
           return (
             <article
               key={photo.id || index}
-              className="rounded-[28px] bg-white border border-primary/10 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-primary/5 transition-all"
+              className="rounded-3xl bg-white border border-primary/10 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-primary/5 transition-all"
             >
               <div className="aspect-[4/3] w-full bg-stone-100 relative overflow-hidden group/slider">
                 {urls.length > 1 && (

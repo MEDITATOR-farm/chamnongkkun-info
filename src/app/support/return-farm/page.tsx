@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import PageHeader from "@/components/PageHeader";
 
 export default function ReturnFarmPage() {
   const supports = [
@@ -46,29 +47,29 @@ export default function ReturnFarmPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f9f6f0] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+    <div className="min-h-screen bg-background px-4 pt-[76px] pb-12 sm:pt-[112px]">
       <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
-        <div style={{ marginBottom: "2rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#795548", fontWeight: "bold", fontSize: "0.9rem" }} className="inline-flex items-center min-h-[44px]">
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
-            🌿 귀농귀촌 지원금 총정리
-          </h1>
-          <p style={{ color: "#666" }}>거제로 귀농귀촌을 준비 중이라면 꼭 확인하세요.</p>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
+        >
+          ← 홈으로 돌아가기
+        </Link>
+        <PageHeader kicker="Return to Farm" title="귀농귀촌 지원금 총정리" icon="🌿" className="!mb-6">
+          거제로 귀농귀촌을 준비 중이라면 꼭 확인하세요.
+        </PageHeader>
 
         <div style={{
-          background: "linear-gradient(135deg, #795548, #4e342e)",
+          background: "var(--primary)",
           padding: "24px",
           borderRadius: "24px",
           color: "#fff",
           marginBottom: "2rem",
           boxShadow: "0 10px 20px rgba(121,85,72,0.2)"
         }}>
-          <h2 style={{ fontSize: "1.2rem", fontWeight: "700", marginBottom: "8px" }}>🏡 귀농귀촌 절차 안내</h2>
-          <p style={{ fontSize: "0.95rem", lineHeight: "1.6", opacity: 0.9 }}>
+          <h2 className="t-h3" style={{ marginBottom: "6px" }}>🏡 귀농귀촌 절차 안내</h2>
+          <p className="t-body" style={{ opacity: 0.92 }}>
             귀농귀촌은 ① 귀농귀촌 교육 이수 → ② 농업경영체 등록 → ③ 전입신고 → ④ 지원금 신청 순서로 진행됩니다.
             사전 상담은 거제시 농업기술센터(055-639-3114)로 문의하세요.
           </p>
@@ -78,7 +79,7 @@ export default function ReturnFarmPage() {
           {supports.map((item, index) => (
             <div key={index} style={{
               background: "#fff",
-              borderRadius: "20px",
+              borderRadius: "24px",
               padding: "24px",
               border: "1px solid #d7ccc8",
               boxShadow: "0 4px 12px rgba(0,0,0,0.02)"
@@ -89,21 +90,22 @@ export default function ReturnFarmPage() {
                   color: "#795548",
                   padding: "4px 12px",
                   borderRadius: "8px",
-                  fontSize: "0.75rem",
+                  fontSize: "var(--fs-meta)",
+                  lineHeight: "var(--lh-meta)",
                   fontWeight: "800"
                 }}>{item.category}</span>
-                <span style={{ color: "#795548", fontWeight: "800", fontSize: "1rem" }}>{item.amount}</span>
+                <span className="t-h3" style={{ color: "var(--primary)", fontWeight: "800" }}>{item.amount}</span>
               </div>
-              <h3 style={{ fontSize: "1.3rem", fontWeight: "800", margin: "0 0 8px 0", color: "#1a1a1a" }}>{item.title}</h3>
-              <p style={{ fontSize: "0.9rem", color: "#d32f2f", fontWeight: "700", marginBottom: "8px" }}>대상: {item.target}</p>
-              <p style={{ fontSize: "0.95rem", color: "#555", margin: "0 0 8px 0", lineHeight: "1.6" }}>{item.desc}</p>
-              <p style={{ fontSize: "0.85rem", color: "#888", margin: 0 }}>📅 {item.detail}</p>
+              <h3 className="t-h3" style={{ margin: "0 0 6px 0", color: "#1a1a1a" }}>{item.title}</h3>
+              <p className="t-caption" style={{ color: "#b53a2a", fontWeight: "700", marginBottom: "6px" }}>대상: {item.target}</p>
+              <p className="t-body" style={{ color: "#555", margin: "0 0 8px 0" }}>{item.desc}</p>
+              <p className="t-caption" style={{ color: "#7a7f88", margin: 0 }}>📅 {item.detail}</p>
             </div>
           ))}
         </div>
 
         <div style={{ marginTop: "3rem", textAlign: "center", paddingBottom: "4rem" }}>
-          <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>
+          <p className="t-caption" style={{ color: "#8a8f98" }}>
             귀농귀촌 종합 정보는 귀농귀촌종합센터(www.returnfarm.com)를 참고하세요.<br />
             경남 귀농귀촌지원센터: 055-254-7777
           </p>

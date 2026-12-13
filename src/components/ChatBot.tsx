@@ -207,7 +207,7 @@ const ChatBot: React.FC = () => {
               className={`flex ${msg.type === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[85%] p-3 px-4 rounded-2xl text-[13px] leading-relaxed shadow-sm ${
+                className={`max-w-[85%] p-3 px-4 rounded-2xl text-sm leading-relaxed shadow-sm ${
                   msg.type === "user"
                     ? `${mode === "ai" ? "bg-[#10B981]" : "bg-orange-500"} text-white rounded-tr-none`
                     : "bg-white text-gray-800 rounded-tl-none border border-gray-100"
@@ -235,10 +235,10 @@ const ChatBot: React.FC = () => {
           {mode === "ai" && (
             <div>
               <div className="flex justify-between items-center mb-2 px-1">
-                <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider">추천 질문</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">추천 질문</p>
                 <button 
                   onClick={switchToHuman}
-                  className="text-[12px] font-bold text-orange-500 hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-orange-500 hover:underline flex items-center gap-1"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
@@ -251,7 +251,7 @@ const ChatBot: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => handleQuestionClick(prompt)}
-                    className="flex-shrink-0 py-1.5 px-3 text-[12px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full hover:bg-emerald-100 transition-colors whitespace-nowrap"
+                    className="flex-shrink-0 py-1.5 px-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full hover:bg-emerald-100 transition-colors whitespace-nowrap"
                   >
                     {prompt}
                   </button>
@@ -285,7 +285,7 @@ const ChatBot: React.FC = () => {
               </button>
             </form>
           </div>
-          <p className="text-center text-[12px] text-gray-400">
+          <p className="text-center text-xs text-gray-400">
             {mode === "ai" ? "거제 소식통 AI는 블로그 데이터를 바탕으로 답변합니다." : "실시간 상담 중입니다. 답변이 올 때까지 잠시만 기다려 주세요."}
           </p>
         </div>

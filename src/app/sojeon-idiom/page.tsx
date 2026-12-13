@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import ScrollToTop from "@/components/ScrollToTop";
 import SojeonIdiomClient, { IdiomItem } from "@/components/SojeonIdiomClient";
+import PageHeader from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "거꾸로 소전 사자성어 · 매일 한 편 퀴즈와 한자 깨우치기 | 참농꾼",
@@ -52,31 +53,20 @@ export default function SojeonIdiomPage() {
 
       <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-24 sm:pb-36">
         {/* 페이지 헤더 */}
-        <header className="text-center mb-8 sm:mb-10 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-[12px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
-            REVERSE SOJEON IDIOM · 매일 한 편 거꾸로 사자성어
-          </span>
-          <h1
-            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            거꾸로 소전 사자성어
-          </h1>
-          <p
-            className="text-sm sm:text-base text-foreground/60 max-w-xl mx-auto leading-relaxed px-2"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            뜻을 먼저 보고 소전체 4자를 끌어다 맞춘 뒤,
-            <br className="hidden sm:block" />
-            소전 ↔ 해서 변환과 한 글자씩 6단계 풀이로 스스로 깨우쳐 가는 매일 공부방입니다.
-          </p>
-        </header>
+        <PageHeader
+          kicker="Reverse Idiom"
+          title="거꾸로 소전 사자성어"
+          tone="accent"
+        >
+          뜻을 먼저 보고 소전체 4자를 끌어다 맞춘 뒤, 소전 ↔ 해서 변환과 한 글자씩 6단계 풀이로
+          스스로 깨우쳐 가는 매일 공부방입니다.
+        </PageHeader>
 
         {/* 거꾸로 퀴즈 + 양방향 변환 + 글자별 6단계 빌드업 */}
         <SojeonIdiomClient initialIdioms={initialIdioms} />
 
         {/* 출처 및 저작권 안내 */}
-        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[12px] sm:text-xs text-foreground/55 leading-relaxed space-y-2">
+        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-xs sm:text-xs text-foreground/55 leading-relaxed space-y-2">
           <div className="font-bold text-foreground/75 flex items-center justify-between flex-wrap gap-2">
             <span>📚 자료 출처 및 연결 코너</span>
             <div className="flex items-center gap-3">

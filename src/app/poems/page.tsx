@@ -105,8 +105,13 @@ export default function PoemsPage() {
     <main style={containerStyle}>
       <header style={headerStyle}>
         <Link href="/" style={backLinkStyle}>← 홈으로 돌아가기</Link>
-        <h1 className="text-2xl sm:text-4xl md:text-5xl font-serif font-black" style={{ color: "#3d3228", marginBottom: 12 }}>지난 시 모음</h1>
-        <p style={subtitleStyle}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
+        <p className="flex items-center justify-center gap-2.5 mb-2.5">
+          <span className="h-px w-5 shrink-0 bg-primary/25" aria-hidden="true" />
+          <span className="t-kicker text-secondary-ink">Poems</span>
+          <span className="h-px w-5 shrink-0 bg-primary/25" aria-hidden="true" />
+        </p>
+        <h1 className="t-h1" style={{ color: "#3d3228" }}>지난 시 모음</h1>
+        <p className="t-body" style={{ color: "#5a5a5a", marginTop: 12 }}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
         {/* 관리자 시 등록 페이지 바로가기 */}
         {isLocal && (
@@ -154,8 +159,8 @@ export default function PoemsPage() {
                 <div style={{ fontSize: 12, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
                   {poem.mood || "오늘의 시집"}
                 </div>
-                <h2 style={{ fontSize: 18, marginBottom: 4, fontWeight: "bold" }}>{poem.title}</h2>
-                {poem.author && <p style={{ fontSize: 14, marginBottom: 16, opacity: 0.7 }}>— {poem.author}</p>}
+                <h2 style={{ fontSize: 18, lineHeight: 1.35, marginBottom: 4, fontWeight: "bold" }}>{poem.title}</h2>
+                {poem.author && <p style={{ fontSize: 13, lineHeight: 1.45, marginBottom: 14, opacity: 0.75 }}>— {poem.author}</p>}
 
                 {(poem.type === "image" || poem.imageUrl) ? (
                   <div style={{ width: "100%", marginBottom: 16 }}>
@@ -169,8 +174,8 @@ export default function PoemsPage() {
                   </div>
                 ) : (
                   <p style={{
-                    fontSize: 14,
-                    lineHeight: 1.7,
+                    fontSize: 15,
+                    lineHeight: 1.65,
                     whiteSpace: "pre-wrap",
                     display: "-webkit-box",
                     WebkitLineClamp: 5,
@@ -389,8 +394,8 @@ export default function PoemsPage() {
 }
 
 const containerStyle: any = { maxWidth: 1000, margin: "0 auto", padding: "76px 18px 48px", fontFamily: "var(--font-sans-stack)" };
-const headerStyle: any = { textAlign: "center", marginBottom: 60 };
-const backLinkStyle: any = { color: "#4b4b4b", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center", minHeight: 44, marginBottom: 8 };
+const headerStyle: any = { textAlign: "center", marginBottom: 40 };
+const backLinkStyle: any = { color: "#4b4b4b", textDecoration: "none", fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44, marginBottom: 8 };
 const subtitleStyle: any = { color: "#5a5a5a", fontSize: 16 };
 const gridStyle: any = {
   display: "grid",

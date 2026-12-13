@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 import DailyArchiveClient from "@/components/DailyArchiveClient";
+import PageHeader from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "오늘의 일상 · 거제도 농부의 하루 사진 기록 | 참농꾼",
@@ -50,33 +51,17 @@ export default function DailyPage() {
       <SiteHeader />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-24 sm:pt-32 pb-16 sm:pb-24">
-        <header className="text-center mb-10 sm:mb-14 reveal-up">
+        <div className="text-center mb-6">
           <Link
             href="/"
-            className="inline-flex items-center min-h-[44px] text-sm font-bold text-foreground/60 hover:text-primary mb-2"
+            className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
           >
             ← 홈으로 돌아가기
           </Link>
-          <div>
-            <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs font-bold tracking-widest mb-3 uppercase">
-              DAILY MOMENTS · 오늘의 일상
-            </span>
-          </div>
-          <h1
-            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            📸 오늘의 일상
-          </h1>
-          <p
-            className="text-sm sm:text-base text-foreground/70 max-w-xl mx-auto leading-relaxed"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            거제도 농장과 바닷가, 하루의 소소한 풍경을 사진으로 남긴 기록입니다.
-            <br className="hidden sm:block" />
-            사진을 누르면 크게 보실 수 있습니다.
-          </p>
-        </header>
+        </div>
+        <PageHeader kicker="Daily Moments" title="오늘의 일상" icon="📸">
+          거제도 농장과 바닷가, 하루의 소소한 풍경을 사진으로 남긴 기록입니다. 사진을 누르면 크게 보실 수 있습니다.
+        </PageHeader>
 
         <DailyArchiveClient initialPhotos={photos} />
       </main>

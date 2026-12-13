@@ -7,10 +7,10 @@ import {
   scheduleAccurateHashScroll,
 } from "@/lib/scrollToHash";
 
-// 카드 공통 컨테이너
+// 카드 공통 컨테이너 (둥글기 24px·여백 한 단계로 통일)
 export function GlassCard({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`glass-nature rounded-[32px] p-6 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5 ${className}`}>
+    <div className={`glass-nature rounded-3xl p-5 sm:p-6 transition-shadow duration-300 hover:shadow-xl hover:shadow-primary/5 ${className}`}>
       {children}
     </div>
   );
@@ -157,7 +157,7 @@ export function NavLinks() {
             >
               <span>{group.name}</span>
               <span
-                className={`text-[12px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                className={`text-xs transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                 aria-hidden="true"
               >
                 ▾
@@ -203,7 +203,7 @@ export function NavLinks() {
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-bold leading-snug">{item.name}</span>
-                          <span className="block text-[12px] text-foreground/60 leading-snug mt-0.5">
+                          <span className="block text-xs text-foreground/60 leading-snug mt-0.5">
                             {item.desc}
                           </span>
                         </span>
@@ -225,15 +225,15 @@ export function HeroButton() {
   return null;
 }
 
-// 콘텐츠 제목 (섹션 헤더 — 모바일에서 과하게 크지 않고 1~2줄로 단정하게!)
-export function SectionHeader({ title, subtitle, icon }: { title: string; subtitle?: string; icon?: string }) {
+// 콘텐츠 제목 (섹션 헤더 — 모바일에서도 페이지 제목보다 한 단계만 작게, 같은 리듬으로)
+export function SectionHeader({ title, subtitle, icon, align = "left" }: { title: string; subtitle?: string; icon?: string; align?: "left" | "center" }) {
   return (
-    <div className="mb-6 sm:mb-10 reveal-up">
-      <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
-        {icon && <span className="text-lg sm:text-xl">{icon}</span>}
-        <span className="text-[12px] sm:text-xs font-black tracking-[0.18em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
+    <div className={`mb-5 sm:mb-8 reveal-up ${align === "center" ? "text-center" : ""}`}>
+      <div className={`flex items-center gap-2 mb-1.5 ${align === "center" ? "justify-center" : ""}`}>
+        {icon && <span className="text-base sm:text-lg leading-none">{icon}</span>}
+        <span className="t-kicker text-secondary-ink">{subtitle || "HERITAGE"}</span>
       </div>
-      <h2 className="text-[1.45rem] sm:text-3xl md:text-4xl font-serif font-bold text-foreground leading-snug">{title}</h2>
+      <h2 className="t-h2 text-foreground">{title}</h2>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import PageHeader from "@/components/PageHeader";
 import { webImageUrl } from "@/lib/webImage";
 import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
@@ -71,24 +72,22 @@ export default function DiariesPage() {
       <SiteHeader />
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-16">
-        <header className="text-center mb-7 sm:mb-10 reveal-up">
-          <h1
-            className="font-serif font-black text-foreground tracking-tight leading-[1.28]"
-            style={{ fontSize: "clamp(23px, 6.2vw, 40px)" }}
-          >
-            <span className="block text-2xl mb-1" aria-hidden="true">🧑‍🌾</span>
-            참농꾼의 농부일기
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-foreground/70 leading-relaxed">
-            흙과 땀으로 적어 내려간 농부의 소중한 기록입니다.
-          </p>
-          <Link
-            href="/admin#diary"
-            className="mt-5 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary text-white text-sm font-bold shadow-md shadow-primary/15 active:scale-[0.99] transition-all"
-          >
-            ✍️ 새 일기 쓰기
-          </Link>
-        </header>
+        <PageHeader
+          kicker="Farm Diary"
+          title="참농꾼의 농부일기"
+          icon="🧑‍🌾"
+          className="!mb-7 sm:!mb-10"
+          extra={
+            <Link
+              href="/admin#diary"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary text-white t-caption font-bold shadow-md shadow-primary/15 active:scale-[0.99] transition-colors"
+            >
+              ✍️ 새 일기 쓰기
+            </Link>
+          }
+        >
+          흙과 땀으로 적어 내려간 농부의 소중한 기록입니다.
+        </PageHeader>
 
         {loading ? (
           <p className="text-center py-24 text-foreground/70">일기를 불러오는 중입니다... 🌱</p>
@@ -102,10 +101,10 @@ export default function DiariesPage() {
                   href={diaryHref(diary)}
                   className="block rounded-2xl bg-white border border-[#f0eee0] shadow-[0_8px_24px_rgba(0,0,0,0.035)] p-[18px] sm:p-7 active:scale-[0.995] transition-transform"
                 >
-                  <div className="text-[13px] font-sans font-bold tracking-wide text-[#8b5a2b]/80 mb-1.5">
+                  <div className="t-caption font-sans font-bold tracking-wide text-[#8b5a2b]/85 mb-1.5">
                     {diary.date}
                   </div>
-                  <h2 className="text-[19px] sm:text-2xl font-serif font-bold text-[#3d3228] leading-snug text-balance">
+                  <h2 className="t-h2 text-[#3d3228]">
                     {diary.title}
                   </h2>
 
@@ -135,12 +134,12 @@ export default function DiariesPage() {
                     </div>
                   )}
 
-                  <p className="mt-3.5 text-[16px] leading-[1.85] text-[#4d4238] whitespace-pre-wrap line-clamp-4">
+                  <p className="mt-3.5 t-body text-[#4d4238] whitespace-pre-wrap line-clamp-4">
                     {diary.content}
                   </p>
 
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1 text-[13px] font-bold text-primary">
+                    <span className="inline-flex items-center gap-1 t-caption font-bold text-primary">
                       일기 읽기 <span aria-hidden="true">→</span>
                     </span>
                     {/* 이 일기만 바로 공유 — 공유 버튼은 클릭해도 상세로 넘어가지 않습니다. */}

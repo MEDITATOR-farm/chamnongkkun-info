@@ -440,7 +440,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
       {/* ===================================================================== */}
       {/* 최상단: 🔔 이번 주 해야 할 일 자동 알림 배너 + 시나리오 선택 + 캘린더 알림  */}
       {/* ===================================================================== */}
-      <section className="rounded-[28px] sm:rounded-[34px] p-5 sm:p-8 bg-gradient-to-br from-[#1d3b31] to-[#2d5a4c] text-white shadow-xl border border-white/10 relative overflow-hidden">
+      <section className="rounded-3xl p-5 sm:p-8 bg-gradient-to-br from-[#1d3b31] to-[#2d5a4c] text-white shadow-xl border border-white/10 relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-amber-300/10 blur-3xl pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-5 relative">
@@ -489,7 +489,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
 
           {/* 우측: 적용 시나리오 & 휴대폰 캘린더 알림 내보내기 */}
           <div className="flex flex-col gap-2.5 md:w-64 shrink-0 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15">
-            <div className="text-[12px] font-bold text-white/70">현재 적용 중인 노지 시나리오</div>
+            <div className="text-xs font-bold text-white/70">현재 적용 중인 노지 시나리오</div>
             <div className="grid grid-cols-3 gap-1.5">
               {(["A", "B", "C"] as const).map((id) => (
                 <button
@@ -506,7 +506,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 </button>
               ))}
             </div>
-            <p className="text-[12px] text-white/85 leading-snug">
+            <p className="text-xs text-white/85 leading-snug">
               {currentScenario.name.replace(/^시나리오 [ABC] · /, "")}
             </p>
 
@@ -517,7 +517,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
             >
               📅 휴대폰 캘린더 매주 알림 (.ics)
             </button>
-            <div className="flex items-center justify-between text-[12px] text-white/75 pt-1">
+            <div className="flex items-center justify-between text-xs text-white/75 pt-1">
               <span>연간 완료 {doneTasksCount}/{totalTasksCount} ({overallPct}%)</span>
               <KakaoShareButton
                 title={`[참농꾼 실질농사] ${currentWeek?.weekLabel} 할 일`}
@@ -588,7 +588,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
               return (
                 <article
                   key={week.id}
-                  className={`glass-nature rounded-[24px] sm:rounded-[28px] border overflow-hidden transition-all ${
+                  className={`glass-nature rounded-[24px] sm:rounded-3xl border overflow-hidden transition-all ${
                     isThisWeek
                       ? "border-primary/40 ring-2 ring-primary/15 shadow-md"
                       : "border-primary/10"
@@ -605,7 +605,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         {isThisWeek && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[12px] font-black">
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-black">
                             이번 주!
                           </span>
                         )}
@@ -669,11 +669,11 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                                  <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${badgeCls}`}>
+                                  <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${badgeCls}`}>
                                     {task.zone}
                                   </span>
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[12px] font-black ${
+                                    className={`px-2 py-0.5 rounded-full text-xs font-black ${
                                       task.priority === "필수"
                                         ? "bg-rose-600/12 text-rose-800"
                                         : task.priority === "권장"
@@ -684,19 +684,19 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                                     {task.priority}
                                   </span>
                                   {doneDate && (
-                                    <span className="text-[12px] font-bold text-emerald-700">
+                                    <span className="text-xs font-bold text-emerald-700">
                                       ✓ {doneDate} 완료
                                     </span>
                                   )}
                                 </div>
                                 <p
-                                  className={`text-sm sm:text-[15px] font-bold leading-snug ${
+                                  className={`text-sm sm:text-base font-bold leading-snug ${
                                     doneDate ? "line-through text-foreground/45" : "text-foreground"
                                   }`}
                                 >
                                   {task.title}
                                 </p>
-                                <p className="text-xs sm:text-[13px] text-foreground/65 mt-1.5 leading-relaxed bg-primary/[0.03] rounded-xl px-3 py-2">
+                                <p className="text-xs sm:text-sm text-foreground/65 mt-1.5 leading-relaxed bg-primary/[0.03] rounded-xl px-3 py-2">
                                   💡 {task.tip}
                                 </p>
                               </div>
@@ -726,7 +726,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           </div>
 
           {/* ➕ 나만의 할 일 직접 추가하기 */}
-          <section className="glass-nature rounded-[26px] p-5 sm:p-7 border border-primary/10">
+          <section className="glass-nature rounded-3xl p-5 sm:p-7 border border-primary/10">
             <h3 className="text-base sm:text-lg font-serif font-black text-foreground mb-3 flex items-center gap-2">
               <span>➕</span>
               <span>나만의 주간 할 일 직접 추가</span>
@@ -784,7 +784,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           </section>
 
           {/* 📝 주말 영농 작업 기록 남기기 */}
-          <section className="glass-nature rounded-[26px] p-5 sm:p-7 border border-primary/15 space-y-5">
+          <section className="glass-nature rounded-3xl p-5 sm:p-7 border border-primary/15 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-lg sm:text-xl font-serif font-black text-foreground flex items-center gap-2">
@@ -873,13 +873,13 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-black text-primary">{log.date}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
                             ZONE_BADGE_CLASS[log.zone] || ZONE_BADGE_CLASS["기타"]
                           }`}
                         >
                           {log.zone}
                         </span>
-                        <span className="text-[12px] text-foreground/50">{log.weather}</span>
+                        <span className="text-xs text-foreground/50">{log.weather}</span>
                       </div>
                       <button
                         type="button"
@@ -915,18 +915,18 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
             return (
               <section
                 key={sc.id}
-                className={`glass-nature rounded-[28px] p-5 sm:p-8 border-2 transition-all space-y-5 ${
+                className={`glass-nature rounded-3xl p-5 sm:p-8 border-2 transition-all space-y-5 ${
                   isActive ? "border-primary shadow-lg" : "border-primary/10"
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                      <span className="px-3 py-0.5 rounded-full bg-[#b83a2d] text-white text-[12px] font-black">
+                      <span className="px-3 py-0.5 rounded-full bg-[#b83a2d] text-white text-xs font-black">
                         {sc.badge}
                       </span>
                       {isActive && (
-                        <span className="px-3 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[12px] font-black">
+                        <span className="px-3 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-xs font-black">
                           ✓ 현재 적용 중
                         </span>
                       )}
@@ -953,7 +953,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                   </button>
                 </div>
 
-                <p className="text-sm sm:text-[15px] text-foreground/80 leading-relaxed">
+                <p className="text-sm sm:text-base text-foreground/80 leading-relaxed">
                   {sc.summary}
                 </p>
 
@@ -1016,7 +1016,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
       {activeTab === "crops" && (
         <div className="space-y-6">
           {/* 1. 현장 정밀 진단 (261205 일기 + 두릅 역병 원인) */}
-          <section className="glass-nature rounded-[28px] p-5 sm:p-8 border border-rose-500/20 space-y-5">
+          <section className="glass-nature rounded-3xl p-5 sm:p-8 border border-rose-500/20 space-y-5">
             <div>
               <span className="inline-block px-3 py-1 rounded-full bg-rose-600/12 text-rose-900 text-xs font-black mb-2">
                 🔬 참농꾼 농장 정밀 진단 ({data.meta.diaryRef})
@@ -1024,7 +1024,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
               <h3 className="text-xl sm:text-2xl font-serif font-black text-foreground leading-snug">
                 {data.diagnosis.headline}
               </h3>
-              <p className="text-sm sm:text-[15px] text-foreground/80 mt-2.5 leading-relaxed">
+              <p className="text-sm sm:text-base text-foreground/80 mt-2.5 leading-relaxed">
                 {data.diagnosis.summary}
               </p>
             </div>
@@ -1047,7 +1047,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                       ))}
                     </ul>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-[12px] font-bold text-amber-950 leading-snug">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-xs font-bold text-amber-950 leading-snug">
                     ⚠️ {st.caution}
                   </div>
                 </div>
@@ -1123,13 +1123,13 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[12px] font-bold text-foreground/50">{crop.group}</span>
+                          <span className="text-xs font-bold text-foreground/50">{crop.group}</span>
                           <h4 className="text-lg font-serif font-black text-foreground">
                             {crop.name}
                           </h4>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[12px] font-black shrink-0 ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-black shrink-0 ${
                             isWarning
                               ? "bg-rose-600 text-white"
                               : isConditional

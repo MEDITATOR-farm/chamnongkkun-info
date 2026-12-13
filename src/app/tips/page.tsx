@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import PageHeader from "@/components/PageHeader";
 
 const categories = [
   {
@@ -61,89 +62,54 @@ const categories = [
 
 export default function TipsHubPage() {
   return (
-    <div className="min-h-screen bg-[#f8fbff] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+    <div className="min-h-screen bg-background px-4 pt-[76px] pb-12 sm:pt-[112px]">
       <SiteHeader />
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         {/* 헤더 */}
-        <div style={{ textAlign: "center", marginBottom: "4rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#666", fontWeight: "bold", fontSize: "0.9rem" }}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 style={{ fontSize: "clamp(1.45rem, 5.2vw, 2.5rem)", fontWeight: "900", color: "#1a1a1a", marginTop: "1rem", letterSpacing: "-0.02em" }}>
-            💡 알면 돈이 되는 <span style={{ color: "#1a73e8" }}>정보 센터</span>
-          </h1>
-          <p style={{ fontSize: "0.96rem", color: "#666", marginTop: "10px" }}>
-            거제 생활의 품격을 높여주는 핵심 혜택들을 모두 모았습니다.
-          </p>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
+        >
+          ← 홈으로 돌아가기
+        </Link>
+        <PageHeader
+          kicker="Life Info"
+          title={<>알면 돈이 되는 <span className="text-primary">정보 센터</span></>}
+          icon="💡"
+        >
+          거제 생활의 품격을 높여주는 핵심 혜택들을 모두 모았습니다.
+        </PageHeader>
 
-        {/* 리스트 그리드 */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "24px", marginBottom: "5rem" }}>
+        {/* 리스트 — 모바일에서는 아이콘·배지를 위에 두고 제목·설명을 전폭으로 읽습니다. */}
+        <div className="grid grid-cols-1 gap-4 mb-16 sm:mb-20">
           {categories.map((item, index) => (
-            <Link key={index} href={item.href} style={{ textDecoration: "none" }}>
-              <div style={{ 
-                background: "#fff", 
-                borderRadius: "24px", 
-                padding: "30px", 
-                display: "flex", 
-                alignItems: "center", 
-                gap: "24px",
-                border: "1px solid #eef2f6",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.03)",
-                transition: "all 0.3s ease"
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.transform = "translateY(-5px)";
-                e.currentTarget.style.boxShadow = "0 15px 30px rgba(0,0,0,0.08)";
-                e.currentTarget.style.borderColor = item.tagColor + "33";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.03)";
-                e.currentTarget.style.borderColor = "#eef2f6";
-              }}
-              >
-                <div style={{ 
-                  width: "70px", 
-                  height: "70px", 
-                  background: item.color, 
-                  borderRadius: "20px", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  justifyContent: "center", 
-                  fontSize: "2.2rem",
-                  flexShrink: 0
-                }}>
-                  {item.icon}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <span style={{ 
-                    fontSize: "0.75rem", 
-                    fontWeight: "800", 
-                    color: item.tagColor, 
-                    background: item.color, 
-                    padding: "4px 12px", 
-                    borderRadius: "20px",
-                    display: "inline-block",
-                    marginBottom: "8px"
-                  }}>
+            <Link key={index} href={item.href} className="block group">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-primary/10 shadow-sm transition-colors group-hover:border-primary/25">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div
+                    className="w-11 h-11 rounded-2xl grid place-items-center text-xl shrink-0"
+                    style={{ background: item.color }}
+                    aria-hidden="true"
+                  >
+                    {item.icon}
+                  </div>
+                  <span
+                    className="t-meta font-bold px-2.5 py-1 rounded-full"
+                    style={{ color: item.tagColor, background: item.color }}
+                  >
                     {item.tag}
                   </span>
-                  <h2 style={{ fontSize: "1.3rem", fontWeight: "800", color: "#1a1a1a", margin: "0 0 6px 0" }}>
-                    {item.title}
-                  </h2>
-                  <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>
-                    {item.desc}
-                  </p>
+                  <span className="ml-auto text-foreground/25 text-lg leading-none" aria-hidden="true">›</span>
                 </div>
-                <div style={{ color: "#cbd5e1", fontSize: "1.5rem", fontWeight: "bold" }}>›</div>
+                <h2 className="t-h2 text-foreground">{item.title}</h2>
+                <p className="t-body text-foreground/65 mt-1">{item.desc}</p>
               </div>
             </Link>
           ))}
         </div>
 
         {/* 하단 푸터 느낌의 안내 */}
-        <div style={{ textAlign: "center", color: "#94a3b8", fontSize: "0.9rem", paddingBottom: "4rem" }}>
+        <div className="t-caption" style={{ textAlign: "center", color: "#8a8f98", paddingBottom: "4rem" }}>
           <p>내용은 정기적으로 업데이트됩니다. 더 궁금한 점이 있다면 각 상세 페이지의 문의처를 확인하세요.</p>
         </div>
       </div>

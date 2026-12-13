@@ -851,7 +851,7 @@ const AdminPage: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4 font-sans">
-        <form onSubmit={handleLogin} className="bg-white p-8 rounded-[32px] shadow-2xl w-full max-w-sm space-y-6">
+        <form onSubmit={handleLogin} className="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-sm space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-black text-gray-800 tracking-tight">참농꾼 마스터 센터</h1>
             <p className="text-gray-400 text-xs mt-2 font-bold uppercase tracking-widest">Administrator Login</p>
@@ -893,7 +893,7 @@ const AdminPage: React.FC = () => {
 
       <div className="bg-white/60 backdrop-blur-xl border-b border-gray-100 px-2 md:px-8 py-0 flex overflow-x-auto">
         {(["poem", "diary", "photo", "signboard", "file"] as const).map(tab => (
-          <button key={tab} onClick={() => { setActiveTab(tab); window.location.hash = tab; }} className={`py-3 px-3 md:px-0 md:mr-8 text-[10px] md:text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab ? "text-orange-600" : "text-gray-400 hover:text-gray-600"}`}>
+          <button key={tab} onClick={() => { setActiveTab(tab); window.location.hash = tab; }} className={`py-3 px-3 md:px-0 md:mr-8 text-xs md:text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab ? "text-orange-600" : "text-gray-400 hover:text-gray-600"}`}>
             {tab === "poem" ? "📝 시 등록" : tab === "diary" ? "📔 일기" : tab === "photo" ? "📸 나의 일상" : tab === "signboard" ? "🖌️ 현판·글씨" : "📂 파일"}
             {activeTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-orange-600 rounded-full" />}
           </button>
@@ -956,15 +956,15 @@ const AdminPage: React.FC = () => {
           {poemMode === 'upload' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                   {/* 모바일 탭 상태에 맞춰 보이기/숨기기 */}
-                  <div className={`${poemSubTab === 'form' ? 'block' : 'hidden'} lg:block bg-white p-5 md:p-8 rounded-[24px] lg:rounded-[32px] shadow-xl border border-gray-100 space-y-6`}>
+                  <div className={`${poemSubTab === 'form' ? 'block' : 'hidden'} lg:block bg-white p-5 md:p-8 rounded-[24px] lg:rounded-3xl shadow-xl border border-gray-100 space-y-6`}>
                     <div>
                       <h2 className="text-xl lg:text-2xl font-black text-gray-800 tracking-tighter">완성 이미지 등록</h2>
-                      <p className="text-gray-400 text-[11px] font-bold mt-1">밖에서 만든 시 카드 이미지를 그대로 올릴 수 있어요</p>
+                      <p className="text-gray-400 text-xs font-bold mt-1">밖에서 만든 시 카드 이미지를 그대로 올릴 수 있어요</p>
                     </div>
 
                     <div className="space-y-4">
                       <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">작가 / 출처</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">작가 / 출처</label>
                         <input
                           type="text"
                           value={imageUploadForm.author}
@@ -974,7 +974,7 @@ const AdminPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">이미지 파일 선택 (필수)</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">이미지 파일 선택 (필수)</label>
                         <input
                           type="file"
                           accept="image/*"
@@ -996,11 +996,11 @@ const AdminPage: React.FC = () => {
                   <div className={`${poemSubTab === 'preview' ? 'block' : 'hidden'} lg:block lg:sticky lg:top-12 space-y-6`}>
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-purple-600 animate-pulse"></span>
-                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">완성 이미지 미리보기</span>
+                      <span className="text-xs font-black text-gray-400 uppercase tracking-widest">완성 이미지 미리보기</span>
                     </div>
                     
-                    <div className="bg-white p-5 rounded-[24px] lg:rounded-[32px] shadow-2xl border border-gray-100 font-serif">
-                      <div className="mb-4 flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                    <div className="bg-white p-5 rounded-[24px] lg:rounded-3xl shadow-2xl border border-gray-100 font-serif">
+                      <div className="mb-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
                         <span>{new Date().toLocaleDateString('ko-KR')}</span>
                         <span>출처: {imageUploadForm.author || "작가 미상"}</span>
                       </div>
@@ -1025,7 +1025,7 @@ const AdminPage: React.FC = () => {
                       {isImageUploading ? '업로드 중... ⏳' : '🚀 완성 이미지 등록하기'}
                     </button>
                     
-                    <p className="text-center text-[10px] text-gray-400 font-medium italic">※ 실제 사이트에서는 위 이미지가 크게 노출됩니다.</p>
+                    <p className="text-center text-xs text-gray-400 font-medium italic">※ 실제 사이트에서는 위 이미지가 크게 노출됩니다.</p>
                   </div>
               </div>
           )}
@@ -1034,19 +1034,19 @@ const AdminPage: React.FC = () => {
           {poemMode === 'design' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
             {/* 설정 영역 */}
-            <div className={`${poemSubTab === 'form' ? 'block' : 'hidden'} lg:block bg-white p-5 md:p-6 rounded-[24px] lg:rounded-[32px] shadow-xl border border-gray-100 space-y-5`}>
+            <div className={`${poemSubTab === 'form' ? 'block' : 'hidden'} lg:block bg-white p-5 md:p-6 rounded-[24px] lg:rounded-3xl shadow-xl border border-gray-100 space-y-5`}>
               <div className="space-y-1">
                 <h2 className="text-xl lg:text-2xl font-black text-gray-800 tracking-tighter">🎨 시 직접 디자인하기</h2>
-                <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest italic">Walking Reading Poem Designer</p>
+                <p className="text-gray-400 text-xs font-bold uppercase tracking-widest italic">Walking Reading Poem Designer</p>
               </div>
 
               <div className="space-y-5">
                 {/* 1. 기본 내용 입력 */}
                 <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
-                  <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-widest">📝 기본 정보</h3>
+                  <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest">📝 기본 정보</h3>
                   
                   <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 block">오늘의 싯구</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1 block">오늘의 싯구</label>
                     <textarea 
                       value={poemForm.content} 
                       onChange={e => setPoemForm({...poemForm, content: e.target.value})} 
@@ -1057,7 +1057,7 @@ const AdminPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 block">작가 / 출처</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1 block">작가 / 출처</label>
                     <input 
                       type="text" 
                       value={poemForm.author} 
@@ -1071,8 +1071,8 @@ const AdminPage: React.FC = () => {
                 {/* 2. 배경 이미지 설정 */}
                 <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-3">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-widest">🖼️ 배경 이미지</h3>
-                    <label className="text-[9px] font-black text-orange-600 bg-orange-50 hover:bg-orange-100 px-2.5 py-0.5 rounded-full cursor-pointer transition-colors">
+                    <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest">🖼️ 배경 이미지</h3>
+                    <label className="text-xs font-black text-orange-600 bg-orange-50 hover:bg-orange-100 px-2.5 py-0.5 rounded-full cursor-pointer transition-colors">
                       📤 내 PC에서 올리기
                       <input type="file" onChange={handleLocalImageUpload} className="hidden" accept="image/*" />
                     </label>
@@ -1084,7 +1084,7 @@ const AdminPage: React.FC = () => {
                         key={preset.name} 
                         type="button"
                         onClick={() => setPoemForm({...poemForm, imageUrl: preset.url})} 
-                        className={`px-1.5 py-2 rounded-lg border text-[9px] font-bold transition-all truncate ${poemForm.imageUrl === preset.url ? 'bg-orange-600 border-orange-600 text-white shadow-md' : 'bg-white border-gray-200 text-gray-400 hover:bg-gray-50'}`}
+                        className={`px-1.5 py-2 rounded-lg border text-xs font-bold transition-all truncate ${poemForm.imageUrl === preset.url ? 'bg-orange-600 border-orange-600 text-white shadow-md' : 'bg-white border-gray-200 text-gray-400 hover:bg-gray-50'}`}
                         title={preset.name}
                       >
                         {preset.name}
@@ -1097,7 +1097,7 @@ const AdminPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAdvancedStyles(!showAdvancedStyles)}
-                  className="w-full py-2.5 px-3 rounded-lg border border-gray-200 text-[11px] font-bold text-gray-500 hover:bg-gray-50 transition-all flex items-center justify-between"
+                  className="w-full py-2.5 px-3 rounded-lg border border-gray-200 text-xs font-bold text-gray-500 hover:bg-gray-50 transition-all flex items-center justify-between"
                 >
                   <span>🎨 글꼴, 크기, 색상, 어둡기 세부 설정</span>
                   <span>{showAdvancedStyles ? "접기 ▲" : "펼치기 ▼"}</span>
@@ -1108,11 +1108,11 @@ const AdminPage: React.FC = () => {
                   <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 space-y-4 animate-fadeIn">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 block">글꼴 선택</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1 block">글꼴 선택</label>
                         <select 
                           value={poemForm.fontFamily} 
                           onChange={e => setPoemForm({...poemForm, fontFamily: e.target.value})} 
-                          className="w-full border border-gray-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:border-orange-500 transition-all text-[11px] font-bold"
+                          className="w-full border border-gray-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:border-orange-500 transition-all text-xs font-bold"
                         >
                           <option value="var(--font-nanum-myeongjo), serif">명조체 (감성적인 느낌)</option>
                           <option value="var(--font-geist-sans), sans-serif">고딕체 (깔끔한 느낌)</option>
@@ -1121,7 +1121,7 @@ const AdminPage: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1 block">글자 색상</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1 block">글자 색상</label>
                         <div className="flex items-center gap-2">
                           <input 
                             type="color" 
@@ -1129,7 +1129,7 @@ const AdminPage: React.FC = () => {
                             onChange={e => setPoemForm({...poemForm, fontColor: e.target.value})} 
                             className="w-7 h-7 rounded cursor-pointer border border-gray-200 p-0" 
                           />
-                          <span className="text-[10px] font-mono font-bold text-gray-500 uppercase">{poemForm.fontColor}</span>
+                          <span className="text-xs font-mono font-bold text-gray-500 uppercase">{poemForm.fontColor}</span>
                         </div>
                       </div>
                     </div>
@@ -1137,8 +1137,8 @@ const AdminPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <div className="flex justify-between items-center mb-0.5">
-                          <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest block">글자 크기</label>
-                          <span className="text-[9px] font-black text-orange-600">{poemForm.fontSize}px</span>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">글자 크기</label>
+                          <span className="text-xs font-black text-orange-600">{poemForm.fontSize}px</span>
                         </div>
                         <input 
                           type="range" 
@@ -1152,8 +1152,8 @@ const AdminPage: React.FC = () => {
 
                       <div>
                         <div className="flex justify-between items-center mb-0.5">
-                          <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest block">배경 어둡기</label>
-                          <span className="text-[9px] font-black text-orange-600">{poemForm.opacity}%</span>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">배경 어둡기</label>
+                          <span className="text-xs font-black text-orange-600">{poemForm.opacity}%</span>
                         </div>
                         <input 
                           type="range" 
@@ -1174,7 +1174,7 @@ const AdminPage: React.FC = () => {
             <div className={`${poemSubTab === 'preview' ? 'block' : 'hidden'} lg:block lg:sticky lg:top-12 space-y-4`}>
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
               </div>
 
               {/* 미리보기 카드 */}
@@ -1196,8 +1196,8 @@ const AdminPage: React.FC = () => {
                   className="absolute inset-0 transition-opacity duration-300"
                   style={{ backgroundColor: `rgba(0,0,0,${poemForm.opacity / 100})` }}
                 />
-                <div className="absolute top-4 left-4 text-[9px] text-white/60 font-bold tracking-widest">{new Date().toLocaleDateString('ko-KR')}</div>
-                <div className="absolute top-4 right-4 text-[9px] text-white/60 font-bold tracking-widest">출처 : {poemForm.author}</div>
+                <div className="absolute top-4 left-4 text-xs text-white/60 font-bold tracking-widest">{new Date().toLocaleDateString('ko-KR')}</div>
+                <div className="absolute top-4 right-4 text-xs text-white/60 font-bold tracking-widest">출처 : {poemForm.author}</div>
                 
                 <div className="relative z-10 flex flex-col items-center justify-center px-6 py-10 text-center text-white min-h-[300px] lg:min-h-[450px]">
                   <div className="space-y-3 w-full">
@@ -1234,8 +1234,8 @@ const AdminPage: React.FC = () => {
 
               {/* 이미지 리사이즈 정보 */}
               {imageInfo && (
-                <div className="bg-orange-50/50 rounded-xl p-3 text-[10px] border border-orange-100 flex items-center justify-between">
-                  <span className="font-bold text-orange-600 uppercase tracking-widest text-[9px]">Optimized: {imageInfo.resized}</span>
+                <div className="bg-orange-50/50 rounded-xl p-3 text-xs border border-orange-100 flex items-center justify-between">
+                  <span className="font-bold text-orange-600 uppercase tracking-widest text-xs">Optimized: {imageInfo.resized}</span>
                   <span className="text-gray-400 italic">Original: {imageInfo.original}</span>
                 </div>
               )}
@@ -1244,15 +1244,15 @@ const AdminPage: React.FC = () => {
           )}
 
           {/* 시 목록 + 삭제 */}
-          <div className="bg-white p-8 rounded-[32px] shadow-xl border border-gray-100 mt-8">
+          <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 mt-8">
             <div className="flex justify-between items-center mb-8">
               <h3 className="text-base font-serif font-black text-gray-800 tracking-tighter italic">📜 등록된 시 (총 {poemList.length}편)</h3>
-              <button onClick={() => loadList('poems')} className="px-6 py-2.5 bg-orange-50 text-orange-600 rounded-2xl text-[11px] font-black hover:bg-orange-100 transition-all shadow-sm">🔄 목록 새로고침</button>
+              <button onClick={() => loadList('poems')} className="px-6 py-2.5 bg-orange-50 text-orange-600 rounded-2xl text-xs font-black hover:bg-orange-100 transition-all shadow-sm">🔄 목록 새로고침</button>
             </div>
             {listLoading ? <p className="text-orange-500 text-sm text-center py-8 animate-pulse">불러오는 중...</p> : poemList.length === 0 ? <p className="text-gray-300 text-sm text-center py-8">토큰 없이 바로 관리 · 아직 등록된 항목이 없습니다</p> : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {poemList.map((p: any) => (
-                  <div key={p.id} className="group bg-white rounded-[32px] border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                  <div key={p.id} className="group bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
                     {/* 1. 제목 (있을 때만 표시) */}
                     <div className="px-5 py-3 h-12 flex items-center border-b border-gray-50">
                       <p className="font-black text-sm text-gray-800 truncate">
@@ -1268,7 +1268,7 @@ const AdminPage: React.FC = () => {
                         <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black" />
                       )}
                       <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <p className="text-white text-[10px] md:text-xs font-serif leading-relaxed text-center line-clamp-4 drop-shadow-md">
+                        <p className="text-white text-xs md:text-xs font-serif leading-relaxed text-center line-clamp-4 drop-shadow-md">
                           {p.content}
                         </p>
                       </div>
@@ -1277,24 +1277,24 @@ const AdminPage: React.FC = () => {
                     {/* 3. 정보 (시인 : 등록일) */}
                     <div className="p-4 bg-white space-y-3">
                       <div className="flex justify-between items-center">
-                        <p className="text-[11px] font-bold text-gray-400">
+                        <p className="text-xs font-bold text-gray-400">
                           {p.author} : {p.date}
                         </p>
-                        {p.editHistory && <span className="text-[9px] text-blue-400 bg-blue-50 px-2 py-0.5 rounded-full font-bold">✏️ 수정됨</span>}
+                        {p.editHistory && <span className="text-xs text-blue-400 bg-blue-50 px-2 py-0.5 rounded-full font-bold">✏️ 수정됨</span>}
                       </div>
 
                       {/* 4. 수정 / 삭제 버튼 */}
                       <div className="flex gap-2">
                         <button 
                           onClick={() => openEdit('poems', p)} 
-                          className="flex-1 py-3 bg-gray-50 text-gray-700 text-[11px] font-black rounded-2xl hover:bg-blue-50 hover:text-blue-600 transition-all border border-transparent hover:border-blue-100"
+                          className="flex-1 py-3 bg-gray-50 text-gray-700 text-xs font-black rounded-2xl hover:bg-blue-50 hover:text-blue-600 transition-all border border-transparent hover:border-blue-100"
                         >
                           수정하기
                         </button>
                         <button 
                           onClick={() => handleDelete('poems', p.id)} 
                           disabled={isDeleting === `poems-${p.id}`} 
-                          className="flex-1 py-3 bg-gray-50 text-red-400 text-[11px] font-black rounded-2xl hover:bg-red-50 transition-all border border-transparent hover:border-red-100"
+                          className="flex-1 py-3 bg-gray-50 text-red-400 text-xs font-black rounded-2xl hover:bg-red-50 transition-all border border-transparent hover:border-red-100"
                         >
                           {isDeleting === `poems-${p.id}` ? '삭제중...' : '삭제'}
                         </button>
@@ -1312,7 +1312,7 @@ const AdminPage: React.FC = () => {
           <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
             {/* 설정 영역 */}
-            <div className="bg-white p-6 md:p-10 rounded-[40px] shadow-xl border border-gray-100 space-y-10">
+            <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100 space-y-10">
               <div className="space-y-2">
                 <h2 className="text-3xl font-black text-gray-800 tracking-tighter">농부의 크로니클 등록</h2>
                 <p className="text-gray-400 text-xs font-bold uppercase tracking-widest italic">Farmer's Chronicle Entry</p>
@@ -1320,33 +1320,33 @@ const AdminPage: React.FC = () => {
 
               <form onSubmit={handleDiarySubmit} className="space-y-8">
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">📅 일기 날짜 (기본값: 오늘)</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3 block">📅 일기 날짜 (기본값: 오늘)</label>
                   <input
                     type="date"
                     value={diaryForm.date}
                     onChange={e => setDiaryForm({ ...diaryForm, date: e.target.value })}
                     className="w-full border-2 border-gray-50 rounded-[20px] px-6 py-4 bg-gray-50 focus:border-green-600 focus:bg-white outline-none font-bold transition-all"
                   />
-                  <p className="text-[10px] text-gray-400 mt-2">농사일 날짜와 등록일이 다를 때 여기서 바꿔 주세요. 비워 두면 오늘 날짜로 저장됩니다.</p>
+                  <p className="text-xs text-gray-400 mt-2">농사일 날짜와 등록일이 다를 때 여기서 바꿔 주세요. 비워 두면 오늘 날짜로 저장됩니다.</p>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">글 제목</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3 block">글 제목</label>
                   <input type="text" value={diaryForm.title} onChange={e => setDiaryForm({...diaryForm, title: e.target.value})} placeholder="예: 감자 수확하는 날" className="w-full border-2 border-gray-50 rounded-[20px] px-6 py-4 bg-gray-50 focus:border-green-600 focus:bg-white outline-none font-bold transition-all" />
                 </div>
                 
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">오늘의 기록</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3 block">오늘의 기록</label>
                   <textarea value={diaryForm.content} onChange={e => setDiaryForm({...diaryForm, content: e.target.value})} rows={10} placeholder="오늘의 기록을 남겨주세요." className="w-full border-2 border-gray-50 rounded-[20px] px-6 py-4 bg-gray-50 focus:border-green-600 focus:bg-white outline-none leading-relaxed transition-all"></textarea>
                 </div>
                 
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">📷 사진 선택</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">📷 사진 선택</label>
                     <input type="file" multiple ref={diaryImageInputRef} onChange={handleDiaryImagesChange} className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">🎥 비디오 선택</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest">🎥 비디오 선택</label>
                     <input type="file" ref={diaryVideoInputRef} onChange={handleDiaryVideoChange} className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
                   </div>
                 </div>
@@ -1361,14 +1361,14 @@ const AdminPage: React.FC = () => {
             <div className="sticky top-12 space-y-4">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse"></span>
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
               </div>
 
               <div 
-                className="bg-white p-8 md:p-10 rounded-[32px] shadow-2xl border border-[#f0eee0] relative font-serif"
+                className="bg-white p-8 md:p-10 rounded-3xl shadow-2xl border border-[#f0eee0] relative font-serif"
                 style={{ fontFamily: "var(--font-serif-stack)" }}
               >
-                <div className="text-[14px] text-[#8b4513] opacity-60 mb-3">
+                <div className="text-sm text-[#8b4513] opacity-60 mb-3">
                   {diaryForm.date
                     ? new Date(diaryForm.date + "T00:00:00+09:00").toLocaleDateString('ko-KR')
                     : new Date().toLocaleDateString('ko-KR')}
@@ -1379,7 +1379,7 @@ const AdminPage: React.FC = () => {
                   <div className="mb-6 rounded-2xl overflow-hidden border border-[#f0eee0]">
                     <img src={diaryPreviewImages[0]} alt="미리보기" className="w-full h-auto max-h-[500px] object-contain block bg-gray-50" />
                     {diaryPreviewImages.length > 1 && (
-                      <div className="bg-black/60 text-white text-[10px] font-black px-3 py-1 absolute top-12 right-12 rounded-full">
+                      <div className="bg-black/60 text-white text-xs font-black px-3 py-1 absolute top-12 right-12 rounded-full">
                         +{diaryPreviewImages.length - 1}장 더보기
                       </div>
                     )}
@@ -1392,11 +1392,11 @@ const AdminPage: React.FC = () => {
                   </div>
                 )}
 
-                <p className="text-[17px] leading-[1.9] text-[#5d5248] whitespace-pre-wrap">
+                <p className="text-lg leading-[1.9] text-[#5d5248] whitespace-pre-wrap">
                   {diaryForm.content || "내용을 입력하면 여기에 실시간으로 표시됩니다."}
                 </p>
               </div>
-              <p className="text-center text-[10px] text-gray-400 font-medium italic">※ 실제 사이트에서는 위 디자인대로 방문자에게 보여집니다.</p>
+              <p className="text-center text-xs text-gray-400 font-medium italic">※ 실제 사이트에서는 위 디자인대로 방문자에게 보여집니다.</p>
             </div>
           </div>
 
@@ -1418,9 +1418,9 @@ const AdminPage: React.FC = () => {
                         }
                         <div className="flex-1 min-w-0">
                           <p className="font-black text-sm text-gray-800 truncate">{d.title}</p>
-                          <p className="text-[11px] text-gray-400 mt-0.5">{d.date}</p>
-                          {d.content && <p className="text-[11px] text-gray-500 mt-0.5 truncate">{d.content.slice(0,40)}{d.content.length > 40 ? '...' : ''}</p>}
-                          {d.editHistory && <p className="text-[10px] text-blue-400 mt-0.5 truncate">✏️ {d.editHistory[d.editHistory.length-1]?.date}</p>}
+                          <p className="text-xs text-gray-400 mt-0.5">{d.date}</p>
+                          {d.content && <p className="text-xs text-gray-500 mt-0.5 truncate">{d.content.slice(0,40)}{d.content.length > 40 ? '...' : ''}</p>}
+                          {d.editHistory && <p className="text-xs text-blue-400 mt-0.5 truncate">✏️ {d.editHistory[d.editHistory.length-1]?.date}</p>}
                         </div>
                       </div>
                       {/* 아랫줄: 버튼 */}
@@ -1440,7 +1440,7 @@ const AdminPage: React.FC = () => {
 
         {activeTab === "photo" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-            <div className="bg-white p-6 md:p-10 rounded-[32px] shadow-xl border border-gray-100 space-y-6">
+            <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100 space-y-6">
               <div>
                 <h2 className="text-2xl font-black text-gray-800 tracking-tighter">📸 나의 일상 올리기</h2>
                 <p className="text-gray-400 text-xs font-bold mt-1">간단하게 평상시 사진과 제목을 올려보세요</p>
@@ -1448,7 +1448,7 @@ const AdminPage: React.FC = () => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">제목 (선택)</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">제목 (선택)</label>
                   <input
                     type="text"
                     value={photoForm.title}
@@ -1458,7 +1458,7 @@ const AdminPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">사진이 찍힌 위치 (선택)</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">사진이 찍힌 위치 (선택)</label>
                   <input
                     type="text"
                     value={photoForm.location}
@@ -1469,7 +1469,7 @@ const AdminPage: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">
                       사진 선택 (여러 장 가능 · 이어서 추가 가능)
                     </label>
                     {photoImageFiles.length > 0 && (
@@ -1481,7 +1481,7 @@ const AdminPage: React.FC = () => {
                           setPhotoPreviews([]);
                           if (photoImageInputRef.current) photoImageInputRef.current.value = "";
                         }}
-                        className="text-[11px] font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                        className="text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
                       >
                         전체 비우기 ({photoImageFiles.length}장)
                       </button>
@@ -1533,7 +1533,7 @@ const AdminPage: React.FC = () => {
                       }
                     }}
                   />
-                  <p className="text-[11px] text-gray-400 mt-1.5">
+                  <p className="text-xs text-gray-400 mt-1.5">
                     💡 한 번에 여러 장을 고르거나, 버튼을 다시 눌러 사진을 계속 추가할 수 있어요.
                   </p>
 
@@ -1549,7 +1549,7 @@ const AdminPage: React.FC = () => {
                         {photoPreviews.map((url, idx) => (
                           <div key={`${url}-${idx}`} className="relative rounded-2xl overflow-hidden border-2 border-gray-100 bg-gray-50 aspect-square shadow-xs">
                             <img src={url} alt={`선택 ${idx + 1}`} className="w-full h-full object-cover" />
-                            <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                            <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-xs font-black px-1.5 py-0.5 rounded-full">
                               {idx === 0 ? "대표" : idx + 1}
                             </span>
                             <button
@@ -1567,7 +1567,7 @@ const AdminPage: React.FC = () => {
                                   disabled={idx === 0}
                                   onClick={() => movePhotoFile(idx, -1)}
                                   aria-label="왼쪽으로 이동"
-                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold disabled:opacity-25 cursor-pointer"
+                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-xs font-bold disabled:opacity-25 cursor-pointer"
                                 >
                                   ◀
                                 </button>
@@ -1576,7 +1576,7 @@ const AdminPage: React.FC = () => {
                                   disabled={idx === photoPreviews.length - 1}
                                   onClick={() => movePhotoFile(idx, 1)}
                                   aria-label="오른쪽으로 이동"
-                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold disabled:opacity-25 cursor-pointer"
+                                  className="px-1.5 py-0.5 rounded bg-black/60 text-white text-xs font-bold disabled:opacity-25 cursor-pointer"
                                 >
                                   ▶
                                 </button>
@@ -1594,11 +1594,11 @@ const AdminPage: React.FC = () => {
             <div className="sticky top-12 space-y-6">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">사진 미리보기</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">사진 미리보기</span>
               </div>
               
-              <div className="bg-white p-6 rounded-[32px] shadow-2xl border border-gray-100">
-                <div className="mb-4 flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+              <div className="bg-white p-6 rounded-3xl shadow-2xl border border-gray-100">
+                <div className="mb-4 flex justify-between items-center text-xs text-gray-400 font-bold uppercase tracking-widest">
                   <span>{new Date().toLocaleDateString('ko-KR')}</span>
                   <span>{photoForm.location || "위치 지정 안됨"}</span>
                 </div>
@@ -1632,7 +1632,7 @@ const AdminPage: React.FC = () => {
                         <div key={idx} className="w-full h-full flex-shrink-0 snap-center relative">
                           <img src={url} alt={`미리보기 ${idx+1}`} className="w-full h-full object-cover" />
                           {photoPreviews.length > 1 && (
-                            <div className="absolute top-4 right-4 bg-black/60 text-white text-[10px] font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
+                            <div className="absolute top-4 right-4 bg-black/60 text-white text-xs font-black px-3 py-1.5 rounded-full backdrop-blur-sm z-10 shadow-lg border border-white/20">
                               {idx + 1} / {photoPreviews.length}
                             </div>
                           )}
@@ -1688,11 +1688,11 @@ const AdminPage: React.FC = () => {
                         ) : (
                           <div className="flex items-center justify-center h-full text-gray-300 text-3xl">📸</div>
                         )}
-                        <div className="absolute top-2 left-2 bg-black/55 text-white text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm">
+                        <div className="absolute top-2 left-2 bg-black/55 text-white text-xs font-bold px-2 py-1 rounded-full backdrop-blur-sm">
                           {p.date}
                         </div>
                         {count > 1 && (
-                          <div className="absolute top-2 right-2 bg-green-600/90 text-white text-[10px] font-black px-2 py-1 rounded-full shadow">
+                          <div className="absolute top-2 right-2 bg-green-600/90 text-white text-xs font-black px-2 py-1 rounded-full shadow">
                             📷 {count}장
                           </div>
                         )}
@@ -1700,11 +1700,11 @@ const AdminPage: React.FC = () => {
                       <div className="p-4 flex-1 flex flex-col justify-between">
                         <div>
                           <p className="font-black text-sm text-gray-800 mb-1 line-clamp-1">{p.title || "제목 없음"}</p>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest flex items-center gap-1">📍 {p.location || "위치 없음"}</p>
+                          <p className="text-xs text-gray-400 font-bold uppercase tracking-widest flex items-center gap-1">📍 {p.location || "위치 없음"}</p>
                         </div>
                         <div className="flex gap-2 mt-4 pt-4 border-t border-gray-50">
-                          <button onClick={() => openEdit('photos', p)} className="flex-1 py-2 text-[11px] font-black bg-gray-50 text-gray-600 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors">수정</button>
-                          <button onClick={() => handleDelete('photos', p.id)} disabled={isDeleting === `photos-${p.id}`} className="flex-1 py-2 text-[11px] font-black bg-gray-50 text-red-400 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
+                          <button onClick={() => openEdit('photos', p)} className="flex-1 py-2 text-xs font-black bg-gray-50 text-gray-600 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors">수정</button>
+                          <button onClick={() => handleDelete('photos', p.id)} disabled={isDeleting === `photos-${p.id}`} className="flex-1 py-2 text-xs font-black bg-gray-50 text-red-400 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
                             {isDeleting === `photos-${p.id}` ? '삭제중' : '삭제'}
                           </button>
                         </div>
@@ -1720,14 +1720,14 @@ const AdminPage: React.FC = () => {
         {activeTab === "signboard" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
             {/* 입력 폼 영역 (모바일 기본 최적화) */}
-            <div className="bg-white p-4 sm:p-6 md:p-10 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100 space-y-5 sm:space-y-6">
+            <div className="bg-white p-4 sm:p-6 md:p-10 rounded-[24px] sm:rounded-3xl shadow-xl border border-gray-100 space-y-5 sm:space-y-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-gray-800 tracking-tighter">🖌️ 현판과 글씨 등록</h2>
                   <p className="text-gray-400 text-xs font-bold mt-1">
                     사진과 제목, 설명 3가지만 꼭 적고 나머지는 알 때만 적어주세요
                   </p>
-                  <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">
+                  <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-black">
                     🔓 토큰 설정 불필요 · 등록 즉시 사이트에 바로 반영됩니다
                   </p>
                 </div>
@@ -1735,7 +1735,7 @@ const AdminPage: React.FC = () => {
                   href="/signboards"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] font-black text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-2 rounded-xl border border-amber-200 whitespace-nowrap transition-all"
+                  className="text-xs font-black text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-2 rounded-xl border border-amber-200 whitespace-nowrap transition-all"
                 >
                   페이지 보기 ↗
                 </a>
@@ -1797,7 +1797,7 @@ const AdminPage: React.FC = () => {
                       ))}
                     </div>
                   )}
-                  <p className="text-[11px] text-gray-400 mt-1.5">
+                  <p className="text-xs text-gray-400 mt-1.5">
                     ※ 첫 번째 사진이 대표 사진이 됩니다. (가로로 긴 현판도 글씨가 잘리지 않게 보여집니다)
                   </p>
                 </div>
@@ -1911,10 +1911,10 @@ const AdminPage: React.FC = () => {
             <div className="lg:sticky lg:top-8 space-y-5">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse"></span>
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">실제 사이트 미리보기</span>
               </div>
 
-              <div className="bg-white rounded-[32px] shadow-2xl border border-gray-100 overflow-hidden">
+              <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
                 {/* 현판 사진 미리보기 (글씨 안 잘리게 object-contain) */}
                 <div className="bg-[#1d1a16] min-h-[220px] max-h-[340px] flex items-center justify-center p-4 relative">
                   {signboardPreviews.length > 0 ? (
@@ -1925,7 +1925,7 @@ const AdminPage: React.FC = () => {
                         className="max-h-[300px] w-auto max-w-full object-contain rounded-xl shadow-lg"
                       />
                       {signboardPreviews.length > 1 && (
-                        <div className="absolute top-3 right-3 bg-black/60 text-white text-[10px] font-black px-3 py-1 rounded-full">
+                        <div className="absolute top-3 right-3 bg-black/60 text-white text-xs font-black px-3 py-1 rounded-full">
                           총 {signboardPreviews.length}장 선택됨
                         </div>
                       )}
@@ -1941,10 +1941,10 @@ const AdminPage: React.FC = () => {
                 {/* 텍스트 미리보기 */}
                 <div className="p-6 space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-black">
+                    <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-black">
                       🖌️ {signboardForm.category}
                     </span>
-                    <span className="text-[11px] text-gray-400 font-bold">
+                    <span className="text-xs text-gray-400 font-bold">
                       {new Date().toLocaleDateString('ko-KR')}
                     </span>
                   </div>
@@ -2022,10 +2022,10 @@ const AdminPage: React.FC = () => {
                         ) : (
                           <div className="text-white/30 text-3xl">🖌️</div>
                         )}
-                        <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                        <div className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2.5 py-1 rounded-full">
                           {s.category || '현판'}
                         </div>
-                        <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                        <div className="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold px-2.5 py-1 rounded-full">
                           {s.date}
                         </div>
                       </div>
@@ -2035,7 +2035,7 @@ const AdminPage: React.FC = () => {
                           {s.meaning && <p className="text-xs text-amber-800 font-bold mt-1 line-clamp-1">“{s.meaning}”</p>}
                           <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{s.content}</p>
                           {(s.location || s.author) && (
-                            <p className="text-[11px] text-gray-400 mt-2 truncate">
+                            <p className="text-xs text-gray-400 mt-2 truncate">
                               {s.location ? `📍 ${s.location}` : ''} {s.author ? `✍️ ${s.author}` : ''}
                             </p>
                           )}
@@ -2068,10 +2068,10 @@ const AdminPage: React.FC = () => {
 
         {activeTab === "file" && (
           <div className="space-y-6 max-w-2xl mx-auto">
-            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100">
+            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-3xl shadow-xl border border-gray-100">
               <div className="mb-6">
                 <h2 className="text-xl sm:text-2xl font-black text-gray-800">📂 파일 바로 올리기</h2>
-                <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-black">
+                <p className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-black">
                   🔓 토큰 설정 불필요 · 최대 24MB 즉시 업로드
                 </p>
               </div>
@@ -2108,7 +2108,7 @@ const AdminPage: React.FC = () => {
             </div>
 
             {/* 업로드된 파일 목록 */}
-            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl border border-gray-100">
+            <div className="bg-white p-5 sm:p-8 rounded-[24px] sm:rounded-3xl shadow-xl border border-gray-100">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-base sm:text-lg font-black text-gray-800">📎 올린 파일 ({fileList.length}개)</h3>
                 <button
@@ -2129,7 +2129,7 @@ const AdminPage: React.FC = () => {
                     <div key={f.key} className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm text-gray-800 break-all">{f.name}</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-400 mt-0.5">
                           {(f.size / 1024).toFixed(1)} KB
                         </p>
                       </div>
@@ -2179,31 +2179,31 @@ const AdminPage: React.FC = () => {
       {/* 수정 모달 */}
       {editItem && editType && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => {setEditItem(null);setEditType(null);}}>
-          <div className="bg-white rounded-[32px] p-8 w-full max-w-lg space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+          <div className="bg-white rounded-3xl p-8 w-full max-w-lg space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-gray-800">✏️ {editType === 'poems' ? '시' : editType === 'diaries' ? '일기' : editType === 'signboards' ? '현판·글씨' : '일상'} 수정</h3>
               <button onClick={() => {setEditItem(null);setEditType(null);}} className="text-gray-300 hover:text-gray-600 text-2xl">✕</button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '현판 글씨 / 제목' : '제목'}</label>
+                <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '현판 글씨 / 제목' : '제목'}</label>
                 <input type="text" value={editForm.title} onChange={e=>setEditForm({...editForm,title:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="제목을 입력하세요 (선택사항)" />
               </div>
               {editType === 'diaries' && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">📅 일기 날짜</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">📅 일기 날짜</label>
                   <input type="date" value={editForm.date} onChange={e=>setEditForm({...editForm,date:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" />
-                  <p className="text-[10px] text-gray-400 mt-2">비워 두면 기존 날짜가 그대로 유지됩니다.</p>
+                  <p className="text-xs text-gray-400 mt-2">비워 두면 기존 날짜가 그대로 유지됩니다.</p>
                 </div>
               )}
               {editType === 'signboards' && (
                 <>
                   <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">한 줄 뜻풀이</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">한 줄 뜻풀이</label>
                     <input type="text" value={editForm.meaning} onChange={e=>setEditForm({...editForm,meaning:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="한 줄 뜻풀이 (선택)" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">분류</label>
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">분류</label>
                     <div className="flex flex-wrap gap-2">
                       {SIGNBOARD_CATEGORIES.map(cat => (
                         <button
@@ -2225,25 +2225,25 @@ const AdminPage: React.FC = () => {
               )}
               {(editType === 'photos' || editType === 'signboards') && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '장소 / 출처' : '위치'}</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '장소 / 출처' : '위치'}</label>
                   <input type="text" value={editForm.location} onChange={e=>setEditForm({...editForm,location:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="위치를 입력하세요" />
                 </div>
               )}
               {/* 내용 필드: 일기, 현판, 또는 시 중에서 내용이 있는 경우(디자인 모드)만 표시 */}
               {!(editType === 'poems' && !editItem.content) && editType !== 'photos' && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '상세 설명 및 감상' : '내용'}</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '상세 설명 및 감상' : '내용'}</label>
                   <textarea value={editForm.content} onChange={e=>setEditForm({...editForm,content:e.target.value})} rows={5} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500 leading-relaxed" />
                 </div>
               )}
               {(editType === 'poems' || editType === 'signboards') && (
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '글쓴이 / 서체' : '작가'}</label>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '글쓴이 / 서체' : '작가'}</label>
                   <input type="text" value={editForm.author} onChange={e=>setEditForm({...editForm,author:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" />
                 </div>
               )}
               <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">📷 사진 관리 (삭제 및 추가)</label>
+                <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">📷 사진 관리 (삭제 및 추가)</label>
                 
                 {/* 기존 사진 리스트 */}
                 {editExistingImages.length > 0 && (
@@ -2288,7 +2288,7 @@ const AdminPage: React.FC = () => {
                     {editNewImagePreviews.map((url: string, idx: number) => (
                       <div key={`new-${idx}`} className="relative w-24 h-24 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-blue-200 border-dashed shadow-sm">
                         <img src={url} alt={`새사진-${idx}`} className="w-full h-full object-cover opacity-90" />
-                        <span className="absolute bottom-1 left-1 bg-blue-600/90 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">New</span>
+                        <span className="absolute bottom-1 left-1 bg-blue-600/90 text-white text-xs font-black px-1.5 py-0.5 rounded-full">New</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -2306,14 +2306,14 @@ const AdminPage: React.FC = () => {
                 
                 {/* 단일 추가(poems) 힌트 */}
                 {editType === 'poems' && editItem.imageUrl && !editImage && (
-                  <p className="text-[10px] text-gray-400 mt-2">새 사진을 선택하면 교체됩니다.</p>
+                  <p className="text-xs text-gray-400 mt-2">새 사진을 선택하면 교체됩니다.</p>
                 )}
               </div>
               {editItem.editHistory && editItem.editHistory.length > 0 && (
                 <div className="bg-gray-50 p-3 rounded-xl">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">수정 이력</p>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2">수정 이력</p>
                   {editItem.editHistory.map((h:any,i:number) => (
-                    <p key={i} className="text-[10px] text-gray-500">{h.date} - {h.note}</p>
+                    <p key={i} className="text-xs text-gray-500">{h.date} - {h.note}</p>
                   ))}
                 </div>
               )}

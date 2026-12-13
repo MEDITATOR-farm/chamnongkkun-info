@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import ScrollToTop from "@/components/ScrollToTop";
 import HaruSojeonClient, { HaruSojeonData } from "@/components/HaruSojeonClient";
+import PageHeader from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "하루소전 · 기본 소전체 81자 공부 | 참농꾼",
@@ -47,31 +48,20 @@ export default function HaruSojeonPage() {
 
       <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-24 sm:pb-36">
         {/* 페이지 헤더 */}
-        <header className="text-center mb-8 sm:mb-10 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-[12px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
-            HARU SOJEON · 하루 한 자 소전체 공부
-          </span>
-          <h1
-            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-2.5 sm:mb-3"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            하루소전 · 기본 소전체 81자
-          </h1>
-          <p
-            className="text-sm sm:text-base text-foreground/60 max-w-xl mx-auto leading-relaxed px-2"
-            style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-          >
-            소전체 한 글자를 만나 해서로 바꾸고, 최선생의 분해코드로 풀어
-            <br className="hidden sm:block" />
-            거꾸로 확인하고 파생 글자까지 넓혀 가는 매일 한 자 학습 코너입니다.
-          </p>
-        </header>
+        <PageHeader
+          kicker="Haru Sojeon"
+          title="하루소전 · 기본 소전체 81자"
+          tone="accent"
+        >
+          소전체 한 글자를 만나 해서로 바꾸고, 최선생의 분해코드로 풀어 거꾸로 확인하고
+          파생 글자까지 넓혀 가는 매일 한 자 학습 코너입니다.
+        </PageHeader>
 
         {/* 8단계 하루소전 학습 컴포넌트 */}
         <HaruSojeonClient data={data} />
 
         {/* 출처 및 저작권 안내 (meditator-farm.github.io/sojeon THIRD_PARTY_NOTICES 준수) */}
-        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[12px] sm:text-xs text-foreground/55 leading-relaxed space-y-2">
+        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-xs sm:text-xs text-foreground/55 leading-relaxed space-y-2">
           <div className="font-bold text-foreground/75 flex items-center justify-between flex-wrap gap-2">
             <span>📚 자료 출처 및 저작권 안내</span>
             <Link

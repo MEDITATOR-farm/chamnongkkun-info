@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import PageHeader from "@/components/PageHeader";
 import fs from "fs";
 import path from "path";
 
@@ -55,22 +56,27 @@ export default function WelfarePage() {
     : DEFAULT_WELFARE_ITEMS;
 
   return (
-    <div className="min-h-screen bg-[#f8fdf9] px-4 pt-[76px] pb-12 sm:pt-[112px]">
+    <div className="min-h-screen bg-background px-4 pt-[76px] pb-12 sm:pt-[112px]">
       <SiteHeader />
       <div style={{ maxWidth: "800px", margin: "0 auto" }}>
         {/* 헤더 */}
-        <div style={{ marginBottom: "2rem" }}>
-          <Link href="/" style={{ textDecoration: "none", color: "#2e7d32", fontWeight: "bold", fontSize: "0.9rem" }}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: "800", color: "#1a1a1a", marginTop: "1rem" }}>
-            📋 거제시 맞춤형 복지 서비스
-          </h1>
-          <p style={{ color: "#666" }}>{fileData?.summary || "거제시민의 행복한 삶을 위해 제공되는 연령별, 대상별 복지 혜택입니다."}</p>
-          {fileData?.updatedAt && (
-            <p style={{ fontSize: "0.8rem", color: "#94a3b8", marginTop: "4px" }}>업데이트: {fileData.updatedAt}</p>
-          )}
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
+        >
+          ← 홈으로 돌아가기
+        </Link>
+        <PageHeader
+          kicker="Welfare"
+          title="거제시 맞춤형 복지 서비스"
+          icon="📋"
+          className="!mb-6"
+        >
+          {fileData?.summary || "거제시민의 행복한 삶을 위해 제공되는 연령별, 대상별 복지 혜택입니다."}
+        </PageHeader>
+        {fileData?.updatedAt && (
+          <p className="t-meta text-foreground/50 -mt-4 mb-6 text-center">업데이트: {fileData.updatedAt}</p>
+        )}
 
         {/* 안내 배너 */}
         <div style={{ 
@@ -85,44 +91,33 @@ export default function WelfarePage() {
         }}>
           <span style={{ fontSize: "2rem" }}>🤝</span>
           <div>
-            <h2 style={{ fontSize: "1.1rem", fontWeight: "800", color: "#2e7d32", margin: 0 }}>복지 사각지대 발굴</h2>
-            <p style={{ fontSize: "0.9rem", color: "#444", margin: "4px 0 0 0" }}>주변에 어려움을 겪고 있는 이웃이 있다면 주민센터로 알려주세요.</p>
+            <h2 className="t-h3" style={{ color: "var(--primary)", margin: 0 }}>복지 사각지대 발굴</h2>
+            <p className="t-caption" style={{ color: "#444", margin: "4px 0 0 0" }}>주변에 어려움을 겪고 있는 이웃이 있다면 주민센터로 알려주세요.</p>
           </div>
         </div>
 
         {/* 복지 아이템 리스트 */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "16px", marginBottom: "3rem" }}>
           {welfareItems.map((item: any, index: number) => (
-            <div key={index} style={{ 
-              background: "#fff", 
-              borderRadius: "20px", 
-              padding: "24px", 
-              boxShadow: "0 4px 12px rgba(0,0,0,0.02)",
-              border: "1px solid #eef2f6",
-              transition: "transform 0.2s ease"
-            }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
-                <span style={{ 
-                  display: "inline-block", 
-                  padding: "4px 10px", 
-                  borderRadius: "6px", 
-                  background: "#e8f5e9", 
-                  color: "#2e7d32", 
-                  fontSize: "0.75rem", 
-                  fontWeight: "800"
-                }}>
-                  {item.target || item.tag || "거제시민"}
-                </span>
-                {item.amount && (
-                  <span style={{ fontSize: "0.9rem", fontWeight: "800", color: "#2e7d32" }}>
-                    {item.amount}
-                  </span>
-                )}
-              </div>
-              <h3 style={{ fontSize: "1.2rem", fontWeight: "800", marginBottom: "8px", color: "#1a1a1a" }}>{item.title}</h3>
-              <p style={{ fontSize: "0.95rem", color: "#555", margin: 0, lineHeight: "1.6" }}>{item.desc}</p>
+            <div
+              key={index}
+              className="bg-white rounded-3xl p-4 sm:p-5 border border-primary/10 shadow-sm"
+            >
+              <span
+                className="t-meta inline-block px-2.5 py-1 rounded-full font-bold"
+                style={{ background: "rgba(45,90,76,0.08)", color: "var(--primary)" }}
+              >
+                {item.target || item.tag || "거제시민"}
+              </span>
+              <h3 className="t-h3 text-foreground mt-2.5">{item.title}</h3>
+              {item.amount && (
+                <p className="t-caption font-black mt-1" style={{ color: "var(--secondary-ink)" }}>
+                  {item.amount}
+                </p>
+              )}
+              <p className="t-body mt-1.5" style={{ color: "#555" }}>{item.desc}</p>
               {item.how && (
-                <p style={{ fontSize: "0.85rem", color: "#64748b", margin: "10px 0 0 0" }}>📋 신청: {item.how}</p>
+                <p className="t-caption mt-2" style={{ color: "#64748b" }}>📋 신청: {item.how}</p>
               )}
             </div>
           ))}
@@ -137,7 +132,7 @@ export default function WelfarePage() {
           border: "1px solid #e2e8f0",
           marginBottom: "4rem"
         }}>
-          <h3 style={{ fontSize: "1.1rem", fontWeight: "800", marginBottom: "16px" }}>어떤 복지 혜택을 받을 수 있는지 궁금하신가요?</h3>
+          <h3 className="t-h3" style={{ marginBottom: "14px" }}>어떤 복지 혜택을 받을 수 있는지 궁금하신가요?</h3>
           <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
             <a href="https://www.bokjiro.go.kr" target="_blank" rel="noopener noreferrer" style={{
               background: "#2e7d32",
@@ -146,7 +141,8 @@ export default function WelfarePage() {
               borderRadius: "12px",
               textDecoration: "none",
               fontWeight: "700",
-              fontSize: "0.9rem"
+              fontSize: "var(--fs-caption)",
+              lineHeight: "var(--lh-caption)"
             }}>
               🎨 복지로 사이트 바로가기
             </a>
@@ -157,12 +153,13 @@ export default function WelfarePage() {
               borderRadius: "12px",
               textDecoration: "none",
               fontWeight: "700",
-              fontSize: "0.9rem"
+              fontSize: "var(--fs-caption)",
+              lineHeight: "var(--lh-caption)"
             }}>
               🏛️ 거제시청 홈페이지
             </a>
           </div>
-          <p style={{ marginTop: "20px", fontSize: "0.85rem", color: "#94a3b8" }}>
+          <p className="t-caption" style={{ marginTop: "18px", color: "#8a8f98" }}>
             궁금한 점은 보건복지 상담센터 (국번없이 129) 또는 거제시청 사회복지과로 문의하세요.
           </p>
         </div>

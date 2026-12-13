@@ -19,12 +19,16 @@ export default function TermsPage() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
       <SiteHeader />
       <main className="max-w-3xl mx-auto px-5 sm:px-6 pt-24 sm:pt-32 pb-24">
-        <Link href="/" className="inline-flex items-center text-sm font-bold text-foreground/70 hover:text-primary transition-colors mb-8">
+        <Link href="/" className="inline-flex items-center t-caption font-bold text-foreground/60 hover:text-primary transition-colors mb-6">
           ← 홈으로
         </Link>
 
-        <h1 className="text-3xl sm:text-4xl font-serif font-black tracking-tight mb-3">이용약관</h1>
-        <p className="text-sm text-foreground/70 mb-12">시행일: {EFFECTIVE_DATE}</p>
+        <p className="flex items-center gap-2.5 mb-2.5">
+          <span className="h-px w-5 shrink-0 bg-primary/25" aria-hidden="true" />
+          <span className="t-kicker text-secondary-ink">Terms</span>
+        </p>
+        <h1 className="t-h1 mb-2">이용약관</h1>
+        <p className="t-meta text-foreground/60 mb-8">시행일: {EFFECTIVE_DATE}</p>
 
         <div className="prose prose-neutral max-w-none prose-headings:font-serif prose-headings:text-foreground prose-p:text-foreground/70 prose-li:text-foreground/70 prose-a:text-primary">
           <h2>1. 목적</h2>
