@@ -386,6 +386,6 @@
 @media (max-width: 639px) {
   .prose p,
   .prose li {
-    line-height: 1.75;
+    line-height: 1.65;
   }
 }

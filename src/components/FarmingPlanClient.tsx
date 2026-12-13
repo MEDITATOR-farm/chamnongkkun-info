@@ -455,7 +455,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-serif font-black leading-snug">
+            <h2 className="t-h2">
               {currentWeek?.headline}
             </h2>
 
@@ -1021,7 +1021,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
               <span className="inline-block px-3 py-1 rounded-full bg-rose-600/12 text-rose-900 text-xs font-black mb-2">
                 🔬 참농꾼 농장 정밀 진단 ({data.meta.diaryRef})
               </span>
-              <h3 className="text-xl sm:text-2xl font-serif font-black text-foreground leading-snug">
+              <h3 className="t-h3 text-foreground">
                 {data.diagnosis.headline}
               </h3>
               <p className="text-sm sm:text-base text-foreground/80 mt-2.5 leading-relaxed">

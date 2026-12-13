@@ -59,7 +59,7 @@ export default function Home() {
       </nav>
 
       {/* ── 히어로 ── */}
-      <header className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 px-5 sm:px-6 overflow-hidden">
+      <header className="relative pt-24 pb-10 sm:pt-32 sm:pb-16 px-5 sm:px-6 overflow-hidden">
         {/* 히어로 배경 이미지 */}
         <div className="absolute inset-0 z-0 scale-105 opacity-20">
           <img 
@@ -94,7 +94,7 @@ export default function Home() {
             </span>
           </h1>
 
-          <p className="t-body text-foreground/70 max-w-md mx-auto mb-6 sm:mb-8 font-medium"
+          <p className="t-body text-foreground/70 max-w-md mx-auto mb-5 sm:mb-7 font-medium"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             거제도 한쪽에서 땅 파고 씨 뿌리고 사는 농부입니다. <br />
