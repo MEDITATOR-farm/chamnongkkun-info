@@ -404,7 +404,7 @@ const gridStyle: any = {
   alignItems: "start",
 };
 const cardStyle: any = {
-  borderRadius: 20,
+  borderRadius: 24,
   padding: "28px 24px",
   boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
   height: "380px",       /* ← 모든 카드 고정 높이 */

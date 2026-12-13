@@ -151,36 +151,39 @@ export default function AppsPage() {
             </span>
           </div>
 
-          <div className="p-4 md:p-5 rounded-2xl bg-primary/[0.03] border border-primary/15 hover:border-primary/30 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 md:p-5 rounded-2xl bg-primary/[0.03] border border-primary/15 hover:border-primary/30 transition-colors flex flex-col gap-3.5">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 font-serif font-black text-2xl flex items-center justify-center shrink-0">
+              <div
+                className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 font-serif font-black text-xl flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
                 篆
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="t-h3 text-foreground">해서 → 소전 변환기 (楷書 to 小篆)</h3>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500">
-                    웹앱 / 설치 지원
+              <div className="min-w-0 flex-1">
+                <h3 className="t-h3 text-foreground">해서 → 소전 변환기</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="t-meta font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600">
+                    웹앱 · 설치 지원
                   </span>
-                </div>
-                <p className="t-caption text-foreground/70 mt-1">
-                  해서체 한자를 입력하면 유니코드 소전(小篆) 글자로 변환해주는 유용한 서예·한자 변환기입니다.
-                </p>
-                <div className="t-meta text-foreground/60 mt-1.5 font-mono break-all">
-                  meditator-farm.github.io/sojeon
+                  <span className="t-meta font-mono text-foreground/55">楷書 to 小篆</span>
                 </div>
               </div>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <p className="t-caption text-foreground/70">
+              해서체 한자를 입력하면 유니코드 소전(小篆) 글자로 변환해 주는 서예·한자 변환기입니다.
+            </p>
+            <div className="t-meta font-mono text-foreground/55 break-all">
+              meditator-farm.github.io/sojeon
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
               <a
                 href="https://meditator-farm.github.io/sojeon/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+                className="px-4 min-h-[44px] rounded-xl bg-primary text-white t-caption font-bold shadow-sm hover:bg-primary/90 transition-colors inline-flex items-center justify-center gap-1.5 active:scale-95"
               >
                 <span>▶ 바로 실행하기</span>
-                <span className="text-xs">↗</span>
+                <span aria-hidden="true">↗</span>
               </a>
               <KakaoShareButton
                 title="[참농꾼 추천 웹앱] 해서 → 소전 변환기 (楷書 to 小篆)"
@@ -192,27 +195,31 @@ export default function AppsPage() {
             </div>
           </div>
 
-          <div className="mt-3 p-4 md:p-5 rounded-2xl bg-[#b83a2d]/[0.04] border border-[#b83a2d]/20 hover:border-[#b83a2d]/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-3 p-4 md:p-5 rounded-2xl bg-[#b83a2d]/[0.04] border border-[#b83a2d]/20 hover:border-[#b83a2d]/40 transition-colors flex flex-col gap-3.5">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-[#b83a2d]/10 border border-[#b83a2d]/25 text-[#b83a2d] font-serif font-black text-2xl flex items-center justify-center shrink-0">
+              <div
+                className="w-11 h-11 rounded-2xl bg-[#b83a2d]/10 border border-[#b83a2d]/25 text-[#b83a2d] font-serif font-black text-xl flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
                 印
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="t-h3 text-foreground">소전체 도장 만들기 (전각·낙관)</h3>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#b83a2d]/10 text-[#9c2f24]">
+              <div className="min-w-0 flex-1">
+                <h3 className="t-h3 text-foreground">소전체 도장 만들기</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="t-meta font-bold px-2 py-0.5 rounded-md bg-[#b83a2d]/10 text-[#9c2f24]">
                     신규 · 투명 PNG
                   </span>
+                  <span className="t-meta text-foreground/55">전각 · 낙관</span>
                 </div>
-                <p className="t-caption text-foreground/70 mt-1">
-                  원형·타원·정사각·직사각 모양에 소전체를 넣어 찍힌 모양과 도장에 새길 좌우 반전 모양 2가지를 바로 만듭니다.
-                </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <p className="t-caption text-foreground/70">
+              원형·타원·정사각·직사각 모양에 소전체를 넣어 찍힌 모양과 새길 모양(좌우 반전) 2가지를 바로 만듭니다.
+            </p>
+            <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href="/sojeon-stamp"
-                className="px-5 py-2.5 rounded-xl bg-[#b83a2d] text-white text-sm font-bold shadow-md hover:bg-[#9c2f24] transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+                className="px-4 min-h-[44px] rounded-xl bg-[#b83a2d] text-white t-caption font-bold shadow-sm hover:bg-[#9c2f24] transition-colors inline-flex items-center justify-center gap-1.5 active:scale-95"
               >
                 <span>▶ 도장 만들기</span>
               </Link>
