@@ -165,7 +165,7 @@ export default function AppsPage() {
                   <span className="t-meta font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600">
                     웹앱 · 설치 지원
                   </span>
-                  <span className="t-meta font-mono text-foreground/55">楷書 to 小篆</span>
+                  <span className="t-meta text-foreground/55">楷書 to 小篆</span>
                 </div>
               </div>
             </div>

@@ -449,7 +449,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-foreground/60 mt-1 font-medium">
+              <p className="t-meta text-foreground/60 mt-1 font-medium">
                 {isCompleted
                   ? `${idiom.hanja} (${idiom.chars}) · ${idiom.no} / ${total}편`
                   : `매일 새벽 5시 자동 변경 · ${idiom.no} / ${total}편 (뜻을 보고 소전 4자를 맞춰보세요!)`}
@@ -457,31 +457,32 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          {/* 이동·바로가기 버튼은 두 줄로 나누어 폭을 꽉 채웁니다(좁은 화면에서 알약이 흩어지지 않게). */}
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => selectIdiom(selectedIdx - 1)}
-              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 t-meta font-bold active:scale-95 cursor-pointer whitespace-nowrap"
             >
               ◀ 이전
             </button>
             <button
               type="button"
               onClick={() => selectIdiom(selectedIdx + 1)}
-              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 t-meta font-bold active:scale-95 cursor-pointer whitespace-nowrap"
             >
               다음 ▶
             </button>
             <button
               type="button"
               onClick={() => setShowListModal(true)}
-              className="px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold active:scale-95 cursor-pointer"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary t-meta font-bold active:scale-95 cursor-pointer whitespace-nowrap"
             >
-              📚 365 성어표 ({solvedNos.length}/{total})
+              📚 성어표 {solvedNos.length}/{total}
             </button>
             <Link
               href="/haru-sojeon"
-              className="min-h-[44px] md:min-h-0 inline-flex items-center px-3.5 py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] t-meta font-bold transition-colors whitespace-nowrap"
             >
               篆 하루소전 81자
             </Link>
