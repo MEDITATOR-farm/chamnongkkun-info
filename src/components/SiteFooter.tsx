@@ -21,36 +21,36 @@ export default function SiteFooter() {
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">농사 · 일상 · 시</h4>
             <ul className="space-y-0.5 text-sm font-medium">
-              <li><Link href="/" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">홈</Link></li>
-              <li><Link href="/diaries" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">농부일기</Link></li>
-              <li><Link href="/daily" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">오늘의 일상</Link></li>
-              <li><Link href="/farming" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">실질농사 · 매주 할 일</Link></li>
-              <li><Link href="/#wisdom" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">오늘의 시 · 고전</Link></li>
-              <li><Link href="/poems" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">지난 시 모음</Link></li>
+              <li><Link href="/" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">홈</Link></li>
+              <li><Link href="/diaries" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">농부일기</Link></li>
+              <li><Link href="/daily" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">오늘의 일상</Link></li>
+              <li><Link href="/farming" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">실질농사 · 매주 할 일</Link></li>
+              <li><Link href="/#wisdom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">오늘의 시 · 고전</Link></li>
+              <li><Link href="/poems" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">지난 시 모음</Link></li>
             </ul>
           </div>
 
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">소전 · 글씨</h4>
             <ul className="space-y-0.5 text-sm font-medium">
-              <li><Link href="/signboards" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
-              <li><Link href="/haru-sojeon" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">하루소전 · 소전체 81자</Link></li>
-              <li><Link href="/sojeon-idiom" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">거꾸로 소전 사자성어</Link></li>
-              <li><Link href="/sojeon-keyboard" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">소전 한자 키보드</Link></li>
-              <li><Link href="/sojeon-stamp" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">소전 전각 도장</Link></li>
+              <li><Link href="/signboards" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">현판과 글씨 이야기</Link></li>
+              <li><Link href="/haru-sojeon" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">하루소전 · 소전체 81자</Link></li>
+              <li><Link href="/sojeon-idiom" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거꾸로 소전 사자성어</Link></li>
+              <li><Link href="/sojeon-keyboard" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">소전 한자 키보드</Link></li>
+              <li><Link href="/sojeon-stamp" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">소전 전각 도장</Link></li>
             </ul>
           </div>
 
           <div className="border-t border-white/10 md:border-none pt-6 md:pt-0">
             <h4 className="font-bold mb-4 md:mb-6 text-[#e8cbab] uppercase tracking-widest text-xs">거제 · 정보 · 가족</h4>
             <ul className="space-y-0.5 text-sm font-medium">
-              <li><Link href="/#map" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">거제 맛집·명소 지도</Link></li>
-              <li><Link href="/blog" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
-              <li><Link href="/events" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
-              <li><Link href="/tips" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">생활정보 센터</Link></li>
-              <li><Link href="/apps" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">앱 놀이터</Link></li>
-              <li><Link href="/about" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">참농꾼 소개</Link></li>
-              <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[40px] hover:text-secondary transition-colors">네이버 스토어 ↗</a></li>
+              <li><Link href="/#map" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 맛집·명소 지도</Link></li>
+              <li><Link href="/blog" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 소식 · 블로그</Link></li>
+              <li><Link href="/events" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">거제 행사 · 공연 일정</Link></li>
+              <li><Link href="/tips" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">생활정보 센터</Link></li>
+              <li><Link href="/apps" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">앱 놀이터</Link></li>
+              <li><Link href="/about" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">참농꾼 소개</Link></li>
+              <li><a href="https://smartstore.naver.com/chamnongkkun" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">네이버 스토어 ↗</a></li>
             </ul>
           </div>
         </div>

@@ -11,7 +11,7 @@ export default function Page() {
       <SiteHeader />
       <div className="max-w-3xl mx-auto">
         <div style={{ marginBottom: "1.5rem" }}>
-  <Link href="/" style={{ textDecoration: "none", color: "#2e7d32", fontWeight: "bold", fontSize: "0.9rem" }}>
+  <Link href="/" style={{ textDecoration: "none", color: "#2e7d32", fontWeight: "bold", fontSize: "0.9rem" }} className="inline-flex items-center min-h-[44px]">
     ← 홈으로 돌아가기
   </Link>
 </div>
@@ -29,7 +29,7 @@ export default function Page() {
               <div className="text-sm text-slate-500 space-y-1">
                 <div>👤 {s.target}</div><div>📅 {s.deadline}</div><div>📋 {s.how}</div>
               </div>
-              {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs text-blue-500 hover:underline">자세히 보기 →</a>}
+              {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center min-h-[44px] text-xs font-bold text-blue-600 hover:underline">자세히 보기 →</a>}
             </div>
           ))}
         </div>

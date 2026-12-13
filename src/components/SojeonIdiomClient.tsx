@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import SealGlyph, { SealGlyphData } from "@/components/SealGlyph";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import ScrollHintRow from "@/components/ScrollHintRow";
 
 export interface IdiomItem {
   no: number;
@@ -418,8 +419,8 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
       <section className="glass-nature rounded-[24px] sm:rounded-[30px] p-4 sm:p-6 border border-primary/10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#b83a2d] text-[#fdfdfc] flex flex-col items-center justify-center shadow-md shadow-[#b83a2d]/20 shrink-0 rotate-[-3deg]">
-              <span className="text-[10px] font-bold opacity-85 leading-none">
+            <div className="min-w-[3.75rem] sm:min-w-[4.25rem] h-[3.5rem] sm:h-14 px-1.5 rounded-2xl bg-[#b83a2d] text-[#fdfdfc] flex flex-col items-center justify-center shadow-md shadow-[#b83a2d]/20 shrink-0 rotate-[-3deg]">
+              <span className="text-[12px] sm:text-xs font-bold opacity-90 leading-none whitespace-nowrap">
                 제 {String(idiom.no).padStart(3, "0")} 편
               </span>
               <span className="text-xl sm:text-2xl font-serif font-black leading-tight mt-0.5">四</span>
@@ -427,23 +428,23 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 {selectedIdx === todayIdx ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[12px] font-bold">
                     오늘의 자동 사자성어
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => selectIdiom(todayIdx)}
-                    className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 text-[11px] font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
+                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-500/15 text-amber-900 text-[12px] font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
                   >
                     ↺ 오늘의 성어(제 {idioms[todayIdx]?.no}편)로
                   </button>
                 )}
-                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[12px] font-bold">
                   {idiom.category}
                 </span>
                 {isMarkedDone && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[12px] font-bold">
                     ✓ 완료
                   </span>
                 )}
@@ -460,27 +461,27 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
             <button
               type="button"
               onClick={() => selectIdiom(selectedIdx - 1)}
-              className="px-3 py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
             >
               ◀ 이전
             </button>
             <button
               type="button"
               onClick={() => selectIdiom(selectedIdx + 1)}
-              className="px-3 py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold active:scale-95 cursor-pointer"
             >
               다음 ▶
             </button>
             <button
               type="button"
               onClick={() => setShowListModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold active:scale-95 cursor-pointer"
+              className="px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold active:scale-95 cursor-pointer"
             >
               📚 365 성어표 ({solvedNos.length}/{total})
             </button>
             <Link
               href="/haru-sojeon"
-              className="px-3.5 py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center px-3.5 py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all"
             >
               篆 하루소전 81자
             </Link>
@@ -490,7 +491,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
         {/* 진도 바 & 카톡 공유 */}
         <div className="mt-4 pt-3.5 border-t border-primary/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex-1 flex items-center gap-3">
-            <span className="text-[11px] font-bold text-foreground/50 whitespace-nowrap">
+            <span className="text-[12px] font-bold text-foreground/50 whitespace-nowrap">
               성어 정복 진도
             </span>
             <div className="flex-1 h-2 rounded-full bg-primary/10 overflow-hidden">
@@ -499,7 +500,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 style={{ width: `${solvedPct}%` }}
               />
             </div>
-            <span className="text-[11px] font-black text-primary whitespace-nowrap">
+            <span className="text-[12px] font-black text-primary whitespace-nowrap">
               {solvedNos.length} / {total} ({solvedPct}%)
             </span>
           </div>
@@ -544,7 +545,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           <button
             type="button"
             onClick={() => setQuizDisplayMode((m) => (m === "seal" ? "kaishu" : "seal"))}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+            className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 ${
               quizDisplayMode === "kaishu"
                 ? "bg-primary text-white shadow-sm"
                 : "bg-[#b83a2d]/10 text-[#9c2f24] hover:bg-[#b83a2d]/20"
@@ -556,7 +557,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           <button
             type="button"
             onClick={() => setShowHunHint((v) => !v)}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
               showHunHint ? "bg-amber-600 text-white" : "bg-amber-500/15 text-amber-900 hover:bg-amber-500/25"
             }`}
           >
@@ -566,21 +567,21 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           <button
             type="button"
             onClick={() => setShowReadingHint((v) => !v)}
-            className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
               showReadingHint ? "bg-primary text-white" : "bg-primary/10 text-primary hover:bg-primary/20"
             }`}
           >
             🔊 {showReadingHint ? "음 힌트 숨기기" : "소리(음) 힌트"}
           </button>
 
-          <div className="inline-flex rounded-full bg-foreground/5 p-0.5 text-[11px] font-bold">
+          <div className="inline-flex rounded-full bg-foreground/5 p-0.5 text-[12px] font-bold">
             <button
               type="button"
               onClick={() => {
                 setDifficulty("basic");
                 setSlots([null, null, null, null]);
               }}
-              className={`px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
+              className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full cursor-pointer transition-all ${
                 difficulty === "basic" ? "bg-white text-foreground shadow-xs" : "text-foreground/50"
               }`}
             >
@@ -592,7 +593,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 setDifficulty("hard");
                 setSlots([null, null, null, null]);
               }}
-              className={`px-2.5 py-1.5 rounded-full cursor-pointer transition-all ${
+              className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full cursor-pointer transition-all ${
                 difficulty === "hard" ? "bg-[#b83a2d] text-white shadow-xs" : "text-foreground/50"
               }`}
             >
@@ -683,12 +684,12 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     ) : (
                       <div className="flex flex-col items-center text-foreground/30">
                         <span className="text-lg sm:text-xl font-black">{slotIdx + 1}</span>
-                        <span className="text-[10px] font-bold hidden sm:inline">여기에 놓기</span>
+                        <span className="text-[12px] font-bold hidden sm:inline">여기에 놓기</span>
                       </div>
                     )}
 
                     {/* 칸 번호 & 정답/오답 표시 */}
-                    <span className="absolute top-1.5 left-2 text-[10px] font-black text-foreground/35">
+                    <span className="absolute top-1.5 left-2 text-[12px] font-black text-foreground/35">
                       {slotIdx + 1}
                     </span>
                     {check === true && (
@@ -702,12 +703,12 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   {/* 각 칸 아래 힌트 */}
                   <div className="min-h-[20px] text-center leading-tight">
                     {showReadingHint && (
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-black mr-1">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[12px] font-black mr-1">
                         {readingChars[slotIdx]}
                       </span>
                     )}
                     {showHunHint && targetShortHun && (
-                      <span className="inline-block text-[11px] font-bold text-amber-900">
+                      <span className="inline-block text-[12px] font-bold text-amber-900">
                         {targetShortHun}
                       </span>
                     )}
@@ -760,7 +761,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   <button
                     type="button"
                     onClick={resetQuiz}
-                    className="text-xs font-bold text-foreground/55 hover:text-primary cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center px-2 -mx-2 text-xs font-bold text-foreground/55 hover:text-primary cursor-pointer"
                   >
                     ↺ 다시 섞기
                   </button>
@@ -777,7 +778,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                         }))
                       );
                     }}
-                    className="text-xs font-bold text-primary/70 hover:text-primary cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center px-2 -mx-2 text-xs font-bold text-primary/70 hover:text-primary cursor-pointer"
                   >
                     정답 바로 보기
                   </button>
@@ -838,7 +839,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
         <section className="glass-nature rounded-[28px] sm:rounded-[34px] p-5 sm:p-9 border border-primary/10 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
-              <span className="text-[11px] font-black tracking-widest text-primary uppercase">
+              <span className="text-[12px] font-black tracking-widest text-primary uppercase">
                 SEAL ↔ KAISHU CONVERTER
               </span>
               <h3 className="text-xl sm:text-2xl font-serif font-bold text-foreground mt-0.5">
@@ -863,7 +864,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     setBoardView(mode);
                     setFlippedCardIndices({});
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     boardView === mode
                       ? "bg-primary text-white shadow-xs"
                       : "bg-primary/10 text-primary hover:bg-primary/20"
@@ -901,7 +902,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     isSelectedStudy ? "border-primary shadow-md" : "border-primary/12"
                   }`}
                 >
-                  <div className="w-full flex items-center justify-between text-[11px] font-bold mb-2">
+                  <div className="w-full flex items-center justify-between text-[12px] font-bold mb-2">
                     <span className="text-foreground/45">{idx + 1}번째</span>
                     {isMastered && <span className="text-emerald-700 font-black">✓ 학습함</span>}
                   </div>
@@ -973,7 +974,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   <button
                     type="button"
                     onClick={() => selectStudyChar(idx)}
-                    className={`mt-3 w-full py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                    className={`mt-3 min-h-[44px] md:min-h-0 inline-flex items-center w-full py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                       isSelectedStudy
                         ? "bg-primary text-white"
                         : "bg-primary/10 hover:bg-primary/20 text-primary"
@@ -999,7 +1000,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           {/* 헤더 + 4글자 탭 */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-primary/10 pb-5">
             <div>
-              <span className="inline-block px-3 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-[11px] font-black mb-2">
+              <span className="inline-block px-3 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-[12px] font-black mb-2">
                 한 글자씩 스스로 깨우치기 · 순차 빌드업
               </span>
               <h3 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
@@ -1026,7 +1027,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                       {ch}
                     </span>
                     <span className="text-xs opacity-80">{readingChars[idx]}</span>
-                    {done && <span className="text-[11px]">✓</span>}
+                    {done && <span className="text-[12px]">✓</span>}
                   </button>
                 );
               })}
@@ -1036,7 +1037,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           {/* 6단계 스텝 네비게이션 + 한눈에 보기 토글 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {!charViewAll ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+              <ScrollHintRow innerClassName="flex items-center gap-1.5 pb-1" fadeColor="#ffffff">
                 {CHAR_STEPS.map((s) => (
                   <button
                     key={s.id}
@@ -1045,7 +1046,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                       setCharStep(s.id);
                       setAutoMorph(false);
                     }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                    className={`px-3 min-h-[44px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                       charStep === s.id
                         ? "bg-[#b83a2d] text-white shadow-xs"
                         : charStep > s.id
@@ -1056,7 +1057,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     {s.short}
                   </button>
                 ))}
-              </div>
+              </ScrollHintRow>
             ) : (
               <span className="text-xs font-bold text-primary">📜 6단계를 한눈에 펼쳐 보고 있습니다</span>
             )}
@@ -1064,7 +1065,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
             <button
               type="button"
               onClick={() => setCharViewAll((v) => !v)}
-              className="px-3 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-[11px] font-bold cursor-pointer"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-[12px] font-bold cursor-pointer"
             >
               {charViewAll ? "📑 단계별로 하나씩" : "📜 6단계 한눈에 보기"}
             </button>
@@ -1084,7 +1085,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 >
                   <SealGlyph glyph={activeDetail.glyph} label={activeChar} size={142} />
                   {activeDetail.sealNote && (
-                    <span className="absolute bottom-2 inset-x-2 text-[10px] text-[#9c2f24]/75 font-bold">
+                    <span className="absolute bottom-2 inset-x-2 text-[12px] text-[#9c2f24]/75 font-bold">
                       {activeDetail.sealNote}
                     </span>
                   )}
@@ -1167,7 +1168,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   <React.Fragment key={`${part.ch}-${pi}`}>
                     {pi > 0 && <span className="text-xl font-black text-[#b83a2d]">+</span>}
                     <div className="flex flex-col items-center bg-white rounded-2xl p-3 border border-primary/12 min-w-[104px] shadow-xs">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-1.5">
+                      <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-1.5">
                         {part.role}
                       </span>
                       <div
@@ -1185,7 +1186,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                       <span className="text-base font-bold text-foreground" style={KAISHU_FONT_STYLE}>
                         {part.ch}
                       </span>
-                      <span className="text-[11px] text-foreground/60 font-medium line-clamp-1">
+                      <span className="text-[12px] text-foreground/60 font-medium line-clamp-1">
                         {part.hun}
                       </span>
                     </div>
@@ -1193,7 +1194,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 ))}
                 <span className="text-xl font-black text-primary">=</span>
                 <div className="flex flex-col items-center bg-primary/5 rounded-2xl p-3 border-2 border-primary/25 min-w-[104px]">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-1.5">
+                  <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-1.5">
                     완성 소전
                   </span>
                   <div
@@ -1205,7 +1206,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   <span className="text-base font-bold text-primary" style={KAISHU_FONT_STYLE}>
                     {activeChar}
                   </span>
-                  <span className="text-[11px] text-foreground/60 font-medium line-clamp-1">
+                  <span className="text-[12px] text-foreground/60 font-medium line-clamp-1">
                     {activeDetail.hun.split(",")[0]}
                   </span>
                 </div>
@@ -1225,7 +1226,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                   <button
                     type="button"
                     onClick={() => setShowChart540((v) => !v)}
-                    className="px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold cursor-pointer"
+                    className="px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold cursor-pointer"
                   >
                     {showChart540
                       ? "▾ 540부수 원본 분해표 닫기"
@@ -1252,7 +1253,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                       }}
                     />
                   </div>
-                  <figcaption className="text-[11px] text-foreground/45 mt-1 text-right">
+                  <figcaption className="text-[12px] text-foreground/45 mt-1 text-right">
                     최규화, 『설문해자 540부수의 자형 분해』 {activeRad540.page}쪽 · 부수 {activeRad540.num} {activeRad540.ch}
                   </figcaption>
                 </figure>
@@ -1316,7 +1317,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                           {leaf.haruNo && (
                             <Link
                               href={`/haru-sojeon#no-${leaf.haruNo}`}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] hover:underline"
+                              className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] hover:underline"
                             >
                               제{leaf.haruNo}강 ↗
                             </Link>
@@ -1326,7 +1327,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                           {leaf.meanings.map((m, mi) => (
                             <span
                               key={mi}
-                              className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/20 text-[11px] font-bold text-[#9c2f24]"
+                              className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/20 text-[12px] font-bold text-[#9c2f24]"
                             >
                               #{m}
                             </span>
@@ -1432,14 +1433,14 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                       setAutoMorph(false);
                       setMorphValue(50);
                     }}
-                    className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-900 text-xs font-bold cursor-pointer"
+                    className="px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-xl bg-amber-500/15 text-amber-900 text-xs font-bold cursor-pointer"
                   >
                     👁 겹쳐 보기 (50%)
                   </button>
                   <button
                     type="button"
                     onClick={() => setAutoMorph((v) => !v)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                    className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                       autoMorph ? "bg-rose-600 text-white" : "bg-primary/15 text-primary"
                     }`}
                   >
@@ -1492,7 +1493,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 >
                   {!reverseFlipped ? (
                     <>
-                      <span className="text-[11px] font-bold text-primary/60 mb-2">
+                      <span className="text-[12px] font-bold text-primary/60 mb-2">
                         머릿속에 소전체를 먼저 떠올려 보세요
                       </span>
                       <span className="text-7xl font-bold text-foreground leading-none" style={KAISHU_FONT_STYLE}>
@@ -1505,7 +1506,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     </>
                   ) : (
                     <>
-                      <span className="text-[11px] font-bold text-[#9c2f24] mb-2">정답 소전체 (小篆)</span>
+                      <span className="text-[12px] font-bold text-[#9c2f24] mb-2">정답 소전체 (小篆)</span>
                       <SealGlyph glyph={activeDetail.glyph} label={activeChar} size={120} />
                       <span className="mt-3 px-3 py-1 rounded-full bg-emerald-600/15 text-emerald-800 text-xs font-bold">
                         ✓ 「{activeChar}」 깨우치기 완료!
@@ -1584,13 +1585,13 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                 placeholder="사자성어 한글(예: 온고지신), 한자, 뜻으로 검색..."
                 className="w-full rounded-full bg-white border border-primary/15 px-4 py-2 text-sm outline-none focus:border-primary"
               />
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              <ScrollHintRow innerClassName="flex items-center gap-1.5 pb-0.5" fadeColor="#ffffff">
                 {categories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setListCategory(cat)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 min-h-[44px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                       listCategory === cat
                         ? "bg-primary text-white"
                         : "bg-primary/10 text-primary/80 hover:bg-primary/20"
@@ -1599,7 +1600,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     {cat}
                   </button>
                 ))}
-              </div>
+              </ScrollHintRow>
             </div>
 
             <div className="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1620,11 +1621,11 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                      <div className="flex items-center gap-1.5 text-[12px] font-bold">
                         <span className="text-foreground/45">#{String(it.no).padStart(3, "0")}</span>
                         <span className="text-primary">{it.category}</span>
                         {isToday && (
-                          <span className="px-1.5 py-0.2 rounded bg-primary text-white text-[10px]">오늘</span>
+                          <span className="px-1.5 py-0.2 rounded bg-primary text-white text-[12px]">오늘</span>
                         )}
                       </div>
                       <div className="text-sm font-bold text-foreground mt-0.5 truncate">

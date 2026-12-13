@@ -157,7 +157,7 @@ export function NavLinks() {
             >
               <span>{group.name}</span>
               <span
-                className={`text-[10px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                className={`text-[12px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                 aria-hidden="true"
               >
                 ▾
@@ -203,7 +203,7 @@ export function NavLinks() {
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-bold leading-snug">{item.name}</span>
-                          <span className="block text-[11px] text-foreground/60 leading-snug mt-0.5">
+                          <span className="block text-[12px] text-foreground/60 leading-snug mt-0.5">
                             {item.desc}
                           </span>
                         </span>
@@ -231,7 +231,7 @@ export function SectionHeader({ title, subtitle, icon }: { title: string; subtit
     <div className="mb-6 sm:mb-10 reveal-up">
       <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
         {icon && <span className="text-lg sm:text-xl">{icon}</span>}
-        <span className="text-[11px] sm:text-xs font-black tracking-[0.18em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
+        <span className="text-[12px] sm:text-xs font-black tracking-[0.18em] text-secondary-ink uppercase">{subtitle || "HERITAGE"}</span>
       </div>
       <h2 className="text-[1.45rem] sm:text-3xl md:text-4xl font-serif font-bold text-foreground leading-snug">{title}</h2>
     </div>

@@ -88,7 +88,7 @@ function MapMarkers({ restaurants, L, farmLocation, selectedId }: { restaurants:
         icon={L.icon({
           iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
           shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
-          iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+          iconSize: [32, 52], iconAnchor: [16, 52], popupAnchor: [1, -34], shadowSize: [41, 41],
         })}
       >
         <Popup className="custom-popup">
@@ -154,7 +154,7 @@ export default function RestaurantMap() {
       const DefaultIcon = leaflet.default.icon({
         iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
         shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-        iconSize: [25, 41], iconAnchor: [12, 41],
+        iconSize: [32, 52], iconAnchor: [16, 52],
       });
       leaflet.default.Marker.prototype.options.icon = DefaultIcon;
     });

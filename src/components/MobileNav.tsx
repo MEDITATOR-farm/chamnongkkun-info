@@ -135,7 +135,7 @@ export default function MobileNav() {
             <div className="overflow-y-auto px-3 pt-3 pb-2 space-y-4">
               {MORE_GROUPS.map((group) => (
                 <div key={group.title}>
-                  <h3 className="px-2 mb-1.5 text-[11px] font-black tracking-wider text-primary/80">
+                  <h3 className="px-2 mb-1.5 text-[12px] font-black tracking-wider text-primary/80">
                     {group.title}
                   </h3>
                   <ul className="grid grid-cols-3 gap-1">
@@ -148,7 +148,7 @@ export default function MobileNav() {
                         >
                           <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
                           <span className="text-[12px] font-bold text-foreground">{label}</span>
-                          <span className="text-[11px] leading-tight text-foreground/65 line-clamp-1">{desc}</span>
+                          <span className="text-[12px] leading-tight text-foreground/65 line-clamp-1">{desc}</span>
                         </Link>
                       </li>
                     ))}

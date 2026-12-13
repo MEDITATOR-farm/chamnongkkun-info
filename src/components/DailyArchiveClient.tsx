@@ -96,7 +96,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                         const container = e.currentTarget.parentElement?.querySelector(".scroll-container");
                         if (container) container.scrollBy({ left: -container.clientWidth, behavior: "smooth" });
                       }}
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 bg-black/45 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 cursor-pointer"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 bg-black/45 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 cursor-pointer"
                     >
                       ❮
                     </button>
@@ -107,7 +107,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                         const container = e.currentTarget.parentElement?.querySelector(".scroll-container");
                         if (container) container.scrollBy({ left: container.clientWidth, behavior: "smooth" });
                       }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-black/45 text-white w-10 h-10 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-black/45 text-white w-11 h-11 rounded-full z-20 flex items-center justify-center opacity-85 md:opacity-0 md:group-hover/slider:opacity-100 transition-opacity hover:bg-black/65 cursor-pointer"
                     >
                       ❯
                     </button>

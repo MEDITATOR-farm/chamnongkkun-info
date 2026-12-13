@@ -48,7 +48,7 @@ export default function FarmingPage() {
       <main className="max-w-5xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-24 sm:pb-36">
         {/* 페이지 헤더 */}
         <header className="text-center mb-8 sm:mb-10 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[11px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-primary/20 bg-primary/5 text-primary text-[12px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
             REAL FARMING PLAN · 거제도 주말농부 실전 설계
           </span>
           <h1
@@ -69,13 +69,13 @@ export default function FarmingPage() {
           <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
             <Link
               href="/diaries"
-              className="px-4 py-2 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-bold transition-all"
+              className="px-4 min-h-[44px] inline-flex items-center rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-bold transition-all"
             >
               🌾 농부일기 모아보기
             </Link>
             <Link
               href="/support/farm"
-              className="px-4 py-2 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold transition-all"
+              className="px-4 min-h-[44px] inline-flex items-center rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold transition-all"
             >
               💰 농업 지원금 안내
             </Link>

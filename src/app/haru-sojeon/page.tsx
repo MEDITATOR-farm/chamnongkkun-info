@@ -48,7 +48,7 @@ export default function HaruSojeonPage() {
       <main className="max-w-4xl mx-auto px-3.5 sm:px-6 pt-24 sm:pt-32 pb-24 sm:pb-36">
         {/* 페이지 헤더 */}
         <header className="text-center mb-8 sm:mb-10 reveal-up">
-          <span className="inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-[11px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
+          <span className="inline-block px-3.5 py-1 rounded-full border border-[#b83a2d]/25 bg-[#b83a2d]/5 text-[#9c2f24] text-[12px] sm:text-xs font-bold tracking-widest mb-3 uppercase">
             HARU SOJEON · 하루 한 자 소전체 공부
           </span>
           <h1
@@ -71,7 +71,7 @@ export default function HaruSojeonPage() {
         <HaruSojeonClient data={data} />
 
         {/* 출처 및 저작권 안내 (meditator-farm.github.io/sojeon THIRD_PARTY_NOTICES 준수) */}
-        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[11px] sm:text-xs text-foreground/55 leading-relaxed space-y-2">
+        <section className="mt-12 p-5 sm:p-6 rounded-3xl bg-primary/[0.03] border border-primary/10 text-[12px] sm:text-xs text-foreground/55 leading-relaxed space-y-2">
           <div className="font-bold text-foreground/75 flex items-center justify-between flex-wrap gap-2">
             <span>📚 자료 출처 및 저작권 안내</span>
             <Link

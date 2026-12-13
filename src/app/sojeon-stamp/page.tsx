@@ -40,7 +40,7 @@ export default function SojeonStampPage() {
             SOJEON STAMP · 소전체 전각 도장 제작기
           </span>
           <h1
-            className="text-lg sm:text-5xl font-serif font-black text-foreground tracking-tight mb-0.5 sm:mb-3"
+            className="text-2xl sm:text-4xl md:text-5xl font-serif font-black text-foreground tracking-tight mb-1 sm:mb-3"
             style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
           >
             소전체 도장 만들기

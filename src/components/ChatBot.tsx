@@ -235,10 +235,10 @@ const ChatBot: React.FC = () => {
           {mode === "ai" && (
             <div>
               <div className="flex justify-between items-center mb-2 px-1">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">추천 질문</p>
+                <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider">추천 질문</p>
                 <button 
                   onClick={switchToHuman}
-                  className="text-[11px] font-bold text-orange-500 hover:underline flex items-center gap-1"
+                  className="text-[12px] font-bold text-orange-500 hover:underline flex items-center gap-1"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
@@ -285,7 +285,7 @@ const ChatBot: React.FC = () => {
               </button>
             </form>
           </div>
-          <p className="text-center text-[10px] text-gray-400">
+          <p className="text-center text-[12px] text-gray-400">
             {mode === "ai" ? "거제 소식통 AI는 블로그 데이터를 바탕으로 답변합니다." : "실시간 상담 중입니다. 답변이 올 때까지 잠시만 기다려 주세요."}
           </p>
         </div>

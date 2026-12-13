@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import SealGlyph, { SealGlyphData } from "@/components/SealGlyph";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import ScrollHintRow from "@/components/ScrollHintRow";
 
 export interface HaruPart {
   code: string;
@@ -302,8 +303,8 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* 인주 도장 스타일 배지 */}
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#b83a2d] text-[#fdfdfc] flex flex-col items-center justify-center shadow-md shadow-[#b83a2d]/20 shrink-0 rotate-[-3deg]">
-              <span className="text-[10px] font-bold opacity-85 leading-none">제 {String(lesson.no).padStart(2, "0")} 강</span>
+            <div className="min-w-[3.75rem] sm:min-w-[4.25rem] h-[3.5rem] sm:h-14 px-1.5 rounded-2xl bg-[#b83a2d] text-[#fdfdfc] flex flex-col items-center justify-center shadow-md shadow-[#b83a2d]/20 shrink-0 rotate-[-3deg]">
+              <span className="text-[12px] sm:text-xs font-bold opacity-90 leading-none whitespace-nowrap">제 {String(lesson.no).padStart(2, "0")} 강</span>
               <span className="text-xl sm:text-2xl font-serif font-black leading-tight mt-0.5" style={KAISHU_FONT_STYLE}>
                 {lesson.isSpecialBeast ? "篆" : lesson.char}
               </span>
@@ -311,20 +312,20 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 {selectedIdx === todayIdx ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[12px] font-bold">
                     오늘의 자동 소전
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => selectLesson(todayIdx)}
-                    className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-[11px] font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
+                    className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-[12px] font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
                   >
                     ↺ 오늘의 글자(제 {lessons[todayIdx]?.no}강)로 돌아가기
                   </button>
                 )}
                 {isCompleted && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[12px] font-bold">
                     ✓ 학습 완료
                   </span>
                 )}
@@ -342,28 +343,28 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <button
               type="button"
               onClick={() => selectLesson(selectedIdx - 1)}
-              className="px-3 py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
               ◀ 이전
             </button>
             <button
               type="button"
               onClick={() => selectLesson(selectedIdx + 1)}
-              className="px-3 py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/5 hover:bg-primary/10 text-foreground/75 text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
               다음 ▶
             </button>
             <button
               type="button"
               onClick={() => setShowListModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              className="px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
               📚 81자 진도표 ({completedNos.length}/{total})
             </button>
             <button
               type="button"
               onClick={() => setShowPrincipleModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              className="px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
               🧭 최선생 분해코드 사전
             </button>
@@ -373,7 +374,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
         {/* 전체 진도 바 */}
         <div className="mt-4 pt-3.5 border-t border-primary/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex-1 flex items-center gap-3">
-            <span className="text-[11px] font-bold text-foreground/50 whitespace-nowrap">
+            <span className="text-[12px] font-bold text-foreground/50 whitespace-nowrap">
               나의 공부 진도
             </span>
             <div className="flex-1 h-2 rounded-full bg-primary/10 overflow-hidden">
@@ -382,7 +383,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <span className="text-[11px] font-black text-primary whitespace-nowrap">
+            <span className="text-[12px] font-black text-primary whitespace-nowrap">
               {completedNos.length} / {total} ({progressPct}%)
             </span>
           </div>
@@ -391,7 +392,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <button
               type="button"
               onClick={() => setViewAll((v) => !v)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+              className={`px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full text-[12px] font-bold transition-all cursor-pointer ${
                 viewAll
                   ? "bg-primary text-white shadow-sm"
                   : "bg-foreground/5 text-foreground/65 hover:bg-foreground/10"
@@ -413,7 +414,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
       {/* ── 8단계 진행 네비게이션 바 ── */}
       <div id="haru-stage-top" className="scroll-mt-24">
         {!viewAll && (
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+          <ScrollHintRow innerClassName="flex items-center gap-1.5 pb-1" fadeColor="#ffffff">
             {STEP_LIST.map((s) => {
               const active = step === s.id;
               const passed = step > s.id;
@@ -422,7 +423,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   key={s.id}
                   type="button"
                   onClick={() => goStep(s.id)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95 ${
+                  className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95 ${
                     active
                       ? "bg-primary text-white shadow-md shadow-primary/20"
                       : passed
@@ -434,7 +435,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 </button>
               );
             })}
-          </div>
+          </ScrollHintRow>
         )}
       </div>
 
@@ -467,7 +468,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 size={168}
                 fallbackImg={lesson.titleImg}
               />
-              <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-[#b83a2d]/50 tracking-widest">
+              <span className="absolute bottom-2.5 right-3 text-[12px] font-bold text-[#b83a2d]/50 tracking-widest">
                 小篆 · 제{String(lesson.no).padStart(2, "0")}강
               </span>
             </div>
@@ -537,7 +538,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             {/* 변환 화살표 */}
             <div className="flex flex-col items-center text-primary">
               <span className="text-2xl sm:text-3xl font-black rotate-90 sm:rotate-0">➔</span>
-              <span className="text-[11px] font-bold text-foreground/45 mt-1">해서 변환</span>
+              <span className="text-[12px] font-bold text-foreground/45 mt-1">해서 변환</span>
             </div>
 
             {/* 해서 */}
@@ -617,7 +618,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   <span className="text-2xl font-black text-[#b83a2d]">+</span>
                 )}
                 <div className="flex flex-col items-center bg-white rounded-2xl p-3.5 sm:p-4 border border-primary/15 shadow-sm min-w-[116px] sm:min-w-[134px]">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-2">
+                  <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary mb-2">
                     {part.kind}
                   </span>
                   <div
@@ -644,7 +645,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
 
             {/* 완성 글자 */}
             <div className="flex flex-col items-center bg-primary/5 rounded-2xl p-3.5 sm:p-4 border-2 border-primary/30 min-w-[116px] sm:min-w-[134px]">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-2">
+              <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#b83a2d] text-white mb-2">
                 완성 소전
               </span>
               <div
@@ -680,7 +681,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 <button
                   type="button"
                   onClick={() => setShowVideoImgs((v) => !v)}
-                  className="px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 text-xs font-bold transition-all cursor-pointer"
+                  className="px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 text-xs font-bold transition-all cursor-pointer"
                 >
                   {showVideoImgs ? "▾ 기초자 영상 해체 그림 닫기" : "▸ 기초자 영상 해체 그림 보기"}
                 </button>
@@ -689,7 +690,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 <button
                   type="button"
                   onClick={() => setShowChart540((v) => !v)}
-                  className="px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-all cursor-pointer"
+                  className="px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-all cursor-pointer"
                 >
                   {showChart540
                     ? "▾ 540부수 원본 분해표 닫기"
@@ -717,7 +718,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   loading="lazy"
                 />
               )}
-              <p className="text-[11px] text-white/55 text-center">
+              <p className="text-[12px] text-white/55 text-center">
                 출처: 한자해례 채널 「기초자81」 영상 (최규화 · 저자 허락 게시)
               </p>
             </div>
@@ -741,7 +742,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   }}
                 />
               </div>
-              <figcaption className="text-[11px] text-foreground/45 mt-1.5 text-right">
+              <figcaption className="text-[12px] text-foreground/45 mt-1.5 text-right">
                 최규화, 『설문해자 540부수의 자형 분해』 {lesson.chart540.page}쪽 · 說文 {lesson.chart540.juan} · 부수{" "}
                 {String(lesson.chart540.num).padStart(3, "0")} {lesson.chart540.ch}
               </figcaption>
@@ -808,7 +809,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                     )}
                   </div>
                   <div className="sm:hidden">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                       {part.kind}
                     </span>
                     <div className="text-lg font-serif font-black text-foreground mt-0.5" style={KAISHU_FONT_STYLE}>
@@ -823,7 +824,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                       {part.code}
                     </span>
                     <span className="text-sm font-bold text-primary">{part.hun}</span>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                    <span className="text-[12px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
                       {part.kind}
                     </span>
                   </div>
@@ -857,7 +858,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <button
               type="button"
               onClick={() => setShowPrincipleModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all cursor-pointer"
+              className="inline-flex min-h-[44px] md:min-h-0 inline-flex items-center items-center gap-1.5 px-4 py-2 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-xs font-bold transition-all cursor-pointer"
             >
               <span>🧭</span>
               <span>최선생 고유부호 9개 · 동서남북 방향 원리 전체 보기</span>
@@ -1056,10 +1057,10 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               </div>
 
               {/* 현재 비율 배지 */}
-              <span className="absolute top-2.5 left-3 text-[10px] font-black px-2 py-0.5 rounded-full bg-white/85 text-[#9c2f24] border border-[#b83a2d]/15">
+              <span className="absolute top-2.5 left-3 text-[12px] font-black px-2 py-0.5 rounded-full bg-white/85 text-[#9c2f24] border border-[#b83a2d]/15">
                 소전 {100 - morphValue}%
               </span>
-              <span className="absolute top-2.5 right-3 text-[10px] font-black px-2 py-0.5 rounded-full bg-white/85 text-primary border border-primary/15">
+              <span className="absolute top-2.5 right-3 text-[12px] font-black px-2 py-0.5 rounded-full bg-white/85 text-primary border border-primary/15">
                 해서 {morphValue}%
               </span>
             </div>
@@ -1092,7 +1093,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   setAutoMorph(false);
                   setMorphValue(0);
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
                   morphValue === 0 && !autoMorph
                     ? "bg-[#b83a2d] text-white"
                     : "bg-foreground/5 text-foreground/70 hover:bg-foreground/10"
@@ -1106,7 +1107,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   setAutoMorph(false);
                   setMorphValue(50);
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
                   morphValue === 50 && !autoMorph
                     ? "bg-amber-600 text-white"
                     : "bg-amber-500/15 text-amber-900 hover:bg-amber-500/25"
@@ -1120,7 +1121,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   setAutoMorph(false);
                   setMorphValue(100);
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                className={`px-3.5 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
                   morphValue === 100 && !autoMorph
                     ? "bg-primary text-white"
                     : "bg-foreground/5 text-foreground/70 hover:bg-foreground/10"
@@ -1131,7 +1132,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <button
                 type="button"
                 onClick={() => setAutoMorph((v) => !v)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                className={`px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
                   autoMorph
                     ? "bg-rose-600 text-white shadow-sm"
                     : "bg-primary/15 text-primary hover:bg-primary/25"
@@ -1195,7 +1196,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <button
                 type="button"
                 onClick={() => setCheckMode("quiz")}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   checkMode === "quiz" ? "bg-primary text-white shadow-sm" : "text-primary/70"
                 }`}
               >
@@ -1204,7 +1205,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <button
                 type="button"
                 onClick={() => setCheckMode("flip")}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   checkMode === "flip" ? "bg-primary text-white shadow-sm" : "text-primary/70"
                 }`}
               >
@@ -1299,7 +1300,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                           setQuizChoice(null);
                           setQuizSeed((s) => s + 1);
                         }}
-                        className="px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                        className="px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold cursor-pointer"
                       >
                         ↺ 보기 섞어서 다시 도전
                       </button>
@@ -1407,7 +1408,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                 <span>🌳</span>
                 <span>이어지는 소전체 글자들 ({lesson.relatedChars.length}자)</span>
               </h3>
-              <span className="text-[11px] text-foreground/45 font-semibold">
+              <span className="text-[12px] text-foreground/45 font-semibold">
                 글자를 누르면 크게 비교할 수 있어요
               </span>
             </div>
@@ -1429,7 +1430,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                   <div className="text-lg font-bold text-foreground leading-none" style={KAISHU_FONT_STYLE}>
                     {rc.ch}
                   </div>
-                  <div className="text-[11px] text-foreground/60 font-medium text-center leading-tight line-clamp-1">
+                  <div className="text-[12px] text-foreground/60 font-medium text-center leading-tight line-clamp-1">
                     {rc.hun}
                   </div>
                 </button>
@@ -1577,7 +1578,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                         : "border-primary/10 bg-white hover:border-[#b83a2d]/40"
                     }`}
                   >
-                    <div className="w-full flex items-center justify-between text-[10px] font-bold">
+                    <div className="w-full flex items-center justify-between text-[12px] font-bold">
                       <span className="text-foreground/40">{String(item.no).padStart(2, "0")}</span>
                       {done ? (
                         <span className="text-[#b83a2d] font-black">完</span>
@@ -1594,7 +1595,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                     <div className="text-sm font-bold text-foreground leading-none" style={KAISHU_FONT_STYLE}>
                       {item.isSpecialBeast ? item.hun : item.displayKaishu}
                     </div>
-                    <div className="text-[10px] text-foreground/55 line-clamp-1">{item.hun}</div>
+                    <div className="text-[12px] text-foreground/55 line-clamp-1">{item.hun}</div>
                   </button>
                 );
               })}
@@ -1649,7 +1650,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                         </span>
                         <span className="text-xs font-bold text-primary">({pos})</span>
                       </div>
-                      <p className="text-[11px] text-foreground/70 mt-1 leading-snug">{meanings}</p>
+                      <p className="text-[12px] text-foreground/70 mt-1 leading-snug">{meanings}</p>
                     </div>
                   ))}
                 </div>
@@ -1683,19 +1684,19 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
                             {b.ch}
                           </span>
                           <span className="text-xs font-bold text-primary">{b.hun}</span>
-                          <span className="text-[10px] text-foreground/45">· {b.kind}</span>
+                          <span className="text-[12px] text-foreground/45">· {b.kind}</span>
                         </div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {b.mean.map((m, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-[11px] font-bold"
+                              className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-[12px] font-bold"
                             >
                               {m}
                             </span>
                           ))}
                         </div>
-                        <p className="text-[11px] text-foreground/65 mt-1.5 leading-relaxed line-clamp-3">
+                        <p className="text-[12px] text-foreground/65 mt-1.5 leading-relaxed line-clamp-3">
                           {b.say}
                         </p>
                       </div>
@@ -1735,7 +1736,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
 
             <div className="flex items-center justify-center gap-5 my-4">
               <div className="flex flex-col items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[#9c2f24]">소전체</span>
+                <span className="text-[12px] font-bold text-[#9c2f24]">소전체</span>
                 <div
                   className="w-32 h-32 rounded-2xl border-2 border-[#b83a2d]/20 flex items-center justify-center"
                   style={HANJI_GRID_STYLE}
@@ -1745,7 +1746,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               </div>
               <span className="text-xl font-black text-primary">↔</span>
               <div className="flex flex-col items-center gap-1.5">
-                <span className="text-[11px] font-bold text-primary">해서체</span>
+                <span className="text-[12px] font-bold text-primary">해서체</span>
                 <div className="w-32 h-32 rounded-2xl border-2 border-primary/20 bg-white flex items-center justify-center">
                   <span className="text-6xl font-bold text-foreground" style={KAISHU_FONT_STYLE}>
                     {zoomedRelated.ch}
@@ -1773,7 +1774,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <button
                 type="button"
                 onClick={() => setZoomedRelated(null)}
-                className="px-4 py-2 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
+                className="px-4 min-h-[44px] md:min-h-0 inline-flex items-center py-2 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
               >
                 닫기
               </button>

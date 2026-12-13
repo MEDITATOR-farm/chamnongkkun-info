@@ -60,6 +60,16 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
               style={{ backgroundColor: `rgba(0,0,0,${opacity / 100})` }}
             />
           )}
+          {/* 그림 안에 인쇄된 날짜·출처(흰 글씨)가 밝은 잎사귀 위에 묻히지 않도록
+              위쪽에만 부드러운 어두운 스크림을 덧입혀 대비를 확보합니다. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-28"
+            style={{
+              backgroundImage:
+                "linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.30) 38%, rgba(0,0,0,0.10) 70%, transparent 100%)",
+            }}
+          />
         </div>
       ) : (
         <div
@@ -71,10 +81,10 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
           }}
         >
           {/* 날짜 + 출처 (글 시에서만 배지로 표시) */}
-          <div className="absolute top-3.5 left-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white/90 font-semibold tracking-wider z-10">
+          <div className="absolute top-3.5 left-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white font-semibold tracking-wider z-10">
             {poem.date}
           </div>
-          <div className="absolute top-3.5 right-3.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white/90 font-semibold tracking-wider z-10 max-w-[58%] truncate">
+          <div className="absolute top-3.5 right-3.5 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full text-[12px] text-white font-semibold tracking-wider z-10 max-w-[58%] truncate">
             출처 : {poem.author || "거제의 시인"}
           </div>
 

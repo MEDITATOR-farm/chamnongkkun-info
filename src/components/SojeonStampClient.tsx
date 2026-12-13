@@ -74,6 +74,32 @@ const SHUOWEN_BASE = "https://meditator-farm.github.io/sojeon/shuowen/";
 const SEAL_WEBFONT_NAME = "KaiyuanSmallSealStampWeb";
 const SEAL_WEBFONT_URL = "/fonts/KaiyuanSmallSeal-Regular.woff2?v=20261210-b3";
 
+/**
+ * 소전 서체(약 10MB)는 페이지를 열 때 바로 받지 않고,
+ * 사용자가 도장 글자를 입력하거나 버튼을 누를 때 한 번만 받아옵니다.
+ * 그 전에는 說文 스프라이트/명조체로 미리보기를 그려 첫 화면을 가볍게 유지합니다.
+ */
+let stampSealFontPromise: Promise<boolean> | null = null;
+function loadStampSealFontOnce(): Promise<boolean> {
+  if (typeof window === "undefined" || typeof FontFace === "undefined") {
+    return Promise.resolve(false);
+  }
+  if (!stampSealFontPromise) {
+    stampSealFontPromise = new FontFace(
+      SEAL_WEBFONT_NAME,
+      `url("${SEAL_WEBFONT_URL}") format("woff2")`,
+      { unicodeRange: "U+3D000-3FC3F", display: "swap" }
+    )
+      .load()
+      .then((loaded) => {
+        document.fonts.add(loaded);
+        return true;
+      })
+      .catch(() => false);
+  }
+  return stampSealFontPromise;
+}
+
 const SHAPE_LIST: Array<{
   id: StampShape;
   label: string;
@@ -679,24 +705,17 @@ export default function SojeonStampClient() {
     };
   }, []);
 
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof FontFace === "undefined") return;
-    let cancelled = false;
-    const face = new FontFace(
-      SEAL_WEBFONT_NAME,
-      `url("${SEAL_WEBFONT_URL}") format("woff2")`,
-      { unicodeRange: "U+3D000-3FC3F", display: "swap" }
-    );
-    face
-      .load()
-      .then((loaded) => {
-        document.fonts.add(loaded);
-        if (!cancelled) setSealFontReady(true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+  // 소전 서체는 사용자가 실제로 입력·저장할 때 지연 로드합니다.
+  const sealFontRequestedRef = useRef(false);
+  const [sealFontLoading, setSealFontLoading] = useState(false);
+  const ensureSealFont = useCallback(() => {
+    if (sealFontRequestedRef.current) return;
+    sealFontRequestedRef.current = true;
+    setSealFontLoading(true);
+    loadStampSealFontOnce().then((ok) => {
+      setSealFontLoading(false);
+      if (ok) setSealFontReady(true);
+    });
   }, []);
 
   const stampChars = useMemo(() => {
@@ -1726,7 +1745,13 @@ export default function SojeonStampClient() {
   };
 
   return (
-    <div className="space-y-4">
+    <div
+      className="space-y-4"
+      onPointerDown={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("button, textarea, input, select, [role='button'], a")) ensureSealFont();
+      }}
+    >
       {toast && (
         <div
           role="status"
@@ -1756,8 +1781,13 @@ export default function SojeonStampClient() {
             )}
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
+            {sealFontLoading && !sealFontReady && (
+              <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-900 text-[12px] font-bold">
+                ⏳ 소전 서체 준비 중
+              </span>
+            )}
             {sealFontReady && (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-600/10 text-emerald-700 text-[11px] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-600/10 text-emerald-700 text-[12px] font-bold">
                 ✓ 소전 글꼴
               </span>
             )}
@@ -1767,7 +1797,7 @@ export default function SojeonStampClient() {
                   type="button"
                   disabled={savingStamp}
                   onClick={() => handleRegisterMyStamp(false)}
-                  className="px-3 py-1 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                  className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
                 >
                   {savingStamp ? "저장 중…" : "💾 수정 덮어쓰기"}
                 </button>
@@ -1775,14 +1805,14 @@ export default function SojeonStampClient() {
                   type="button"
                   disabled={savingStamp}
                   onClick={() => handleRegisterMyStamp(true)}
-                  className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                  className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
                 >
                   + 새 도장 저장
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingStampId(null)}
-                  className="px-2.5 py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/70 text-xs font-bold cursor-pointer"
                 >
                   취소
                 </button>
@@ -1792,7 +1822,7 @@ export default function SojeonStampClient() {
                 type="button"
                 disabled={savingStamp}
                 onClick={() => handleRegisterMyStamp(false)}
-                className="px-3 py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-amber-600/15 hover:bg-amber-600/25 text-amber-900 border border-amber-600/25 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
               >
                 {savingStamp
                   ? "저장 중…"
@@ -1802,7 +1832,7 @@ export default function SojeonStampClient() {
             <button
               type="button"
               onClick={handleDownloadComparison}
-              className="px-3 py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold cursor-pointer transition-colors"
+              className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground text-xs font-bold cursor-pointer transition-colors"
             >
               🖼️ 2종 저장
             </button>
@@ -1813,11 +1843,11 @@ export default function SojeonStampClient() {
         <div className="sticky top-14 sm:top-20 z-30 md:static bg-white/98 md:bg-transparent backdrop-blur-md md:backdrop-blur-none rounded-t-[24px] md:rounded-none border-b border-[#b83a2d]/15 md:border-b-0 shadow-sm md:shadow-none">
           {/* 모바일 전용 상단 1줄 컨트롤 바 (찍힌/반전 전환 + 빠른 저장) */}
           <div className="md:hidden px-3 pt-2 pb-1.5 flex items-center justify-between gap-1.5 border-b border-[#b83a2d]/10 bg-[#faf6ee]/90 rounded-t-[24px]">
-            <div className="inline-flex rounded-full bg-white border border-[#b83a2d]/20 p-0.5 text-[11px]">
+            <div className="inline-flex rounded-full bg-white border border-[#b83a2d]/20 p-0.5 text-[12px]">
               <button
                 type="button"
                 onClick={() => setMobilePreviewTab("imprint")}
-                className={`px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer ${
+                className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full font-bold transition-colors cursor-pointer ${
                   mobilePreviewTab === "imprint"
                     ? "bg-[#b83a2d] text-white"
                     : "text-foreground/70"
@@ -1828,7 +1858,7 @@ export default function SojeonStampClient() {
               <button
                 type="button"
                 onClick={() => setMobilePreviewTab("carve")}
-                className={`px-2.5 py-1 rounded-full font-bold transition-colors cursor-pointer ${
+                className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full font-bold transition-colors cursor-pointer ${
                   mobilePreviewTab === "carve"
                     ? "bg-stone-800 text-white"
                     : "text-foreground/70"
@@ -1843,7 +1873,7 @@ export default function SojeonStampClient() {
                 type="button"
                 disabled={savingStamp}
                 onClick={() => handleRegisterMyStamp(false)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
+                className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full text-[12px] font-bold cursor-pointer disabled:opacity-50 ${
                   editingStamp
                     ? "bg-[#b83a2d] text-white"
                     : "bg-amber-600/15 text-amber-950 border border-amber-600/25"
@@ -1854,7 +1884,7 @@ export default function SojeonStampClient() {
               <button
                 type="button"
                 onClick={() => handleDownloadPng(mobilePreviewTab === "carve")}
-                className="px-2.5 py-1 rounded-full bg-foreground text-white text-[11px] font-bold cursor-pointer"
+                className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-foreground text-white text-[12px] font-bold cursor-pointer"
               >
                 PNG
               </button>
@@ -1863,7 +1893,7 @@ export default function SojeonStampClient() {
 
           {/* 수정 중 안내 배지 (모바일) */}
           {editingStamp && (
-            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 flex items-center justify-between gap-2 text-[11px]">
+            <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 flex items-center justify-between gap-2 text-[12px]">
               <span className="font-bold text-[#9c2f24] truncate">
                 ✏️ 「{editingStamp.label}」 수정 중
               </span>
@@ -1871,14 +1901,14 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={() => handleRegisterMyStamp(true)}
-                  className="px-2 py-0.5 rounded-full bg-white text-amber-900 border border-amber-600/25 font-bold cursor-pointer"
+                  className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-white text-amber-900 border border-amber-600/25 font-bold cursor-pointer"
                 >
                   + 새로 저장
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingStampId(null)}
-                  className="px-2 py-0.5 rounded-full bg-white text-foreground/65 font-bold cursor-pointer"
+                  className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-white text-foreground/65 font-bold cursor-pointer"
                 >
                   취소
                 </button>
@@ -1895,17 +1925,17 @@ export default function SojeonStampClient() {
               }`}
             >
               <div className="hidden md:flex w-full items-center justify-between mb-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#b83a2d] text-white text-[12px] font-bold">
                   ① 찍힌 모양 (완성 도장)
                 </span>
-                <span className="text-[11px] text-foreground/60 font-semibold">
+                <span className="text-[12px] text-foreground/60 font-semibold">
                   {frameWidth} × {frameHeight} ({ratioText})
                 </span>
               </div>
 
               <div className="relative w-full h-[146px] md:h-auto md:min-h-[260px] flex items-center justify-center rounded-xl bg-[repeating-conic-gradient(#efe8dc_0%_25%,#faf6ee_0%_50%)_50%/16px_16px] border border-[#b83a2d]/10 p-2 md:p-3">
                 <canvas ref={imprintCanvasRef} style={previewStyle} />
-                <span className="md:hidden absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white/85 text-[10px] font-bold text-foreground/65">
+                <span className="md:hidden absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-white/85 text-[12px] font-bold text-foreground/65">
                   {frameWidth}×{frameHeight} ({ratioText})
                 </span>
               </div>
@@ -1914,14 +1944,14 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={() => handleDownloadPng(false)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                  className="flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-2 px-3 rounded-xl bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
                 >
                   💾 투명 PNG 저장
                 </button>
                 <button
                   type="button"
                   onClick={() => handleCopyImage(false)}
-                  className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                  className="py-2 min-h-[44px] md:min-h-0 inline-flex items-center px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
                 >
                   📋 복사
                 </button>
@@ -1935,10 +1965,10 @@ export default function SojeonStampClient() {
               }`}
             >
               <div className="hidden md:flex w-full items-center justify-between mb-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-stone-800 text-white text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-stone-800 text-white text-[12px] font-bold">
                   ② 도장에 새길 모양 (좌우 반전)
                 </span>
-                <label className="inline-flex items-center gap-1 text-[11px] text-foreground/65 font-medium cursor-pointer select-none">
+                <label className="inline-flex items-center gap-1 text-[12px] text-foreground/65 font-medium cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={showCarveGuide}
@@ -1951,7 +1981,7 @@ export default function SojeonStampClient() {
 
               <div className="relative w-full h-[146px] md:h-auto md:min-h-[260px] flex items-center justify-center rounded-xl bg-white border border-dashed border-stone-300 p-2 md:p-3">
                 <canvas ref={carveCanvasRef} style={previewStyle} />
-                <label className="md:hidden absolute bottom-1.5 right-2 px-2 py-0.5 rounded bg-stone-100/90 inline-flex items-center gap-1 text-[10px] font-bold text-foreground/70 cursor-pointer select-none">
+                <label className="md:hidden absolute bottom-1.5 right-2 px-2 py-0.5 rounded bg-stone-100/90 inline-flex items-center gap-1 text-[12px] font-bold text-foreground/70 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={showCarveGuide}
@@ -1966,14 +1996,14 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={() => handleDownloadPng(true)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                  className="flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
                 >
                   💾 새길 도안 저장 (반전)
                 </button>
                 <button
                   type="button"
                   onClick={() => handleCopyImage(true)}
-                  className="py-2 px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                  className="py-2 min-h-[44px] md:min-h-0 inline-flex items-center px-3 rounded-xl bg-white hover:bg-foreground/5 text-foreground border border-foreground/15 text-xs font-bold active:scale-95 transition-all cursor-pointer"
                 >
                   📋 복사
                 </button>
@@ -1997,6 +2027,7 @@ export default function SojeonStampClient() {
                 onChange={(e) => {
                   setText(e.target.value);
                   setCursorPos(e.target.selectionStart ?? e.target.value.length);
+                  ensureSealFont();
                 }}
                 onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
                 onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? text.length)}
@@ -2028,7 +2059,7 @@ export default function SojeonStampClient() {
             {/* 한자 후보 선택 바 */}
             {(hanjaOpen || hanjaCandidates.items.length > 0) && hanjaCandidates.items.length > 0 && (
               <div className="p-2.5 rounded-xl bg-[#faf6ee] border border-[#b83a2d]/20">
-                <div className="text-[11px] font-bold text-[#9c2f24] mb-1.5">
+                <div className="text-[12px] font-bold text-[#9c2f24] mb-1.5">
                   「{hanjaCandidates.reading}」 한자 선택 → 누르면 바로 소전체 도장에 들어갑니다
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2037,10 +2068,10 @@ export default function SojeonStampClient() {
                       key={`${item.hanja}-${idx}`}
                       type="button"
                       onClick={() => applyCandidate(item.hanja, item.replaceLen)}
-                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#b83a2d] hover:text-white border border-[#b83a2d]/20 text-left transition-colors cursor-pointer group"
+                      className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-lg bg-white hover:bg-[#b83a2d] hover:text-white border border-[#b83a2d]/20 text-left transition-colors cursor-pointer group"
                     >
                       <span className="text-sm font-serif font-bold mr-1">{item.hanja}</span>
-                      <span className="text-[11px] text-foreground/60 group-hover:text-white/85">
+                      <span className="text-[12px] text-foreground/60 group-hover:text-white/85">
                         {item.hun.split(",")[0]}
                       </span>
                     </button>
@@ -2064,7 +2095,7 @@ export default function SojeonStampClient() {
                 key={t.id}
                 type="button"
                 onClick={() => setMobileToolTab(t.id)}
-                className={`py-2 px-1 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer ${
+                className={`py-2 min-h-[44px] md:min-h-0 inline-flex items-center px-1 rounded-xl text-[12px] font-black whitespace-nowrap transition-all cursor-pointer ${
                   mobileToolTab === t.id
                     ? "bg-[#b83a2d] text-white shadow-xs"
                     : "text-foreground/70 hover:bg-primary/5"
@@ -2084,7 +2115,7 @@ export default function SojeonStampClient() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-black text-[#9c2f24]">📐 도장틀 크기 · 비율 조절</span>
-                <span className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/20 text-[11px] font-bold text-foreground/80">
+                <span className="px-2 py-0.5 rounded-full bg-white border border-[#b83a2d]/20 text-[12px] font-bold text-foreground/80">
                   가로 {frameWidth} × 세로 {frameHeight} ({ratioText})
                 </span>
               </div>
@@ -2092,14 +2123,14 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={handleAutoFitFrame}
-                  className="px-2.5 py-1 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-[12px] font-bold shadow-xs cursor-pointer transition-colors"
                 >
                   ✨ 글자에 딱 맞춤
                 </button>
                 <button
                   type="button"
                   onClick={() => setLockAspect((v) => !v)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                  className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full text-[12px] font-bold border cursor-pointer transition-colors ${
                     lockAspect
                       ? "bg-foreground text-white border-foreground"
                       : "bg-white text-foreground/75 border-foreground/20 hover:bg-foreground/5"
@@ -2110,7 +2141,7 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={() => applyShapeDefaultSize(shape)}
-                  className="px-2.5 py-1 rounded-full bg-white hover:bg-foreground/5 text-foreground/70 border border-foreground/15 text-[11px] font-bold cursor-pointer"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-white hover:bg-foreground/5 text-foreground/70 border border-foreground/15 text-[12px] font-bold cursor-pointer"
                 >
                   ↺ 기본
                 </button>
@@ -2121,7 +2152,7 @@ export default function SojeonStampClient() {
             <div className={`grid gap-x-4 gap-y-2.5 ${lockAspect ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
               {lockAspect ? (
                 <label className="block bg-white px-3 py-2 rounded-xl border border-primary/10">
-                  <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                  <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                     <span>{shape === "circle" ? "⭕ 원형 지름 크기" : "⬜ 도장틀 전체 크기"}</span>
                     <span className="text-[#9c2f24]">{Math.max(frameWidth, frameHeight)}px</span>
                   </div>
@@ -2138,7 +2169,7 @@ export default function SojeonStampClient() {
               ) : (
                 <>
                   <label className="block bg-white px-3 py-2 rounded-xl border border-primary/10">
-                    <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                    <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                       <span>↔ 도장틀 가로 폭</span>
                       <span className="text-[#9c2f24]">{frameWidth}px</span>
                     </div>
@@ -2153,7 +2184,7 @@ export default function SojeonStampClient() {
                     />
                   </label>
                   <label className="block bg-white px-3 py-2 rounded-xl border border-primary/10">
-                    <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                    <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                       <span>↕ 도장틀 세로 높이</span>
                       <span className="text-[#9c2f24]">{frameHeight}px</span>
                     </div>
@@ -2171,7 +2202,7 @@ export default function SojeonStampClient() {
               )}
 
               <label className="block bg-white px-3 py-2 rounded-xl border border-primary/10">
-                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                   <span>↔ 글자 가로폭 (장평)</span>
                   <span className="text-[#9c2f24]">{Math.round(glyphStretchX * 100)}%</span>
                 </div>
@@ -2189,7 +2220,7 @@ export default function SojeonStampClient() {
 
             {/* 자주 쓰는 도장틀 크기·비율 빠른 버튼 */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-foreground/55 mr-0.5">빠른 비율:</span>
+              <span className="text-[12px] font-bold text-foreground/55 mr-0.5">빠른 비율:</span>
               {[
                 { label: "1:1 정방", w: 500, h: 500, lock: true },
                 { label: "1:2 두인", w: 260, h: 520, lock: false },
@@ -2208,7 +2239,7 @@ export default function SojeonStampClient() {
                     setFrameHeight(preset.h);
                     setLockAspect(preset.lock);
                   }}
-                  className={`px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer transition-colors ${
+                  className={`px-3 min-h-[44px] inline-flex items-center rounded-full border text-xs font-bold cursor-pointer transition-colors ${
                     frameWidth === preset.w && frameHeight === preset.h
                       ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                       : "bg-white hover:bg-primary/5 text-foreground/75 border-primary/15"
@@ -2227,7 +2258,7 @@ export default function SojeonStampClient() {
             }`}
           >
             <label className="block">
-              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+              <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                 <span>글자 굵기</span>
                 <span className="text-[#9c2f24]">{strokeWeightLabel}</span>
               </div>
@@ -2243,7 +2274,7 @@ export default function SojeonStampClient() {
             </label>
 
             <label className="block">
-              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+              <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                 <span>글자 크기</span>
                 <span className="text-[#9c2f24]">{Math.round(fontScale * 100)}%</span>
               </div>
@@ -2259,7 +2290,7 @@ export default function SojeonStampClient() {
             </label>
 
             <label className="block">
-              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+              <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                 <span>테두리 밀착</span>
                 <span className="text-[#9c2f24]">{innerMargin === 0 ? "꽉참" : `${innerMargin}px`}</span>
               </div>
@@ -2275,7 +2306,7 @@ export default function SojeonStampClient() {
             </label>
 
             <label className="block">
-              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+              <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                 <span>테두리 굵기</span>
                 <span className="text-[#9c2f24]">{borderThick}px</span>
               </div>
@@ -2291,7 +2322,7 @@ export default function SojeonStampClient() {
             </label>
 
             <label className="block">
-              <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+              <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                 <span>글자 간격</span>
                 <span className="text-[#9c2f24]">{spacingPct}%</span>
               </div>
@@ -2308,7 +2339,7 @@ export default function SojeonStampClient() {
 
             {currentShapeSpec.canWarp ? (
               <label className="block">
-                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                   <span>모양 녹아들기</span>
                   <span className="text-[#9c2f24]">{Math.round(shapeWarp * 100)}%</span>
                 </div>
@@ -2324,7 +2355,7 @@ export default function SojeonStampClient() {
               </label>
             ) : (
               <label className="block">
-                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                   <span>모서리 둥글기</span>
                   <span className="text-[#9c2f24]">{cornerRadius}px</span>
                 </div>
@@ -2352,7 +2383,7 @@ export default function SojeonStampClient() {
                 <span className="text-xs font-black text-stone-800">
                   🪨 모서리 깨짐 · 세월의 흔적 (잔파)
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-[11px] font-bold text-[#9c2f24]">
+                <span className="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-[12px] font-bold text-[#9c2f24]">
                   {cornerChipLevel === 0 ? "깔끔 (0%)" : `${cornerChipLevel}%`}
                 </span>
               </div>
@@ -2367,7 +2398,7 @@ export default function SojeonStampClient() {
                     key={lv.label}
                     type="button"
                     onClick={() => setCornerChipLevel(lv.val)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                    className={`px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full text-[12px] font-bold border cursor-pointer transition-colors ${
                       cornerChipLevel === lv.val
                         ? "bg-stone-800 text-white border-stone-800"
                         : "bg-white hover:bg-stone-100 text-foreground/75 border-stone-200"
@@ -2382,7 +2413,7 @@ export default function SojeonStampClient() {
                     if (cornerChipLevel === 0) setCornerChipLevel(45);
                     setChipSeed((s) => s + 251);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[11px] font-bold cursor-pointer transition-colors"
+                  className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[12px] font-bold cursor-pointer transition-colors"
                 >
                   🎲 깨짐 모양 새로
                 </button>
@@ -2391,7 +2422,7 @@ export default function SojeonStampClient() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
               <label className="block bg-white px-3 py-2 rounded-xl border border-stone-200/80">
-                <div className="flex justify-between text-[11px] font-bold text-foreground/80 mb-1">
+                <div className="flex justify-between text-[12px] font-bold text-foreground/80 mb-1">
                   <span>파임 강도 (모서리 · 테두리)</span>
                   <span className="text-[#9c2f24]">{cornerChipLevel}%</span>
                 </div>
@@ -2407,7 +2438,7 @@ export default function SojeonStampClient() {
               </label>
 
               <div className="bg-white px-3 py-2 rounded-xl border border-stone-200/80 flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11px] font-bold text-foreground/70">깨질 모서리:</span>
+                <span className="text-[12px] font-bold text-foreground/70">깨질 모서리:</span>
                 <div className="flex items-center gap-1 flex-wrap">
                   {(
                     [
@@ -2426,7 +2457,7 @@ export default function SojeonStampClient() {
                           if (cornerChipLevel === 0) setCornerChipLevel(45);
                           setChipCorners((prev) => ({ ...prev, [c.id]: !prev[c.id] }));
                         }}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                        className={`px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-lg text-[12px] font-bold border cursor-pointer transition-colors ${
                           on
                             ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                             : "bg-stone-50 text-foreground/55 border-stone-200 hover:bg-stone-100"
@@ -2444,10 +2475,10 @@ export default function SojeonStampClient() {
           {/* (B-0) 전통 낙인 6종 용도 선택 (성명인·아호인·두인·유인·수장인·감상인) */}
           <div className={mobileToolTab === "shape" ? "block" : "hidden md:block"}>
             <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
-              <span className="text-[11px] font-bold text-foreground/65">
+              <span className="text-[12px] font-bold text-foreground/65">
                 낙인 용도 6종 (누르면 전통 모양·음각/양각 자동 추천 · 직인함 저장 시 자동 분류)
               </span>
-              <span className="text-[11px] font-semibold text-[#9c2f24]">
+              <span className="text-[12px] font-semibold text-[#9c2f24]">
                 {SEAL_KIND_MAP[sealKind].label}({SEAL_KIND_MAP[sealKind].hanja}): {SEAL_KIND_MAP[sealKind].desc}
               </span>
             </div>
@@ -2459,14 +2490,14 @@ export default function SojeonStampClient() {
                     key={k.id}
                     type="button"
                     onClick={() => handleSelectSealKind(k.id)}
-                    className={`py-2 px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`py-2 min-h-[44px] md:min-h-0 inline-flex items-center px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
                       active
                         ? `${k.badgeColor} border-transparent shadow-xs`
                         : "bg-white hover:bg-primary/5 text-foreground border-primary/15"
                     }`}
                   >
                     <div className="text-xs font-bold leading-tight">{k.label}</div>
-                    <div className={`text-[9px] mt-0.5 ${active ? "text-white/85" : "text-foreground/45"}`}>
+                    <div className={`text-[12px] mt-0.5 leading-tight ${active ? "text-white/90" : "text-foreground/55"}`}>
                       {k.hanja} · {k.scrollPosDesc}
                     </div>
                   </button>
@@ -2477,7 +2508,7 @@ export default function SojeonStampClient() {
 
           {/* (C) 도장 모양 8종 (원·타원·사각·팔각·육각·마름모) */}
           <div className={mobileToolTab === "shape" ? "block" : "hidden md:block"}>
-            <div className="text-[11px] font-bold text-foreground/60 mb-1.5">
+            <div className="text-[12px] font-bold text-foreground/60 mb-1.5">
               도장 모양 (원형·타원·다각형은 서체가 모양에 맞게 곡선으로 녹아듭니다)
             </div>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
@@ -2488,14 +2519,14 @@ export default function SojeonStampClient() {
                     key={s.id}
                     type="button"
                     onClick={() => handleSelectShape(s.id)}
-                    className={`py-2 px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`py-2 min-h-[44px] md:min-h-0 inline-flex items-center px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
                       active
                         ? "bg-[#b83a2d] text-white border-[#b83a2d] shadow-xs"
                         : "bg-white hover:bg-primary/5 text-foreground border-primary/15"
                     }`}
                   >
-                    <div className="text-[11px] sm:text-xs font-bold leading-tight">{s.label}</div>
-                    <div className={`text-[9px] mt-0.5 ${active ? "text-white/80" : "text-foreground/45"}`}>
+                    <div className="text-[12px] sm:text-xs font-bold leading-tight">{s.label}</div>
+                    <div className={`text-[12px] mt-0.5 leading-tight ${active ? "text-white/85" : "text-foreground/55"}`}>
                       {s.sub}
                     </div>
                   </button>
@@ -2512,14 +2543,14 @@ export default function SojeonStampClient() {
                 mobileToolTab === "shape" ? "block" : "hidden md:block"
               }`}
             >
-              <div className="text-[11px] font-bold text-foreground/60">글자 방향 · 줄 수</div>
+              <div className="text-[12px] font-bold text-foreground/60">글자 방향 · 줄 수</div>
               <div className="grid grid-cols-2 gap-1">
                 {DIRECTION_LIST.map((d) => (
                   <button
                     key={d.id}
                     type="button"
                     onClick={() => setDirection(d.id)}
-                    className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                    className={`py-1.5 min-h-[44px] md:min-h-0 inline-flex items-center px-2 rounded-lg border text-[12px] font-bold cursor-pointer ${
                       direction === d.id
                         ? "bg-foreground text-white border-foreground"
                         : "bg-background text-foreground/75 border-primary/15 hover:bg-primary/5"
@@ -2541,7 +2572,7 @@ export default function SojeonStampClient() {
                     key={String(m.id)}
                     type="button"
                     onClick={() => setColMode(m.id)}
-                    className={`flex-1 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                    className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-lg border text-[12px] font-bold cursor-pointer ${
                       colMode === m.id
                         ? "bg-primary text-white border-primary"
                         : "bg-background text-foreground/70 border-primary/15"
@@ -2559,12 +2590,12 @@ export default function SojeonStampClient() {
                 mobileToolTab === "chip" ? "block" : "hidden md:block"
               }`}
             >
-              <div className="text-[11px] font-bold text-foreground/60">새김 방식 · 인주 색상</div>
+              <div className="text-[12px] font-bold text-foreground/60">새김 방식 · 인주 색상</div>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setCarveStyle("yang")}
-                  className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                  className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg border text-[12px] font-bold cursor-pointer ${
                     carveStyle === "yang"
                       ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                       : "bg-background text-foreground/75 border-primary/15"
@@ -2575,7 +2606,7 @@ export default function SojeonStampClient() {
                 <button
                   type="button"
                   onClick={() => setCarveStyle("yin")}
-                  className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                  className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg border text-[12px] font-bold cursor-pointer ${
                     carveStyle === "yin"
                       ? "bg-[#b83a2d] text-white border-[#b83a2d]"
                       : "bg-background text-foreground/75 border-primary/15"
@@ -2590,7 +2621,7 @@ export default function SojeonStampClient() {
                     key={c.id}
                     type="button"
                     onClick={() => setInkHex(c.hex)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
+                    className={`inline-flex min-h-[44px] md:min-h-0 inline-flex items-center items-center gap-1 px-2 py-1 rounded-full border text-[12px] font-bold cursor-pointer ${
                       inkHex === c.hex
                         ? "border-foreground bg-foreground/5 ring-1 ring-foreground/20"
                         : "border-primary/15 bg-background"
@@ -2613,12 +2644,12 @@ export default function SojeonStampClient() {
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-foreground/60">전각 돌 질감</span>
+                <span className="text-[12px] font-bold text-foreground/60">전각 돌 질감</span>
                 {textureLevel !== "clean" && (
                   <button
                     type="button"
                     onClick={() => setTextureSeed((s) => s + 137)}
-                    className="text-[11px] font-bold text-[#9c2f24] hover:underline cursor-pointer"
+                    className="text-[12px] font-bold text-[#9c2f24] hover:underline cursor-pointer"
                   >
                     🎲 새로 찍기
                   </button>
@@ -2636,7 +2667,7 @@ export default function SojeonStampClient() {
                     key={t.id}
                     type="button"
                     onClick={() => setTextureLevel(t.id)}
-                    className={`flex-1 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                    className={`flex-1 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg border text-[12px] font-bold cursor-pointer ${
                       textureLevel === t.id
                         ? "bg-foreground text-white border-foreground"
                         : "bg-background text-foreground/75 border-primary/15"
@@ -2656,7 +2687,7 @@ export default function SojeonStampClient() {
                     key={btn.ch}
                     type="button"
                     onClick={() => appendEndingChar(btn.ch)}
-                    className="px-2 py-0.5 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[11px] font-bold cursor-pointer"
+                    className="px-2 min-h-[44px] md:min-h-0 inline-flex items-center py-0.5 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[12px] font-bold cursor-pointer"
                   >
                     {btn.label}
                   </button>
@@ -2671,7 +2702,7 @@ export default function SojeonStampClient() {
               mobileToolTab === "shape" ? "flex" : "hidden md:flex"
             }`}
           >
-            <span className="text-[11px] font-bold text-foreground/55 mr-1">빠른 예시:</span>
+            <span className="text-[12px] font-bold text-foreground/55 mr-1">빠른 예시:</span>
             {STAMP_PRESETS.map((p) => (
               <button
                 key={p.label}
@@ -2688,7 +2719,7 @@ export default function SojeonStampClient() {
                   setStrokeWeight(p.stroke);
                   setColMode("auto");
                 }}
-                className="px-2.5 py-1 rounded-full bg-white hover:bg-foreground/5 border border-primary/15 text-foreground/80 text-[11px] font-semibold cursor-pointer"
+                className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-white hover:bg-foreground/5 border border-primary/15 text-foreground/80 text-[12px] font-semibold cursor-pointer"
               >
                 {p.label}
               </button>
@@ -2705,7 +2736,7 @@ export default function SojeonStampClient() {
               🏮 내 직인함 ({stampVault.length}/{MAX_STAMPS})
             </span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${
                 cloudSynced
                   ? "bg-emerald-600/12 text-emerald-800"
                   : "bg-stone-200/80 text-stone-700"
@@ -2720,20 +2751,20 @@ export default function SojeonStampClient() {
               type="button"
               disabled={syncing}
               onClick={() => refreshCloudVault(syncCode, true)}
-              className="px-2.5 py-1 rounded-full bg-primary/8 hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer disabled:opacity-50"
+              className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-primary/8 hover:bg-primary/15 text-primary text-[12px] font-bold cursor-pointer disabled:opacity-50"
             >
               🔄 동기화
             </button>
             <button
               type="button"
               onClick={() => setSyncPanelOpen((v) => !v)}
-              className="px-2.5 py-1 rounded-full bg-white hover:bg-foreground/5 text-foreground/75 border border-foreground/15 text-[11px] font-bold cursor-pointer"
+              className="px-2.5 min-h-[44px] md:min-h-0 inline-flex items-center py-1 rounded-full bg-white hover:bg-foreground/5 text-foreground/75 border border-foreground/15 text-[12px] font-bold cursor-pointer"
             >
               🔑 공유 코드 ({syncCode})
             </button>
             <Link
               href="/sojeon-keyboard"
-              className="px-2.5 py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[11px] font-bold"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center px-3 py-1 rounded-full bg-[#b83a2d]/10 hover:bg-[#b83a2d]/20 text-[#9c2f24] text-[12px] font-bold"
             >
               족자에 찍기 →
             </Link>
@@ -2759,7 +2790,7 @@ export default function SojeonStampClient() {
               <button
                 type="button"
                 onClick={handleApplySyncCode}
-                className="px-3 py-1.5 rounded-lg bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer shrink-0"
+                className="px-3 min-h-[44px] md:min-h-0 inline-flex items-center py-1.5 rounded-lg bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold cursor-pointer shrink-0"
               >
                 적용 · 불러오기
               </button>
@@ -2773,7 +2804,7 @@ export default function SojeonStampClient() {
           </p>
         ) : (
           <>
-            <p className="text-[11px] text-foreground/60">
+            <p className="text-[12px] text-foreground/60">
               💡 저장된 도장을 <strong>누르면 위 편집창으로 불러와 바로 수정</strong>할 수 있고, <strong>소전자판 족자</strong>에서도 바로 찍을 수 있습니다!
             </p>
             <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
@@ -2797,7 +2828,7 @@ export default function SojeonStampClient() {
                       }}
                       title="직인함에서 삭제"
                       aria-label={`${st.label} 삭제`}
-                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-foreground/85 text-white text-[10px] font-bold flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer z-10 shadow"
+                      className="absolute -top-2 -right-2 w-9 h-9 rounded-full bg-foreground/85 text-white text-sm font-bold flex items-center justify-center opacity-95 hover:opacity-100 cursor-pointer z-10 shadow"
                     >
                       ✕
                     </button>
@@ -2809,7 +2840,7 @@ export default function SojeonStampClient() {
                       title={`「${st.label}」 불러와서 수정하기`}
                     >
                       {kindMeta && (
-                        <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${kindMeta.badgeColor}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${kindMeta.badgeColor}`}>
                           {kindMeta.label}
                         </span>
                       )}
@@ -2818,11 +2849,11 @@ export default function SojeonStampClient() {
                         alt={st.label}
                         className="h-12 w-auto max-w-[64px] object-contain"
                       />
-                      <span className="text-[11px] font-bold text-foreground/80 truncate max-w-full">
+                      <span className="text-[12px] font-bold text-foreground/80 truncate max-w-full">
                         {st.label}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`min-h-[36px] inline-flex items-center text-[12px] font-bold px-2.5 py-1 rounded-full ${
                           isEditingThis
                             ? "bg-[#b83a2d] text-white"
                             : "bg-white text-[#9c2f24] border border-[#b83a2d]/20"
@@ -2848,7 +2879,7 @@ export default function SojeonStampClient() {
         </div>
         <Link
           href="/sojeon-keyboard"
-          className="px-3.5 py-1.5 rounded-full bg-white border border-primary/20 text-primary font-bold hover:bg-primary/5 whitespace-nowrap"
+          className="min-h-[44px] md:min-h-0 inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-primary/20 text-primary font-bold hover:bg-primary/5 whitespace-nowrap"
         >
           ⌨️ 소전자판 족자에 찍으러 가기 →
         </Link>

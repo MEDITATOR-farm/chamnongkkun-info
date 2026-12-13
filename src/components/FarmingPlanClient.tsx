@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import ScrollHintRow from "@/components/ScrollHintRow";
 
 export interface FarmingTask {
   id: string;
@@ -488,14 +489,14 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
 
           {/* 우측: 적용 시나리오 & 휴대폰 캘린더 알림 내보내기 */}
           <div className="flex flex-col gap-2.5 md:w-64 shrink-0 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15">
-            <div className="text-[11px] font-bold text-white/70">현재 적용 중인 노지 시나리오</div>
+            <div className="text-[12px] font-bold text-white/70">현재 적용 중인 노지 시나리오</div>
             <div className="grid grid-cols-3 gap-1.5">
               {(["A", "B", "C"] as const).map((id) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => changeScenario(id)}
-                  className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  className={`min-h-[44px] py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     scenarioId === id
                       ? "bg-amber-400 text-[#1a2a24] shadow-sm"
                       : "bg-white/10 text-white/80 hover:bg-white/20"
@@ -505,18 +506,18 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-white/85 leading-snug">
+            <p className="text-[12px] text-white/85 leading-snug">
               {currentScenario.name.replace(/^시나리오 [ABC] · /, "")}
             </p>
 
             <button
               type="button"
               onClick={downloadIcs}
-              className="mt-1 w-full py-2.5 px-3 rounded-xl bg-white text-[#1d3b31] hover:bg-amber-50 text-xs font-black transition-all active:scale-95 cursor-pointer shadow-sm"
+              className="mt-1 w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-white text-[#1d3b31] hover:bg-amber-50 text-xs font-black transition-all active:scale-95 cursor-pointer shadow-sm"
             >
               📅 휴대폰 캘린더 매주 알림 (.ics)
             </button>
-            <div className="flex items-center justify-between text-[11px] text-white/75 pt-1">
+            <div className="flex items-center justify-between text-[12px] text-white/75 pt-1">
               <span>연간 완료 {doneTasksCount}/{totalTasksCount} ({overallPct}%)</span>
               <KakaoShareButton
                 title={`[참농꾼 실질농사] ${currentWeek?.weekLabel} 할 일`}
@@ -560,13 +561,13 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
       {activeTab === "weekly" && (
         <div className="space-y-6">
           {/* 구역 필터 칩 */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+          <ScrollHintRow innerClassName="flex items-center gap-1.5 pb-1" fadeColor="#ffffff">
             {ZONES.map((z) => (
               <button
                 key={z}
                 type="button"
                 onClick={() => setSelectedZone(z)}
-                className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   selectedZone === z
                     ? "bg-primary text-white shadow-sm"
                     : "bg-white border border-primary/12 text-foreground/65 hover:text-foreground"
@@ -575,7 +576,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 {z}
               </button>
             ))}
-          </div>
+          </ScrollHintRow>
 
           {/* 1년 주차별 할 일 카드 목록 */}
           <div className="space-y-4">
@@ -604,7 +605,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         {isThisWeek && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[12px] font-black">
                             이번 주!
                           </span>
                         )}
@@ -651,9 +652,9 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                             ZONE_BADGE_CLASS[task.zone] || ZONE_BADGE_CLASS["기타"];
 
                           return (
-                            <div
+                            <label
                               key={task.id}
-                              className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex items-start gap-3 ${
+                              className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex items-start gap-3 min-h-[44px] cursor-pointer ${
                                 doneDate
                                   ? "bg-emerald-500/[0.05] border-emerald-600/20 opacity-75"
                                   : "bg-white/90 border-primary/10"
@@ -664,15 +665,15 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                                 checked={Boolean(doneDate)}
                                 onChange={() => toggleDone(task.id)}
                                 aria-label={task.title}
-                                className="mt-1 w-5 h-5 accent-primary rounded cursor-pointer shrink-0"
+                                className="mt-0.5 w-6 h-6 accent-primary rounded cursor-pointer shrink-0"
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                                  <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${badgeCls}`}>
                                     {task.zone}
                                   </span>
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                                    className={`px-2 py-0.5 rounded-full text-[12px] font-black ${
                                       task.priority === "필수"
                                         ? "bg-rose-600/12 text-rose-800"
                                         : task.priority === "권장"
@@ -683,7 +684,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                                     {task.priority}
                                   </span>
                                   {doneDate && (
-                                    <span className="text-[11px] font-bold text-emerald-700">
+                                    <span className="text-[12px] font-bold text-emerald-700">
                                       ✓ {doneDate} 완료
                                     </span>
                                   )}
@@ -702,14 +703,18 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                               {isCustom && (
                                 <button
                                   type="button"
-                                  onClick={() => removeCustomTask(task.id)}
-                                  className="text-xs text-rose-500 hover:text-rose-700 font-bold px-1.5 py-1 cursor-pointer"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    removeCustomTask(task.id);
+                                  }}
+                                  className="text-xs text-rose-500 hover:text-rose-700 font-bold w-9 h-9 -mr-1 flex items-center justify-center cursor-pointer"
                                   title="할 일 삭제"
                                 >
                                   ✕
                                 </button>
                               )}
-                            </div>
+                            </label>
                           );
                         })
                       )}
@@ -731,7 +736,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 <select
                   value={newTaskWeekId}
                   onChange={(e) => setNewTaskWeekId(e.target.value)}
-                  className="rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
+                  className="min-h-[44px] rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
                 >
                   {data.weeklyPlan.map((w) => (
                     <option key={w.id} value={w.id}>
@@ -742,7 +747,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 <select
                   value={newTaskZone}
                   onChange={(e) => setNewTaskZone(e.target.value)}
-                  className="rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
+                  className="min-h-[44px] rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
                 >
                   {ZONES.filter((z) => z !== "전체").map((z) => (
                     <option key={z} value={z}>
@@ -753,7 +758,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 <select
                   value={newTaskPriority}
                   onChange={(e) => setNewTaskPriority(e.target.value as "필수" | "권장" | "여유")}
-                  className="rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
+                  className="min-h-[44px] rounded-xl bg-white border border-primary/15 px-3 py-2.5 text-xs sm:text-sm font-semibold outline-none focus:border-primary"
                 >
                   <option value="필수">필수 작업</option>
                   <option value="권장">권장 작업</option>
@@ -770,7 +775,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 />
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-95 active:scale-95 cursor-pointer shrink-0"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-95 active:scale-95 cursor-pointer shrink-0"
                 >
                   할 일 추가
                 </button>
@@ -845,7 +850,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 </Link>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#b83a2d] text-white text-sm font-bold shadow-sm hover:opacity-95 active:scale-95 cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#b83a2d] text-white text-sm font-bold shadow-sm hover:opacity-95 active:scale-95 cursor-pointer"
                 >
                   기록 남기기
                 </button>
@@ -868,13 +873,13 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-black text-primary">{log.date}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          className={`px-2 py-0.5 rounded-full text-[12px] font-bold border ${
                             ZONE_BADGE_CLASS[log.zone] || ZONE_BADGE_CLASS["기타"]
                           }`}
                         >
                           {log.zone}
                         </span>
-                        <span className="text-[11px] text-foreground/50">{log.weather}</span>
+                        <span className="text-[12px] text-foreground/50">{log.weather}</span>
                       </div>
                       <button
                         type="button"
@@ -917,11 +922,11 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                      <span className="px-3 py-0.5 rounded-full bg-[#b83a2d] text-white text-[11px] font-black">
+                      <span className="px-3 py-0.5 rounded-full bg-[#b83a2d] text-white text-[12px] font-black">
                         {sc.badge}
                       </span>
                       {isActive && (
-                        <span className="px-3 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[11px] font-black">
+                        <span className="px-3 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 text-[12px] font-black">
                           ✓ 현재 적용 중
                         </span>
                       )}
@@ -1042,7 +1047,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                       ))}
                     </ul>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-[11px] font-bold text-amber-950 leading-snug">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-[12px] font-bold text-amber-950 leading-snug">
                     ⚠️ {st.caution}
                   </div>
                 </div>
@@ -1088,7 +1093,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                     key={f}
                     type="button"
                     onClick={() => setCropFilter(f)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-all ${
+                    className={`px-3 min-h-[44px] rounded-full text-xs font-bold cursor-pointer transition-all ${
                       cropFilter === f
                         ? "bg-primary text-white"
                         : "bg-white border border-primary/15 text-foreground/65 hover:text-foreground"
@@ -1118,13 +1123,13 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[11px] font-bold text-foreground/50">{crop.group}</span>
+                          <span className="text-[12px] font-bold text-foreground/50">{crop.group}</span>
                           <h4 className="text-lg font-serif font-black text-foreground">
                             {crop.name}
                           </h4>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-black shrink-0 ${
+                          className={`px-2.5 py-1 rounded-full text-[12px] font-black shrink-0 ${
                             isWarning
                               ? "bg-rose-600 text-white"
                               : isConditional

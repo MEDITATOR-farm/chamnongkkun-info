@@ -83,7 +83,7 @@ function MapMarkers({ spots, L, farmLocation, selectedId }: { spots: Spot[], L: 
         icon={L.icon({
           iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
           shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
-          iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+          iconSize: [32, 52], iconAnchor: [16, 52], popupAnchor: [1, -34], shadowSize: [41, 41],
         })}
       >
         <Popup className="custom-popup">
@@ -149,7 +149,7 @@ export default function SpotMap() {
       const DefaultIcon = leaflet.default.icon({
         iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
         shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-        iconSize: [25, 41], iconAnchor: [12, 41],
+        iconSize: [32, 52], iconAnchor: [16, 52],
       });
       leaflet.default.Marker.prototype.options.icon = DefaultIcon;
     });
@@ -199,7 +199,7 @@ export default function SpotMap() {
 
       <div className="flex flex-col md:flex-row flex-1 min-h-0 md:h-full overflow-hidden">
         {/* 2. 지도 영역 (모바일에서는 상단 절반, 데스크탑에서는 전체) */}
-        <div className="h-[300px] md:h-full flex-shrink-0 md:flex-1 relative">
+        <div className="h-[270px] md:h-full flex-shrink-0 md:flex-1 relative">
           <MapContainer
             center={center}
             zoom={11}
@@ -219,13 +219,15 @@ export default function SpotMap() {
           </button>
         </div>
 
-        {/* 3. 리스트 영역 (모바일에서만 하단 스크롤 리스트로 노출) */}
-        <div className="flex-1 md:hidden bg-white border-t border-slate-100 overflow-y-auto no-scrollbar">
-          <div className="p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 mb-2">
-              <span className="whitespace-nowrap text-[12px] font-black text-slate-400 uppercase tracking-widest">Spot List ({filtered.length})</span>
-              <span className="text-[12px] leading-snug text-slate-300">리스트를 클릭하면 지도가 이동합니다</span>
-            </div>
+        {/* 3. 리스트 영역 (모바일에서만 하단 스크롤 리스트로 노출)
+            끝이 글자 중간에서 뚝 잘려 보이지 않도록 아래쪽에 페이드를 두고, 목록에는 여유 여백을 줍니다. */}
+        <div className="relative flex-1 min-h-0 md:hidden bg-white border-t border-slate-100">
+          <div className="h-full overflow-y-auto no-scrollbar">
+            <div className="p-4 pb-10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 mb-2">
+                <span className="whitespace-nowrap text-[12px] font-black text-slate-600 uppercase tracking-widest">Spot List ({filtered.length})</span>
+                <span className="text-[12px] leading-snug text-slate-500">리스트를 클릭하면 지도가 이동합니다</span>
+              </div>
             {filtered.map((spot) => (
               <div 
                 key={spot.rank}
@@ -247,13 +249,18 @@ export default function SpotMap() {
                 </div>
               </div>
             ))}
+            </div>
           </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-gradient-to-t from-white via-white/80 to-transparent"
+          />
         </div>
       </div>
 
       {/* 데스크탑 전용 플로팅 안내 */}
       <div className="hidden md:block absolute bottom-6 left-6 z-10 bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-white/50 max-w-[200px] pointer-events-none">
-        <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-1">Interactive Map</p>
+        <p className="text-[12px] font-black text-slate-600 uppercase tracking-widest mb-1">Interactive Map</p>
         <p className="text-xs font-bold text-slate-700">마커를 클릭하여 명소의 상세 정보를 확인해보세요!</p>
       </div>
     </div>
