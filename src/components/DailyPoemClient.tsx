@@ -64,10 +64,10 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
               위쪽에만 부드러운 어두운 스크림을 덧입혀 대비를 확보합니다. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-28"
+            className="pointer-events-none absolute inset-x-0 top-0 h-32"
             style={{
               backgroundImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.30) 38%, rgba(0,0,0,0.10) 70%, transparent 100%)",
+                "linear-gradient(to bottom, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.50) 35%, rgba(0,0,0,0.18) 72%, transparent 100%)",
             }}
           />
         </div>
