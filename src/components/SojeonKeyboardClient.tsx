@@ -3179,7 +3179,7 @@ export default function SojeonKeyboardClient() {
                 )}
 
                 {/* 1) 두인 (頭印) — 완전 독립 드래그 & 개별 크기! */}
-                {stampEnabled && resolvedSeals.head && text.trim().length > 0 && (
+                {stampEnabled && resolvedSeals.head && text.trim().length > 0 && (previewEffPos !== "below" || Boolean(sealItemPositions.head)) && (
                   <div
                     role="button"
                     tabIndex={0}
@@ -3203,7 +3203,7 @@ export default function SojeonKeyboardClient() {
                 )}
 
                 {/* 2) 유인 (遊印) — 완전 독립 드래그 & 개별 크기! */}
-                {stampEnabled && resolvedSeals.leisure && text.trim().length > 0 && (
+                {stampEnabled && resolvedSeals.leisure && text.trim().length > 0 && (previewEffPos !== "below" || Boolean(sealItemPositions.leisure)) && (
                   <div
                     role="button"
                     tabIndex={0}
@@ -3320,7 +3320,7 @@ export default function SojeonKeyboardClient() {
                   )}
 
                 {/* 5) 감상인 (鑑賞印) — 수장인 이동·크기와 100% 무관한 고정 기본 자리! */}
-                {stampEnabled && resolvedSeals.appreciation && text.trim().length > 0 && (
+                {stampEnabled && resolvedSeals.appreciation && text.trim().length > 0 && (previewEffPos !== "below" || Boolean(sealItemPositions.appreciation)) && (
                   <div
                     role="button"
                     tabIndex={0}
@@ -3347,7 +3347,7 @@ export default function SojeonKeyboardClient() {
                 )}
 
                 {/* 6) 수장인 (收藏印) — 감상인과 완전 분리되어 각자 독립 이동 & 독립 크기! */}
-                {stampEnabled && resolvedSeals.collector && text.trim().length > 0 && (
+                {stampEnabled && resolvedSeals.collector && text.trim().length > 0 && (previewEffPos !== "below" || Boolean(sealItemPositions.collector)) && (
                   <div
                     role="button"
                     tabIndex={0}
