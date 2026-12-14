@@ -1,24 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import DailyPhotoUploadModal, { DailyPhotoItem } from "@/components/DailyPhotoUploadModal";
 import { webImageUrl } from "@/lib/webImage";
-
-interface DailyPhotoItem {
-  id?: number | string;
-  title?: string;
-  imageUrl?: string;
-  imageUrls?: string[];
-  date?: string;
-  location?: string;
-}
 
 function DailyPhotoCard({
   photo,
   onOpenLightbox,
 }: {
   photo: DailyPhotoItem;
-  onOpenLightbox: (urls: string[], idx: number, title: string, meta: string) => void;
+  onOpenLightbox: (urls: string[], idx: number, title: string, meta: string, content: string) => void;
 }) {
   const rawUrls =
     photo.imageUrls && photo.imageUrls.length > 0
@@ -28,10 +21,13 @@ function DailyPhotoCard({
         : [];
   const urls = rawUrls.map((u) => webImageUrl(u));
   const [activeIdx, setActiveIdx] = useState(0);
+  const [expanded, setExpanded] = useState(false);
 
   const safeIdx = Math.min(activeIdx, Math.max(0, urls.length - 1));
   const currentUrl = urls[safeIdx] || "";
   const title = photo.title?.trim() || "";
+  const content = photo.content?.trim() || "";
+  const isLongContent = content.length > 160 || content.split("\n").length > 4;
   const meta = [photo.location ? `📍 ${photo.location}` : "", photo.date || ""]
     .filter(Boolean)
     .join(" · ");
@@ -67,7 +63,7 @@ function DailyPhotoCard({
 
         <button
           type="button"
-          onClick={() => onOpenLightbox(urls, safeIdx, title || "오늘의 일상", meta)}
+          onClick={() => onOpenLightbox(urls, safeIdx, title || "오늘의 일상", meta, content)}
           className="w-full h-full block cursor-zoom-in"
           aria-label="사진 크게 보기"
         >
@@ -101,7 +97,13 @@ function DailyPhotoCard({
           <div className="pointer-events-auto flex-shrink-0">
             <KakaoShareButton
               title={`[참농꾼 오늘의 일상] ${title || "거제도의 하루"}`}
-              text={photo.location ? `📍 ${photo.location} (${photo.date})` : photo.date || ""}
+              text={
+                content
+                  ? content.slice(0, 70)
+                  : photo.location
+                    ? `📍 ${photo.location} (${photo.date})`
+                    : photo.date || ""
+              }
               url="/daily"
               imageUrl={urls[0]}
               label="공유"
@@ -131,13 +133,42 @@ function DailyPhotoCard({
           ))}
         </div>
       )}
+
+      {/* 사진과 함께 쓴 글이 있을 때 카드 아래에 보여줍니다 */}
+      {content && (
+        <div className="px-5 sm:px-7 py-4 sm:py-5 border-t border-gray-100 bg-[#fdfcf9]">
+          <p
+            className={`text-[15px] sm:text-base leading-relaxed text-[#4d4238] whitespace-pre-wrap ${
+              !expanded && isLongContent ? "line-clamp-4" : ""
+            }`}
+          >
+            {content}
+          </p>
+          {isLongContent && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="mt-2 text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              {expanded ? "접기 ▲" : "글 더 보기 ▼"}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 export default function DailyPhotoClient({ photos: initialPhotos }: { photos: DailyPhotoItem[] }) {
   const [photos, setPhotos] = useState<DailyPhotoItem[]>(initialPhotos || []);
-  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number; title: string; meta: string } | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [lightbox, setLightbox] = useState<{
+    urls: string[];
+    idx: number;
+    title: string;
+    meta: string;
+    content?: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -173,23 +204,47 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
     return () => window.removeEventListener("keydown", onKey);
   }, [lightbox]);
 
-  if (!photos || photos.length === 0) return null;
-
   // 가장 최근 날짜의 일상 사진들을 모두 표시
-  const latestDate = photos[0].date;
-  const todaysPhotos = photos.filter((photo) => photo.date === latestDate);
+  const latestDate = photos && photos.length > 0 ? photos[0].date : "";
+  const todaysPhotos = photos && photos.length > 0 ? photos.filter((photo) => photo.date === latestDate) : [];
 
   return (
     <>
       <div className="w-full flex flex-col gap-4 p-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap px-1">
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-primary text-white text-xs sm:text-sm font-bold shadow-sm shadow-primary/15 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+          >
+            <span>📸</span>
+            <span>사진 · 글 바로 올리기</span>
+          </button>
+          <Link
+            href="/daily"
+            className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-primary/8 hover:bg-primary/15 text-xs sm:text-sm text-primary font-bold transition-colors"
+          >
+            <span>지난 일상 모아보기</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+
         {todaysPhotos.map((photo, index) => (
           <DailyPhotoCard
             key={photo.id || index}
             photo={photo}
-            onOpenLightbox={(urls, idx, title, meta) => setLightbox({ urls, idx, title, meta })}
+            onOpenLightbox={(urls, idx, title, meta, content) =>
+              setLightbox({ urls, idx, title, meta, content })
+            }
           />
         ))}
       </div>
+
+      <DailyPhotoUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onUploaded={(items) => setPhotos(items)}
+      />
 
       {lightbox && (
         <div
@@ -230,7 +285,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
             <img
               src={lightbox.urls[lightbox.idx]}
               alt={lightbox.title}
-              className="max-h-[75vh] max-w-[82vw] object-contain rounded-2xl shadow-2xl"
+              className="max-h-[70vh] max-w-[82vw] object-contain rounded-2xl shadow-2xl"
             />
 
             {lightbox.urls.length > 1 && (
@@ -249,12 +304,20 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
             )}
           </div>
 
-          <div className="mt-4 text-center text-white/90">
+          <div
+            className="mt-4 text-center text-white/90 max-w-2xl px-2"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="font-serif font-bold text-base sm:text-lg">{lightbox.title}</div>
             <div className="text-xs sm:text-sm text-white/70 mt-1">
               {lightbox.meta}
               {lightbox.urls.length > 1 ? ` · ${lightbox.idx + 1} / ${lightbox.urls.length}` : ""}
             </div>
+            {lightbox.content && (
+              <p className="mt-2.5 text-xs sm:text-sm text-white/85 whitespace-pre-wrap leading-relaxed max-h-28 overflow-y-auto">
+                {lightbox.content}
+              </p>
+            )}
           </div>
         </div>
       )}

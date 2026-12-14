@@ -123,31 +123,20 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ② 오늘의 일상 (독립 섹션 · 최신 일상 사진 + 지난 일상 모아보기 연결) */}
-        {photos && photos.length > 0 && (
-          <section id="daily-photo" className="mb-14 sm:mb-20 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
-            <div className="max-w-3xl mx-auto">
-              <SectionHeader
-                title="오늘의 일상"
-                subtitle="DAILY MOMENTS"
-                icon="📸"
-                align="center"
-              />
-              <div className="flex justify-center mb-4">
-                <Link
-                  href="/daily"
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-full bg-primary/5 hover:bg-primary/10 t-meta text-primary font-bold transition-colors"
-                >
-                  <span>지난 일상 모아보기</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-              <GlassCard className="!p-0 overflow-hidden border border-primary/10 reveal-up">
-                <DailyPhotoClient photos={photos} />
-              </GlassCard>
-            </div>
-          </section>
-        )}
+        {/* ② 오늘의 일상 (독립 섹션 · 최신 일상 사진 + 바로 올리기 + 지난 일상 모아보기 연결) */}
+        <section id="daily-photo" className="mb-14 sm:mb-20 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">
+          <div className="max-w-3xl mx-auto">
+            <SectionHeader
+              title="오늘의 일상"
+              subtitle="DAILY MOMENTS"
+              icon="📸"
+              align="center"
+            />
+            <GlassCard className="!p-0 overflow-hidden border border-primary/10 reveal-up">
+              <DailyPhotoClient photos={photos} />
+            </GlassCard>
+          </div>
+        </section>
 
         {/* ③ 거제 마스터 가이드 (Maps) */}
         <section id="map" className="mb-14 sm:mb-20 pt-2 sm:pt-6 scroll-mt-16 sm:scroll-mt-24">

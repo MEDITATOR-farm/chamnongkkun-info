@@ -137,8 +137,9 @@ const AdminPage: React.FC = () => {
   const [isImageUploading, setIsImageUploading] = useState(false);
   const imageUploadInputRef = useRef<HTMLInputElement>(null);
 
-  // --- 일상 사진 올리기 관련 상태 (여러 장 누적 선택·순서 변경·개별 삭제 지원) ---
-  const [photoForm, setPhotoForm] = useState({ title: "", location: "" });
+  // --- 일상 사진 올리기 관련 상태 (여러 장 누적 선택·순서 변경·개별 삭제 + 글 쓰기 옵션 지원) ---
+  const [photoForm, setPhotoForm] = useState({ title: "", location: "", content: "" });
+  const [photoWithText, setPhotoWithText] = useState(false);
   const [photoImageFiles, setPhotoImageFiles] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
@@ -606,6 +607,7 @@ const AdminPage: React.FC = () => {
       }
 
       setPhotoUploadProgress('일상 기록 저장 중...');
+      const trimmedContent = photoWithText ? photoForm.content.trim() : "";
       const res = await fetch('/api/content/photos', {
         method: 'POST',
         headers: {
@@ -614,6 +616,7 @@ const AdminPage: React.FC = () => {
         },
         body: JSON.stringify({
           title: photoForm.title,
+          content: trimmedContent,
           imageUrl: uploadedUrls[0],
           imageUrls: uploadedUrls,
           location: photoForm.location || ""
@@ -622,8 +625,13 @@ const AdminPage: React.FC = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
       if (Array.isArray(data.items)) setPhotoList(data.items);
-      alert(`✅ 일상 사진 ${uploadedUrls.length}장이 등록되었습니다! 사이트에 바로 반영됩니다.`);
-      setPhotoForm({ title: "", location: "" });
+      alert(
+        trimmedContent
+          ? `✅ 일상 사진 ${uploadedUrls.length}장과 글이 등록되었습니다! 사이트에 바로 반영됩니다.`
+          : `✅ 일상 사진 ${uploadedUrls.length}장이 등록되었습니다! 사이트에 바로 반영됩니다.`
+      );
+      setPhotoForm({ title: "", location: "", content: "" });
+      setPhotoWithText(false);
       setPhotoImageFiles([]);
       photoPreviews.forEach(url => URL.revokeObjectURL(url));
       setPhotoPreviews([]);
@@ -1443,10 +1451,37 @@ const AdminPage: React.FC = () => {
             <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100 space-y-6">
               <div>
                 <h2 className="text-2xl font-black text-gray-800 tracking-tighter">📸 나의 일상 올리기</h2>
-                <p className="text-gray-400 text-xs font-bold mt-1">간단하게 평상시 사진과 제목을 올려보세요</p>
+                <p className="text-gray-400 text-xs font-bold mt-1">사진만 간단히 올리거나, 사진과 함께 글도 쓸 수 있어요</p>
               </div>
 
               <div className="space-y-4">
+                <div>
+                  <span className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">올리기 옵션 선택</span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setPhotoWithText(false)}
+                      className={`py-3.5 px-4 rounded-2xl border-2 text-sm font-black transition-all cursor-pointer ${
+                        !photoWithText
+                          ? "border-green-500 bg-green-50 text-green-700"
+                          : "border-gray-100 bg-white text-gray-500 hover:border-gray-200"
+                      }`}
+                    >
+                      📷 사진만 올리기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPhotoWithText(true)}
+                      className={`py-3.5 px-4 rounded-2xl border-2 text-sm font-black transition-all cursor-pointer ${
+                        photoWithText
+                          ? "border-green-500 bg-green-50 text-green-700"
+                          : "border-gray-100 bg-white text-gray-500 hover:border-gray-200"
+                      }`}
+                    >
+                      ✍️ 사진 + 글 함께 올리기
+                    </button>
+                  </div>
+                </div>
                 <div>
                   <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">제목 (선택)</label>
                   <input
@@ -1467,6 +1502,18 @@ const AdminPage: React.FC = () => {
                     className="w-full border-2 border-gray-100 rounded-2xl px-5 py-4 outline-none focus:border-green-500 transition-all"
                   />
                 </div>
+                {photoWithText && (
+                  <div>
+                    <label className="text-xs font-black text-green-600 uppercase tracking-widest mb-2 block">✍️ 사진과 함께 남길 글</label>
+                    <textarea
+                      value={photoForm.content}
+                      onChange={e => setPhotoForm({...photoForm, content: e.target.value})}
+                      rows={5}
+                      placeholder="오늘 있었던 일이나 사진에 담긴 이야기를 자유롭게 적어보세요."
+                      className="w-full border-2 border-green-200 bg-green-50/30 rounded-2xl px-5 py-4 outline-none focus:border-green-500 transition-all leading-relaxed"
+                    />
+                  </div>
+                )}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">
@@ -1655,6 +1702,12 @@ const AdminPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+
+                {photoWithText && photoForm.content.trim() && (
+                  <div className="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                    {photoForm.content}
+                  </div>
+                )}
               </div>
 
               <button
@@ -1701,6 +1754,9 @@ const AdminPage: React.FC = () => {
                         <div>
                           <p className="font-black text-sm text-gray-800 mb-1 line-clamp-1">{p.title || "제목 없음"}</p>
                           <p className="text-xs text-gray-400 font-bold uppercase tracking-widest flex items-center gap-1">📍 {p.location || "위치 없음"}</p>
+                          {p.content && (
+                            <p className="text-xs text-gray-600 mt-2 line-clamp-2 whitespace-pre-wrap">{p.content}</p>
+                          )}
                         </div>
                         <div className="flex gap-2 mt-4 pt-4 border-t border-gray-50">
                           <button onClick={() => openEdit('photos', p)} className="flex-1 py-2 text-xs font-black bg-gray-50 text-gray-600 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors">수정</button>
@@ -2229,11 +2285,19 @@ const AdminPage: React.FC = () => {
                   <input type="text" value={editForm.location} onChange={e=>setEditForm({...editForm,location:e.target.value})} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="위치를 입력하세요" />
                 </div>
               )}
-              {/* 내용 필드: 일기, 현판, 또는 시 중에서 내용이 있는 경우(디자인 모드)만 표시 */}
-              {!(editType === 'poems' && !editItem.content) && editType !== 'photos' && (
+              {/* 내용 필드: 일기, 현판, 일상, 또는 시 중에서 내용이 있는 경우(디자인 모드) 표시 */}
+              {!(editType === 'poems' && !editItem.content) && (
                 <div>
-                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">{editType === 'signboards' ? '상세 설명 및 감상' : '내용'}</label>
-                  <textarea value={editForm.content} onChange={e=>setEditForm({...editForm,content:e.target.value})} rows={5} className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500 leading-relaxed" />
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                    {editType === 'signboards' ? '상세 설명 및 감상' : editType === 'photos' ? '사진과 함께 남길 글 (선택)' : '내용'}
+                  </label>
+                  <textarea
+                    value={editForm.content}
+                    onChange={e=>setEditForm({...editForm,content:e.target.value})}
+                    rows={5}
+                    placeholder={editType === 'photos' ? '글을 함께 남기고 싶으면 여기에 적어주세요 (비워 두면 사진만 표시됩니다)' : undefined}
+                    className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 outline-none focus:border-blue-500 leading-relaxed"
+                  />
                 </div>
               )}
               {(editType === 'poems' || editType === 'signboards') && (
