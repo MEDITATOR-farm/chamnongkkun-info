@@ -77,6 +77,13 @@ function extractFee(summary?: string) {
   return { label: fee, style: "bg-slate-900/80 text-white" };
 }
 
+// 원본 사이트의 '이미지 없음(img_no.gif)' 그림은 포스터가 없는 것으로 처리합니다.
+function validEventImage(url?: string) {
+  const raw = String(url || "").trim();
+  if (!raw || /img_no\.(gif|png|jpe?g|webp)/i.test(raw)) return "";
+  return raw;
+}
+
 function getEvents(): EventItem[] {
   const filePath = path.join(process.cwd(), "public/data/chamnongkkun-info.json");
   if (!fs.existsSync(filePath)) return [];
@@ -132,6 +139,7 @@ export default function EventsPage() {
             {events.map((event) => {
               const dday = getDdayBadge(event.startDate, event.endDate, today);
               const fee = extractFee(event.summary);
+              const posterUrl = validEventImage(event.image);
 
               return (
                 <Link
@@ -141,9 +149,9 @@ export default function EventsPage() {
                 >
                   {/* 포스터 이미지 영역 — 세로 포스터가 좌우 빈 판에 갇히지 않게 이미지 높이에 맞춥니다. */}
                   <div className="relative bg-[#f3f0e8] flex items-center justify-center overflow-hidden px-3 py-4 sm:h-[400px]">
-                    {event.image ? (
+                    {posterUrl ? (
                       <img
-                        src={event.image}
+                        src={posterUrl}
                         alt={event.name}
                         loading="lazy"
                         decoding="async"
@@ -151,8 +159,12 @@ export default function EventsPage() {
                         className="block w-auto max-w-full max-h-[340px] sm:max-h-[368px] object-contain rounded-lg shadow-md transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     ) : (
-                      <div className="flex h-28 w-full items-center justify-center">
-                        <span className="text-4xl opacity-70" aria-hidden="true">🎭</span>
+                      <div className="flex h-52 sm:h-full w-full flex-col items-center justify-center gap-2 rounded-2xl border border-primary/10 bg-gradient-to-br from-[#f8f5ec] via-[#f1ebe0] to-[#e8dfd0] px-6 text-center">
+                        <span className="text-5xl opacity-85" aria-hidden="true">🎭</span>
+                        <span className="t-meta font-bold text-primary/80">
+                          {event.source || event.category || "거제 행사"}
+                        </span>
+                        <span className="t-caption text-foreground/60">포스터 준비 중 · 일정 안내</span>
                       </div>
                     )}
 
@@ -214,7 +226,7 @@ export default function EventsPage() {
                         title={`[거제 행사] ${event.name}`}
                         text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location || "거제"}`}
                         url={`/events/${event.id}`}
-                        imageUrl={event.image || "/og/og-event.png"}
+                        imageUrl={posterUrl || "/og/og-event.png"}
                         label={`${event.name} 공유하기`}
                         compact
                       />

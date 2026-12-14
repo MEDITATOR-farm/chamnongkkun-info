@@ -55,10 +55,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REALESTATE_API_KEY: ${{ secrets.REALESTATE_API_KEY }}
         run: |
-          node scripts/run-if-enabled.js update_idioms scripts/generate-daily-idiom.js || true
-          sleep 5
-          node scripts/run-if-enabled.js update_wisdom scripts/generate-daily-wisdom.js || true
-          sleep 5
           node scripts/run-if-enabled.js update_news scripts/generate-daily-ai-news.js || true
           sleep 5
           node scripts/run-if-enabled.js update_economy scripts/generate-daily-economy.js || true

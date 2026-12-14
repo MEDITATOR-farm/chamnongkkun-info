@@ -50,7 +50,9 @@ export function getSortedPostsData(): PostData[] {
         source_name: data.source_name || '',
         thumbnail: data.thumbnail || '',
       };
-    });
+    })
+    // 본문이 비어 있거나 형식이 깨진 글은 목록에서 자동으로 제외합니다.
+    .filter((post) => post.content.trim().length > 0 && post.date.length > 0);
 
   return allPostsData.sort((a, b) => (a.date < b.date ? 1 : -1));
 }

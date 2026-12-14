@@ -315,7 +315,14 @@ async function fetchGeojeArtsPerformances(today) {
     const groupId = idMatch ? idMatch[1] : '';
     const place = placeMatch ? decodeEntities(placeMatch[1]) : '거제문화예술회관';
     const fee = feeMatch ? decodeEntities(feeMatch[1]) : '';
-    const image = imgMatch ? (imgMatch[1].startsWith('http') ? imgMatch[1] : `https://www.geojeart.or.kr${imgMatch[1]}`) : '';
+    const rawImg = imgMatch ? imgMatch[1] : '';
+    // 원본 사이트의 '이미지 없음(img_no.gif)' 그림은 저장하지 않아 화면에서 깔끔한 기본 카드가 뜨게 합니다.
+    const isPlaceholderImg = !rawImg || /img_no\.(gif|png|jpe?g|webp)/i.test(rawImg);
+    const image = isPlaceholderImg
+      ? ''
+      : rawImg.startsWith('http')
+      ? rawImg
+      : `https://www.geojeart.or.kr${rawImg}`;
 
     events.push({
       id: 1600000000000 + Number(groupId || 0) + events.length,
@@ -569,9 +576,13 @@ async function main() {
   const merged = new Map();
   for (const e of alive) {
     if (!e || !e.name) continue;
-    // 기존에 쌓인 요약문의 같은 날짜 중복 표기도 함께 정리합니다.
+    // 기존에 쌓인 요약문의 같은 날짜 중복 표기와 '이미지 없음(img_no.gif)' 주소도 함께 정리합니다.
     const summary = String(e.summary || '').replace(/(\d{4}-\d{2}-\d{2})~\1/g, '$1');
-    merged.set(normalizeName(e.name), { ...e, summary });
+    const cleaned = { ...e, summary };
+    if (cleaned.image && /img_no\.(gif|png|jpe?g|webp)/i.test(cleaned.image)) {
+      delete cleaned.image;
+    }
+    merged.set(normalizeName(e.name), cleaned);
   }
 
   const sources = [

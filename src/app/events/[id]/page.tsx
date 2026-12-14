@@ -40,6 +40,13 @@ function toAbsoluteUrl(url?: string) {
   return `${BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
+// 원본 사이트의 '이미지 없음(img_no.gif)' 그림은 포스터가 없는 것으로 처리합니다.
+function validEventImage(url?: string) {
+  const raw = String(url || "").trim();
+  if (!raw || /img_no\.(gif|png|jpe?g|webp)/i.test(raw)) return "";
+  return raw;
+}
+
 function todayKst() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 }
@@ -147,8 +154,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const pageUrl = `${BASE_URL}/events/${event.id}`;
 
   // 포스터가 없으면 사이트 공통 행사 OG 이미지(1200×630)를 씁니다. 실제 파일은 public/og/og-event.png 입니다.
-  const ogImage = event.image
-    ? { url: toAbsoluteUrl(event.image), alt: `${event.name} 포스터` }
+  const posterUrl = validEventImage(event.image);
+  const ogImage = posterUrl
+    ? { url: toAbsoluteUrl(posterUrl), alt: `${event.name} 포스터` }
     : { url: EVENT_OG_FALLBACK, width: 1200, height: 630, alt: `${event.name} · 거제 행사 안내` };
 
   return {
@@ -227,6 +235,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
 
   const dday = getDdayBadge(event.startDate, event.endDate, today);
   const fee = extractFee(event.summary);
+  const posterUrl = validEventImage(event.image);
   const otherEvents = allEvents
     .filter((e) => e.id !== event.id && isOngoing(e.endDate, today))
     .sort((a, b) => String(a.startDate || "").localeCompare(String(b.startDate || "")))
@@ -257,17 +266,20 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
             <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6 sm:gap-8 items-start">
               {/* 포스터 — 모바일에서는 첫 화면을 덮지 않게 높이를 줄이고, 정보 카드 뒤에 둡니다. */}
               <div className="order-2 md:order-1 w-full rounded-[18px] bg-[#f3f0e8] p-2 flex items-center justify-center overflow-hidden">
-                {event.image ? (
+                {posterUrl ? (
                   <img
-                    src={event.image}
+                    src={posterUrl}
                     alt={`${event.name} 포스터`}
                     referrerPolicy="no-referrer"
                     className="block w-auto max-w-full max-h-[42vh] sm:max-h-[360px] object-contain rounded-[14px] shadow-md"
                   />
                 ) : (
-                  <div className="text-center py-12">
-                    <span className="text-5xl block mb-2">🎭</span>
-                    <span className="text-xs font-bold text-foreground/70">거제 행사 안내</span>
+                  <div className="flex w-full flex-col items-center justify-center gap-2 rounded-[14px] border border-primary/10 bg-gradient-to-br from-[#f8f5ec] via-[#f1ebe0] to-[#e8dfd0] px-5 py-14 text-center">
+                    <span className="text-5xl opacity-85" aria-hidden="true">🎭</span>
+                    <span className="text-xs font-bold text-primary/80">
+                      {event.source || event.category || "거제 행사"}
+                    </span>
+                    <span className="text-xs text-foreground/60">포스터 준비 중 · 일정 안내</span>
                   </div>
                 )}
               </div>
@@ -355,7 +367,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                 title={`[거제 행사] ${event.name}`}
                 text={`📅 ${formatPeriod(event.startDate, event.endDate)} · 📍 ${event.location}`}
                 url={`/events/${event.id}`}
-                imageUrl={event.image || "/og/og-event.png"}
+                imageUrl={posterUrl || "/og/og-event.png"}
                 label="이 행사 공유하기"
                 compact
               />
@@ -430,9 +442,9 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
                     className="glass-nature rounded-2xl p-4 border border-primary/10 hover:-translate-y-1 hover:shadow-lg transition-all flex gap-3.5 items-center"
                   >
                     <div className="w-16 h-20 rounded-xl bg-primary/5 flex items-center justify-center shrink-0 overflow-hidden p-1">
-                      {other.image ? (
+                      {validEventImage(other.image) ? (
                         <img
-                          src={other.image}
+                          src={validEventImage(other.image)}
                           alt={other.name}
                           loading="lazy"
                           referrerPolicy="no-referrer"

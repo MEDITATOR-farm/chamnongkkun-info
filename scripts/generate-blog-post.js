@@ -1,5 +1,30 @@
 const fs = require('fs').promises;
 const path = require('path');
+const matter = require('gray-matter');
+
+// AI가 글을 쓰다 중간에 끊기거나 메타데이터(---)가 깨진 경우 저장을 막아 빈 글 노출을 방지합니다.
+function validatePostContent(rawText, label) {
+  const text = String(rawText || '').trim();
+  if (!text.startsWith('---')) {
+    throw new Error(`[검증 실패] ${label}: 상단 메타데이터(---)가 누락되었습니다.`);
+  }
+  const secondFence = text.indexOf('\n---', 3);
+  if (secondFence === -1) {
+    throw new Error(`[검증 실패] ${label}: 메타데이터 닫는 구분선(---)이 누락되었습니다.`);
+  }
+  const { data, content } = matter(text);
+  const title = String(data?.title || '').trim();
+  const body = String(content || '').trim();
+  if (!title) {
+    throw new Error(`[검증 실패] ${label}: 제목(title)이 비어 있습니다.`);
+  }
+  if (!data?.date) {
+    throw new Error(`[검증 실패] ${label}: 날짜(date)가 비어 있습니다.`);
+  }
+  if (body.length < 200) {
+    throw new Error(`[검증 실패] ${label}: 본문이 너무 짧습니다 (${body.length}자). 저장을 건너뜁니다.`);
+  }
+}
 
 // AI가 만든 글에서 닫히지 않은 ** 가 남는지 검사한다.
 // (예: `**〈고고다이노 곤충탐험대〉**가` — CommonMark 는 문장부호 뒤·한글 앞의 닫는 ** 를 강조로 보지 않는다.)
@@ -157,6 +182,7 @@ ${EMPHASIS_RULE}`;
           finalContent = finalContent.replace(/^```\n/, '').replace(/\n```$/, '');
         }
 
+        validatePostContent(finalContent, checkResult);
         warnLooseEmphasis(finalContent, checkResult);
 
         // 새 파일명 생성: 기존 파일의 날짜 부분을 오늘 날짜로 변경
@@ -252,6 +278,7 @@ ${EMPHASIS_RULE}
     }
     
     const postContent = lines.slice(0, filenameLineIndex).join('\n').trim();
+    validatePostContent(postContent, filename);
     warnLooseEmphasis(postContent, filename);
 
     await fs.writeFile(path.join(POSTS_DIR, filename), postContent, 'utf-8');

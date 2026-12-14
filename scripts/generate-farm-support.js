@@ -2,15 +2,37 @@
 const fs = require("fs");
 const path = require("path");
 
+const OUTPUT_PATH = path.join(process.cwd(), "public/data/farm-support.json");
+const REFRESH_INTERVAL_DAYS = 7;
+
+// 최근 7일 안에 이미 갱신된 파일이면 불필요한 AI 재작성을 건너뜁니다. (--force 옵션으로 강제 실행 가능)
+function isRecentlyUpdated(filePath, todayStr) {
+  if (process.argv.includes("--force") || !fs.existsSync(filePath)) return false;
+  try {
+    const existing = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+    const match = String(existing.updatedAt || "").match(/(\d{4}-\d{2}-\d{2})/);
+    if (!match) return false;
+    const diffDays = (new Date(todayStr) - new Date(match[1])) / (1000 * 60 * 60 * 24);
+    return diffDays >= 0 && diffDays < REFRESH_INTERVAL_DAYS;
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   if (!process.env.GEMINI_API_KEY) {
     console.error("GEMINI_API_KEY가 없습니다.");
     return;
   }
 
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  if (isRecentlyUpdated(OUTPUT_PATH, today)) {
+    console.log(`farm-support.json은 최근 ${REFRESH_INTERVAL_DAYS}일 내 갱신되어 건너뜁니다.`);
+    return;
+  }
+
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-  const today = new Date().toISOString().split("T")[0];
 
   const prompt = `${today} 기준 농업직불금 및 거제·경남 귀농귀촌 지원금 정보를 JSON으로 생성해줘. 마크다운 없이 순수 JSON만 출력해.
 형식:
