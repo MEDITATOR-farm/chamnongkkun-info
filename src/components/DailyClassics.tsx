@@ -46,6 +46,7 @@ type DaoChapter = {
   original: string;
   reading: string;
   comment: string;
+  translation?: string;
 };
 
 function CardHead({
@@ -104,6 +105,39 @@ function ClassicText({ original, reading }: { original: string; reading: string 
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
+          className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-xs font-bold text-primary hover:text-primary/80 transition-colors"
+        >
+          {open ? "접기" : "전문 보기"} <span aria-hidden="true">{open ? "↑" : "↓"}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 도덕경 전문 번역. 구절마다 줄을 나눠 두었으므로 줄바꿈을 그대로 살립니다.
+ * 긴 장은 앞부분만 보여 주고 '전문 보기'로 펼쳐, 모바일에서 카드가 지나치게 길어지지 않게 합니다.
+ */
+function TranslationText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const isLong = text.length > 200;
+
+  return (
+    <div>
+      <p className="text-xs font-black text-secondary-ink">전문 번역</p>
+      <div
+        className={`mt-2 whitespace-pre-line t-body text-foreground/80 break-keep ${
+          isLong && !open ? "line-clamp-7" : ""
+        }`}
+      >
+        {text}
+      </div>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label={open ? "번역 전문 접기" : "번역 전문 보기"}
           className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-xs font-bold text-primary hover:text-primary/80 transition-colors"
         >
           {open ? "접기" : "전문 보기"} <span aria-hidden="true">{open ? "↑" : "↓"}</span>
@@ -236,9 +270,9 @@ export default function DailyClassics({
           />
           <ClassicText original={dao.original} reading={dao.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-base leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
-              {dao.comment}
-            </p>
+            <div className="border-t border-primary/10 pt-3">
+              <TranslationText text={dao.translation || dao.comment} />
+            </div>
           </div>
         </CardShell>
       )}
