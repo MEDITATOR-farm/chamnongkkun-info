@@ -161,17 +161,17 @@ export default function PublicNoticesSection({
                   rel="noopener noreferrer"
                   className="block group rounded-2xl p-4 bg-[#fbfaf5] hover:bg-primary/[0.04] border border-primary/10 hover:border-primary/25 transition-all"
                 >
-                  <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                  <div className="flex items-center gap-1 flex-wrap mb-1.5">
                     <span
-                      className={`t-meta font-extrabold px-2.5 py-0.5 rounded-full border ${sourceClass}`}
+                      className={`t-meta font-extrabold px-2 py-0.5 rounded-full border ${sourceClass}`}
                     >
                       {item.source}
                     </span>
-                    <span className="t-meta font-bold px-2 py-0.5 rounded-full bg-white text-foreground/65 border border-gray-200/80">
+                    <span className="t-meta font-bold px-1.5 py-0.5 rounded-full bg-white text-foreground/65 border border-gray-200/80">
                       {CATEGORY_ICON[item.category] || "📌"} {item.category}
                     </span>
                     {isNew && (
-                      <span className="t-meta font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">
+                      <span className="t-meta font-black px-1.5 py-0.5 rounded-full bg-orange-500 text-white">
                         NEW
                       </span>
                     )}
