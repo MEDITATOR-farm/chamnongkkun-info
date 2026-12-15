@@ -121,7 +121,7 @@ export default function MobileNav() {
               <span className="mx-auto h-1 w-10 rounded-full bg-foreground/15" aria-hidden="true" />
             </div>
             <div className="shrink-0 flex items-center justify-between px-5 pb-2 border-b border-primary/5">
-              <h2 className="text-sm font-serif font-bold text-foreground">전체 메뉴</h2>
+              <h2 className="t-h3 text-foreground">전체 메뉴</h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}

@@ -1771,7 +1771,7 @@ export default function SojeonStampClient() {
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#b83a2d] text-white text-sm font-serif font-black">
               印
             </span>
-            <h2 className="text-base font-bold text-foreground">
+            <h2 className="t-h3 text-foreground">
               도장 실시간 미리보기 (찍힌 모양 · 새길 모양)
             </h2>
             {editingStamp && (

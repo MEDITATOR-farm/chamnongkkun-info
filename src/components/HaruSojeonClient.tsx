@@ -513,7 +513,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
             <span className="opacity-30">|</span>
             <span>해서(楷書)로 변환</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground mb-6">
+          <h2 className="t-h2 text-foreground mb-6">
             이 소전체는 오늘날의 「{lesson.displayKaishu}」입니다
           </h2>
 
@@ -602,7 +602,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <span className="opacity-30">|</span>
               <span>최선생의 분해코드</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+            <h2 className="t-h2 text-foreground">
               소전체를 최선생의 분해코드로 쪼개 보면?
             </h2>
             <p className="text-xs sm:text-sm text-foreground/55 mt-1.5">
@@ -781,7 +781,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <span className="opacity-30">|</span>
               <span>분해코드의 기본 의미</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+            <h2 className="t-h2 text-foreground">
               분해된 각 코드가 가진 본래 뜻
             </h2>
             <p className="text-xs sm:text-sm text-foreground/55 mt-1.5">
@@ -897,7 +897,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <span className="opacity-30">|</span>
               <span>의미 확대 · 발전 지도</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+            <h2 className="t-h2 text-foreground">
               기본 의미가 이렇게 넓어지며 발전합니다
             </h2>
             <p className="text-xs sm:text-sm text-foreground/55 mt-1.5">
@@ -1393,7 +1393,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
               <span className="opacity-30">|</span>
               <span>글자 · 낱말 · 소전체 확장</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+            <h2 className="t-h2 text-foreground">
               「{lesson.displayKaishu}」에서 가지를 뻗어 늘어나는 소전체와 낱말
             </h2>
             <p className="text-xs sm:text-sm text-foreground/55 mt-1.5">
@@ -1404,7 +1404,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           {/* 8-1. 이어지는 파생 소전체 글자들 */}
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="text-sm sm:text-base font-serif font-black text-foreground flex items-center gap-2">
+              <h3 className="t-h3 text-foreground flex items-center gap-2">
                 <span>🌳</span>
                 <span>이어지는 소전체 글자들 ({lesson.relatedChars.length}자)</span>
               </h3>
@@ -1440,7 +1440,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
 
           {/* 8-2. 의미가 확대되어 쓰이는 생활 낱말 */}
           <div>
-            <h3 className="text-sm sm:text-base font-serif font-black text-foreground flex items-center gap-2 mb-3">
+            <h3 className="t-h3 text-foreground flex items-center gap-2 mb-3">
               <span>💬</span>
               <span>의미가 넓어져 쓰이는 생활 낱말</span>
             </h3>
@@ -1535,7 +1535,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           >
             <div className="p-4 sm:p-6 border-b border-primary/10 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg sm:text-xl font-serif font-black text-foreground">
+                <h3 className="t-h3 text-foreground">
                   📚 기본 소전체 81자 진도표 (총 {total}강)
                 </h3>
                 <p className="text-xs text-foreground/55 mt-0.5">
@@ -1618,7 +1618,7 @@ export default function HaruSojeonClient({ data }: { data: HaruSojeonData }) {
           >
             <div className="p-4 sm:p-6 border-b border-primary/10 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg sm:text-xl font-serif font-black text-foreground">
+                <h3 className="t-h3 text-foreground">
                   🧭 최선생 분해코드 원리 사전
                 </h3>
                 <p className="text-xs text-foreground/55 mt-0.5">

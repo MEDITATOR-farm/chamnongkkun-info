@@ -194,9 +194,9 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                 <div className="p-4 sm:p-5 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="font-serif font-bold text-lg text-foreground truncate">{title}</h2>
+                      <h2 className="t-h2 text-foreground truncate">{title}</h2>
                       {meta && (
-                        <p className="text-xs sm:text-sm text-foreground/65 font-medium mt-1 truncate">
+                        <p className="t-caption text-foreground/65 font-medium mt-1 truncate">
                           {meta}
                         </p>
                       )}
@@ -216,7 +216,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                   {content && (
                     <div className="mt-3 pt-3 border-t border-primary/10">
                       <p
-                        className={`text-sm sm:text-[15px] leading-relaxed text-[#4d4238] whitespace-pre-wrap ${
+                        className={`t-body text-[#4d4238] whitespace-pre-wrap ${
                           !isExpanded && isLongContent ? "line-clamp-3" : ""
                         }`}
                       >

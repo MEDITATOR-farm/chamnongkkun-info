@@ -6,7 +6,7 @@ export default function SiteFooter() {
     <footer className="bg-primary text-white/90 pt-12 pb-24 md:py-20 px-6 border-t-8 border-secondary text-center md:text-left mt-14">
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-10 md:gap-12">
         <div className="max-w-sm mx-auto md:mx-0">
-          <h2 className="t-h2 md:text-3xl mb-3 md:mb-4">참농꾼</h2>
+          <h2 className="t-h2 mb-3 md:mb-4">참농꾼</h2>
           <p className="t-body text-white/80 font-serif md:text-lg">
             &quot;자연과 함께 숨 쉬고, <br />
             정직한 땀방울로 거제의 삶을 기록합니다.&quot;

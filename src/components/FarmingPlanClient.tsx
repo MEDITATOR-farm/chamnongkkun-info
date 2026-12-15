@@ -696,7 +696,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                                 >
                                   {task.title}
                                 </p>
-                                <p className="text-xs sm:text-sm text-foreground/65 mt-1.5 leading-relaxed bg-primary/[0.03] rounded-xl px-3 py-2">
+                                <p className="t-caption text-foreground/65 mt-1.5 bg-primary/[0.03] rounded-xl px-3 py-2">
                                   💡 {task.tip}
                                 </p>
                               </div>
@@ -727,7 +727,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
 
           {/* ➕ 나만의 할 일 직접 추가하기 */}
           <section className="glass-nature rounded-3xl p-5 sm:p-7 border border-primary/10">
-            <h3 className="text-base sm:text-lg font-serif font-black text-foreground mb-3 flex items-center gap-2">
+            <h3 className="t-h3 text-foreground mb-3 flex items-center gap-2">
               <span>➕</span>
               <span>나만의 주간 할 일 직접 추가</span>
             </h3>
@@ -787,7 +787,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           <section className="glass-nature rounded-3xl p-5 sm:p-7 border border-primary/15 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-lg sm:text-xl font-serif font-black text-foreground flex items-center gap-2">
+                <h3 className="t-h3 text-foreground flex items-center gap-2">
                   <span>📝</span>
                   <span>주말 농사 작업 기록장</span>
                 </h3>
@@ -931,7 +931,7 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
                         </span>
                       )}
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-serif font-black text-foreground">
+                    <h3 className="t-h3 text-foreground">
                       {sc.name}
                     </h3>
                     <p className="text-sm font-bold text-primary mt-0.5">{sc.subtitle}</p>
@@ -1080,9 +1080,9 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-xl sm:text-2xl font-serif font-black text-foreground">
+                <h2 className="t-h2 text-foreground">
                   🌱 다각도 작물 적합성 분석 ({data.crops.length}종)
-                </h3>
+                </h2>
                 <p className="text-xs text-foreground/55 mt-0.5">
                   논 복토 습해 저항 · 거제 바람 저항 · 주말농부 저관리 3가지 기준으로 점수를 매겼습니다.
                 </p>

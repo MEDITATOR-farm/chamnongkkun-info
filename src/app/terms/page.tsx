@@ -126,7 +126,7 @@ export default function TermsPage() {
             의 1:1 문의로 보내 주시기 바랍니다.
           </p>
 
-          <p className="text-sm text-foreground/70">부칙: 이 약관은 {EFFECTIVE_DATE}부터 시행합니다.</p>
+          <p className="t-caption text-foreground/70">부칙: 이 약관은 {EFFECTIVE_DATE}부터 시행합니다.</p>
         </div>
 
         <div className="mt-16 pt-8 border-t border-primary/10 flex flex-wrap gap-4 text-sm font-bold">

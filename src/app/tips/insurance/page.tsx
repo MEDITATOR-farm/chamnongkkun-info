@@ -75,7 +75,7 @@ export default function InsurancePage() {
           color: "#fff",
           marginBottom: "2rem"
         }}>
-          <h2 className="t-h3" style={{ marginBottom: "6px" }}>절감 핵심 포인트</h2>
+          <h2 className="t-h2" style={{ marginBottom: "6px" }}>절감 핵심 포인트</h2>
           <p className="t-body" style={{ opacity: 0.92 }}>
             농업경영체 등록만 해도 건강보험료 22%, 장기요양보험료 30%를 경감받습니다.
             아직 신청 안 하셨다면 지금 바로 국민건강보험공단(1577-1000)에 문의하세요.

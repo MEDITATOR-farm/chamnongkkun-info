@@ -124,7 +124,7 @@ export default function PoemsPage() {
               borderRadius: "30px",
               textDecoration: "none",
               fontWeight: "bold",
-              fontSize: "14px",
+              fontSize: "var(--fs-caption)",
               boxShadow: "0 4px 12px rgba(249, 115, 22, 0.25)",
             }}>
               ✨ 새로운 시 올리기

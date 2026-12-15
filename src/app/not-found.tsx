@@ -16,10 +16,7 @@ export default function NotFound() {
           404 · Page Not Found
         </span>
 
-        <h1
-          className="text-3xl md:text-4xl font-black leading-snug mb-4"
-          style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
-        >
+        <h1 className="t-h1 mb-4">
           페이지를 찾을 수 없습니다
         </h1>
 

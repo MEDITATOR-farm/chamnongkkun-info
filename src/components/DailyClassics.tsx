@@ -87,14 +87,14 @@ function ClassicText({ original, reading }: { original: string; reading: string 
   return (
     <div>
       <p
-        className={`font-serif text-base leading-[1.85] text-foreground/90 ${
+        className={`t-body font-serif text-foreground/90 ${
           isLong && !open ? "line-clamp-4" : ""
         }`}
       >
         {original}
       </p>
       <p
-        className={`mt-3 text-base leading-[1.85] text-foreground/70 break-keep ${
+        className={`mt-3 t-body text-foreground/70 break-keep ${
           isLong && !open ? "line-clamp-3" : ""
         }`}
       >
@@ -223,11 +223,11 @@ export default function DailyClassics({
             <h3 className="font-serif text-[30px] sm:text-[32px] font-black text-primary leading-tight tracking-tight">
               {idiom.hanja}
             </h3>
-            <p className="mt-2 font-serif text-sm font-bold text-foreground/70">[{idiom.chars}]</p>
-            <p className="mt-4 font-serif text-base font-medium text-foreground/90 leading-relaxed border-l-2 border-secondary/30 pl-3">
+            <p className="mt-2 font-serif t-caption font-bold text-foreground/70">[{idiom.chars}]</p>
+            <p className="mt-4 font-serif t-body font-medium text-foreground/90 border-l-2 border-secondary/30 pl-3">
               {idiom.meaning}
             </p>
-            <p className="mt-2 text-base text-foreground/70 leading-relaxed pl-3">{idiom.detail}</p>
+            <p className="mt-2 t-body text-foreground/70 pl-3">{idiom.detail}</p>
           </div>
           <div className="mt-4 pt-3 border-t border-primary/10">
             <Link
@@ -252,7 +252,7 @@ export default function DailyClassics({
           />
           <ClassicText original={analect.original} reading={analect.reading} />
           <div className="mt-auto pt-4">
-            <p className="text-base leading-[1.75] text-foreground/75 border-t border-primary/10 pt-3">
+            <p className="t-body text-foreground/75 border-t border-primary/10 pt-3">
               {analect.comment}
             </p>
           </div>

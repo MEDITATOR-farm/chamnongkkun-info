@@ -91,7 +91,7 @@ export default function ClientPage({
       </header>
 
       <div className="bg-white p-5 sm:p-10 rounded-[22px] sm:rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-[#f0eee0] font-serif">
-        <div className="text-xs sm:text-sm text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
+        <div className="t-meta text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
         <h1 className="t-h1 text-[#2d241e] mb-4 sm:mb-6">{diary.title}</h1>
 
         {/* 이미지가 있을 경우 (슬라이드 구현) */}
@@ -155,7 +155,7 @@ export default function ClientPage({
           </div>
         )}
 
-        <p className="text-[0.98rem] sm:text-lg leading-[1.85] sm:leading-[2] text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
+        <p className="t-body text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
 
         <div className="mt-7 pt-5 border-t border-[#f0eee0] flex justify-end">
           <KakaoShareButton
@@ -179,7 +179,7 @@ const containerStyle: any = { maxWidth: 800, margin: "0 auto", padding: "60px 24
 const headerStyle: any = { marginBottom: 30 };
 const backLinkStyle: any = { 
   display: "inline-block", padding: "10px 18px", background: "#f5f5f5", color: "#555", 
-  borderRadius: "20px", textDecoration: "none", fontSize: "14px", fontWeight: "bold",
+  borderRadius: "20px", textDecoration: "none", fontSize: "var(--fs-caption)", fontWeight: "bold",
   transition: "0.2s"
 };
 const diaryCard: any = { 

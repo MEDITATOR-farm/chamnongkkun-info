@@ -80,14 +80,11 @@ export default function PublicNoticesSection({
         {/* 상단 헤더 */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-extrabold mb-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary t-meta font-extrabold mb-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
               <span>공공기관 공고 자동 모니터링</span>
             </div>
-            <h2
-              id="public-notices-heading"
-              className="text-lg sm:text-xl font-serif font-black text-foreground tracking-tight"
-            >
+            <h2 id="public-notices-heading" className="t-h2 text-foreground">
               🏛️ 공공기관 최신 공고 · 혜택 속보
             </h2>
             <p className="t-caption text-foreground/65 mt-1">
@@ -95,7 +92,7 @@ export default function PublicNoticesSection({
             </p>
           </div>
           {initialData?.updatedAt && (
-            <div className="text-[11px] sm:text-xs font-bold text-foreground/50 shrink-0">
+            <div className="t-meta font-bold text-foreground/50 shrink-0">
               최근 확인: {initialData.updatedAt}
             </div>
           )}
@@ -166,32 +163,32 @@ export default function PublicNoticesSection({
                 >
                   <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
                     <span
-                      className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${sourceClass}`}
+                      className={`t-meta font-extrabold px-2.5 py-0.5 rounded-full border ${sourceClass}`}
                     >
                       {item.source}
                     </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-foreground/65 border border-gray-200/80">
+                    <span className="t-meta font-bold px-2 py-0.5 rounded-full bg-white text-foreground/65 border border-gray-200/80">
                       {CATEGORY_ICON[item.category] || "📌"} {item.category}
                     </span>
                     {isNew && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">
+                      <span className="t-meta font-black px-2 py-0.5 rounded-full bg-orange-500 text-white">
                         NEW
                       </span>
                     )}
-                    <span className="ml-auto text-[11px] font-semibold text-foreground/45">
+                    <span className="ml-auto t-meta font-semibold text-foreground/45">
                       {item.date}
                     </span>
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors leading-snug">
+                  <h3 className="t-h3 text-foreground group-hover:text-primary transition-colors">
                     {item.title}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-foreground/70 mt-1.5 leading-relaxed">
+                  <p className="t-caption text-foreground/70 mt-1.5">
                     {item.summary}
                   </p>
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap text-xs">
+                  <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap t-meta">
                     {item.target ? (
                       <span className="font-semibold text-[#8b5a2b]">
                         👤 대상: {item.target}

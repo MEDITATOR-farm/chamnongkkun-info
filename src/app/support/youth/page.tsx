@@ -39,7 +39,7 @@ export default function YouthSupportPage() {
           padding: "24px", borderRadius: "24px", color: "#fff",
           marginBottom: "2rem", boxShadow: "0 10px 20px rgba(245,124,0,0.2)"
         }}>
-          <h2 className="t-h3" style={{ marginBottom: "6px" }}>📢 필독 사항</h2>
+          <h2 className="t-h2" style={{ marginBottom: "6px" }}>📢 필독 사항</h2>
           <p className="t-body" style={{ opacity: 0.92 }}>
             일부 지원 사업은 조기에 마감될 수 있으므로, 각 사업의 상세 공고를 반드시 확인하시기 바랍니다.
             궁금한 점은 거제시 청년센터 '거제청년다온'으로 문의하세요!

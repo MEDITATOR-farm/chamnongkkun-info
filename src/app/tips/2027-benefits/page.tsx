@@ -332,7 +332,7 @@ export default function Benefits2027Page() {
                 <div className="text-lg sm:text-xl font-serif font-black mt-1 tracking-tight">
                   {stat.value}
                 </div>
-                <div className="text-[11px] sm:text-xs text-white/75 mt-1 leading-snug">
+                <div className="t-meta text-white/75 mt-1">
                   {stat.sub}
                 </div>
               </div>

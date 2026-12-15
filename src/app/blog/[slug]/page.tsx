@@ -137,15 +137,15 @@ export default async function PostPage({ params }: Props) {
 
         <header className="mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <span className="px-3 py-1 bg-primary/10 text-primary text-sm font-medium rounded-full">
+            <span className="px-3 py-1 bg-primary/10 text-primary t-meta font-medium rounded-full">
               {postData.category}
             </span>
-            <time className="text-sm text-neutral-500">최종 업데이트: {postData.date}</time>
+            <time className="t-meta text-neutral-500">최종 업데이트: {postData.date}</time>
           </div>
           <h1 className="t-h1 text-neutral-900 mb-4 sm:mb-5">
             {postData.title}
           </h1>
-          <p className="text-[0.96rem] sm:text-lg text-neutral-600 border-l-4 border-accent pl-3.5 sm:pl-4 leading-relaxed">
+          <p className="t-body text-neutral-600 border-l-4 border-accent pl-3.5 sm:pl-4">
             {postData.summary}
           </p>
         </header>

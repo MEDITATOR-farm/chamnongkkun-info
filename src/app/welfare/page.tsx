@@ -91,7 +91,7 @@ export default function WelfarePage() {
         }}>
           <span style={{ fontSize: "2rem" }}>🤝</span>
           <div>
-            <h2 className="t-h3" style={{ color: "var(--primary)", margin: 0 }}>복지 사각지대 발굴</h2>
+            <h2 className="t-h2" style={{ color: "var(--primary)", margin: 0 }}>복지 사각지대 발굴</h2>
             <p className="t-caption" style={{ color: "#444", margin: "4px 0 0 0" }}>주변에 어려움을 겪고 있는 이웃이 있다면 주민센터로 알려주세요.</p>
           </div>
         </div>

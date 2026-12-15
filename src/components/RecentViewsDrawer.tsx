@@ -64,7 +64,7 @@ export default function RecentViewsDrawer() {
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h3 style={{ fontSize: "1.2rem", fontWeight: "bold", color: "white" }}>최근 본 항목</h3>
+              <h3 className="t-h3" style={{ color: "white" }}>최근 본 항목</h3>
               <button 
                 onClick={() => setIsOpen(false)}
                 style={{ background: "transparent", border: "none", color: "white", fontSize: "1.5rem" }}

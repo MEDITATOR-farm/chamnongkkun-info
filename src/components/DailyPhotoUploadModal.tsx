@@ -353,7 +353,7 @@ export default function DailyPhotoUploadModal({
         {/* 상단 헤더 */}
         <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-[#fbfaf5]">
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-foreground tracking-tight">
+            <h2 className="t-h2 text-foreground">
               📸 나의 일상 바로 올리기
             </h2>
             <p className="text-xs text-foreground/60 font-medium mt-0.5">
@@ -500,7 +500,7 @@ export default function DailyPhotoUploadModal({
                             alt={`선택된 사진 ${idx + 1}`}
                             className="w-full h-full object-cover"
                           />
-                          <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-[11px] font-black px-1.5 py-0.5 rounded-full">
+                          <span className="absolute top-1.5 left-1.5 bg-black/65 text-white text-xs font-black px-1.5 py-0.5 rounded-full">
                             {idx === 0 ? "대표" : idx + 1}
                           </span>
                           <button

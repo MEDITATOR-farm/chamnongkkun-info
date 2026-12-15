@@ -5193,7 +5193,7 @@ export default function SojeonKeyboardClient() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-3.5 border-b border-primary/10 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black text-foreground">
+              <h2 className="t-h3 text-foreground">
                 💬 소전체 이미지 카드 완성
               </h2>
               <button

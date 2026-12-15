@@ -150,7 +150,7 @@ export default function SignboardsClient({ signboards: initialSignboards }: { si
       <div className="glass-nature rounded-3xl p-12 md:p-16 text-center border border-primary/10">
         <div className="text-5xl mb-5">🖌️</div>
         <h2
-          className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-3"
+          className="t-h2 text-foreground mb-3"
           style={{ fontFamily: "var(--font-nanum-myeongjo), serif" }}
         >
           아직 등록된 현판 이야기가 없습니다

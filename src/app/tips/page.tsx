@@ -106,7 +106,7 @@ export default function TipsHubPage() {
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-serif font-black leading-snug tracking-tight">
+            <h2 className="t-h2 font-black text-white">
               2027년 예산 확대! 달라지는 제도와 혜택 총정리
             </h2>
             <p className="t-body text-white/85 mt-2">

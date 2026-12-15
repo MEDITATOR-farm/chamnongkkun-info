@@ -68,7 +68,7 @@ export default function ReturnFarmPage() {
           marginBottom: "2rem",
           boxShadow: "0 10px 20px rgba(121,85,72,0.2)"
         }}>
-          <h2 className="t-h3" style={{ marginBottom: "6px" }}>🏡 귀농귀촌 절차 안내</h2>
+          <h2 className="t-h2" style={{ marginBottom: "6px" }}>🏡 귀농귀촌 절차 안내</h2>
           <p className="t-body" style={{ opacity: 0.92 }}>
             귀농귀촌은 ① 귀농귀촌 교육 이수 → ② 농업경영체 등록 → ③ 전입신고 → ④ 지원금 신청 순서로 진행됩니다.
             사전 상담은 거제시 농업기술센터(055-639-3114)로 문의하세요.

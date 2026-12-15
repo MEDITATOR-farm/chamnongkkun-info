@@ -836,9 +836,9 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
               <span className="text-xs font-black tracking-widest text-primary uppercase">
                 SEAL ↔ KAISHU CONVERTER
               </span>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-foreground mt-0.5">
+              <h2 className="t-h2 text-foreground mt-0.5">
                 소전체 ↔ 해서체 자유 변환 대조
-              </h3>
+              </h2>
             </div>
 
             {/* 전체 변환 버튼 4종 */}
@@ -997,9 +997,9 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
               <span className="inline-block px-3 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] text-xs font-black mb-2">
                 한 글자씩 스스로 깨우치기 · 순차 빌드업
               </span>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-foreground">
+              <h2 className="t-h2 text-foreground">
                 「{activeChar} ({activeDetail.hun})」 6단계 깊이 공부
-              </h3>
+              </h2>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -1555,7 +1555,7 @@ export default function SojeonIdiomClient({ initialIdioms }: { initialIdioms: Id
           >
             <div className="p-4 sm:p-6 border-b border-primary/10 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg sm:text-xl font-serif font-black text-foreground">
+                <h3 className="t-h3 text-foreground">
                   📚 365 소전 사자성어 진도표
                 </h3>
                 <p className="text-xs text-foreground/55 mt-0.5">
