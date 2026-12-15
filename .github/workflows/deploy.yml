@@ -80,6 +80,8 @@ jobs:
           node scripts/run-if-enabled.js update_farm_support scripts/generate-farm-support.js || true
           sleep 5
           node scripts/run-if-enabled.js update_welfare scripts/generate-welfare.js || true
+          sleep 5
+          node scripts/run-if-enabled.js update_public_notices scripts/fetch-public-notices.js || true
           node scripts/build-search-index.js || true
 
       - name: Commit and push changes

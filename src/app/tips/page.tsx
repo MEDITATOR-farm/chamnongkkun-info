@@ -1,7 +1,19 @@
-"use client";
+import fs from "fs";
+import path from "path";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import PageHeader from "@/components/PageHeader";
+import PublicNoticesSection, { PublicNoticesData } from "@/components/PublicNoticesSection";
+
+function loadPublicNotices(): PublicNoticesData {
+  const filePath = path.join(process.cwd(), "public/data/public-notices.json");
+  if (!fs.existsSync(filePath)) return { notices: [] };
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+  } catch {
+    return { notices: [] };
+  }
+}
 
 const categories = [
   {
@@ -61,6 +73,8 @@ const categories = [
 ];
 
 export default function TipsHubPage() {
+  const publicNotices = loadPublicNotices();
+
   return (
     <div className="min-h-screen bg-background px-4 pt-[76px] pb-12 sm:pt-[112px]">
       <SiteHeader />
@@ -120,6 +134,9 @@ export default function TipsHubPage() {
             </div>
           </div>
         </Link>
+
+        {/* 🏛️ 공공기관 최신 공고 자동 업데이트 섹션 */}
+        <PublicNoticesSection initialData={publicNotices} />
 
         {/* 리스트 — 모바일에서는 아이콘·배지를 위에 두고 제목·설명을 전폭으로 읽습니다. */}
         <div className="grid grid-cols-1 gap-4 mb-16 sm:mb-20">

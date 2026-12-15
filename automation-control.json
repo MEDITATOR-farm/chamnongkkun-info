@@ -12,5 +12,6 @@
   "update_realestate": false,
   "update_youth_support": true,
   "update_farm_support": true,
-  "update_welfare": true
+  "update_welfare": true,
+  "update_public_notices": true
 }

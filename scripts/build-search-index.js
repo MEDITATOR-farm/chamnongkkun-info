@@ -118,6 +118,22 @@ async function buildIndex() {
     });
   }
 
+  // 6. 공공기관 최신 공고 (public-notices.json)
+  const publicNotices = readJsonSafe(path.join(DATA_DIR, 'public-notices.json'));
+  if (publicNotices && Array.isArray(publicNotices.notices)) {
+    publicNotices.notices.forEach(item => {
+      index.push({
+        type: 'notice',
+        category: item.category || '생활정보',
+        title: item.title || '',
+        summary: item.summary || '',
+        content: `${item.source || ''} ${item.target || ''} ${item.summary || ''}`.trim(),
+        date: item.date || '',
+        link: '/tips#public-notices'
+      });
+    });
+  }
+
   // 결과 저장
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
