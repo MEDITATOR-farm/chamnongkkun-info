@@ -251,6 +251,14 @@ export function removeStampFromVault(id: string): SavedSealStamp[] {
   return next;
 }
 
+export function removeStampsFromVault(ids: string[]): SavedSealStamp[] {
+  const idSet = new Set(ids.filter(Boolean));
+  if (idSet.size === 0) return loadStampVault();
+  const next = loadStampVault().filter((s) => !idSet.has(s.id));
+  persistLocalVault(next);
+  return next;
+}
+
 // PC ↔ 모바일 양방향 클라우드 동기화:
 // 1) 클라우드 최신 도장 불러오기
 // 2) 이 기기에만 아직 안 올라간 미동기화 도장이 있으면 클라우드에 자동 병합
@@ -339,6 +347,41 @@ export async function deleteStampFromCloudAndLocal(
       `/api/stamps?code=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}`,
       { method: "DELETE" }
     );
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.stamps)) {
+        persistLocalVault(data.stamps);
+        writeSyncedIds(data.stamps.map((s: SavedSealStamp) => s.id));
+        return { stamps: data.stamps, synced: true };
+      }
+    }
+  } catch {
+    /* 로컬 삭제 유지 */
+  }
+  return { stamps: localNext, synced: false };
+}
+
+export async function deleteStampsFromCloudAndLocal(
+  ids: string[],
+  customCode?: string
+): Promise<{ stamps: SavedSealStamp[]; synced: boolean }> {
+  const cleanIds = Array.from(new Set(ids.map((x) => x.trim()).filter(Boolean)));
+  if (cleanIds.length === 0) {
+    return { stamps: loadStampVault(), synced: true };
+  }
+  if (cleanIds.length === 1) {
+    return deleteStampFromCloudAndLocal(cleanIds[0], customCode);
+  }
+
+  const code = normalizeSyncCode(customCode ?? getStampSyncCode());
+  const localNext = removeStampsFromVault(cleanIds);
+
+  try {
+    const res = await fetch(`/api/stamps?code=${encodeURIComponent(code)}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, ids: cleanIds }),
+    });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.stamps)) {

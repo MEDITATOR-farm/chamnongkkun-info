@@ -153,21 +153,40 @@ export async function onRequestDelete({ request, env }) {
 
   const url = new URL(request.url);
   let code = normalizeCode(url.searchParams.get('code'));
-  let targetId = String(url.searchParams.get('id') || '').trim();
+  const targetIds = new Set();
 
-  if (!targetId) {
+  const singleId = String(url.searchParams.get('id') || '').trim();
+  if (singleId) targetIds.add(singleId);
+
+  const queryIds = String(url.searchParams.get('ids') || '').trim();
+  if (queryIds) {
+    for (const part of queryIds.split(',')) {
+      const clean = part.trim();
+      if (clean) targetIds.add(clean);
+    }
+  }
+
+  if (targetIds.size === 0) {
     try {
       const body = await request.json();
       if (body.code) code = normalizeCode(body.code);
-      targetId = String(body.id || '').trim();
+      if (typeof body.id === 'string' && body.id.trim()) {
+        targetIds.add(body.id.trim());
+      }
+      if (Array.isArray(body.ids)) {
+        for (const rawId of body.ids) {
+          const clean = String(rawId || '').trim();
+          if (clean) targetIds.add(clean);
+        }
+      }
     } catch {
       /* ignore */
     }
   }
-  if (!targetId) return json({ error: '삭제할 도장 ID가 없습니다.' }, 400);
+  if (targetIds.size === 0) return json({ error: '삭제할 도장 ID가 없습니다.' }, 400);
 
   const current = await readVault(kv, code);
-  const next = current.filter((s) => s.id !== targetId);
+  const next = current.filter((s) => !targetIds.has(s.id));
   await kv.put(getVaultKey(code), JSON.stringify(next));
   return json({ ok: true, code, stamps: next });
 }
