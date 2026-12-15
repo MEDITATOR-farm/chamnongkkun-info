@@ -80,6 +80,47 @@ export default function TipsHubPage() {
           거제 생활의 품격을 높여주는 핵심 혜택들을 모두 모았습니다.
         </PageHeader>
 
+        {/* 🔥 2027년 예산 확대 · 달라지는 제도 특집 홍보 배너 */}
+        <Link href="/tips/2027-benefits" className="block group mb-6 sm:mb-8">
+          <div className="relative overflow-hidden rounded-3xl bg-primary text-white p-5 sm:p-7 shadow-lg shadow-primary/15 border border-primary/20 transition-transform duration-200 group-hover:-translate-y-0.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-300 text-[#2b2114] text-xs font-black tracking-wide">
+                🔥 2027 신년 특집 · 미리 챙기는 혜택
+              </span>
+              <span className="text-xs font-bold text-white/80">
+                국회 확정 예산 기준
+              </span>
+            </div>
+
+            <h2 className="text-xl sm:text-2xl font-serif font-black leading-snug tracking-tight">
+              2027년 예산 확대! 달라지는 제도와 혜택 총정리
+            </h2>
+            <p className="t-body text-white/85 mt-2">
+              국가 예산 825조 원, 거제시 예산 1조 4,152억 원 시대에 새로 생기거나 크게 늘어나는 지원금·복지·농업 혜택을 한곳에 모았습니다.
+            </p>
+
+            <div className="flex flex-wrap gap-2 mt-4">
+              <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">
+                👴 기초연금 최대 38만 · 거제 치매검사비 전면지원
+              </span>
+              <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">
+                👶 아동기본수당 · 혼인지원금
+              </span>
+              <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">
+                🌾 밭직불금 인상 · 가격안정제
+              </span>
+              <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold">
+                💵 최저임금 10,700원 · 월세공제 1,400만
+              </span>
+            </div>
+
+            <div className="mt-5 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white text-primary text-xs sm:text-sm font-black shadow-sm group-hover:bg-amber-50 transition-colors">
+              <span>2027년 달라지는 혜택 자세히 보기</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </div>
+        </Link>
+
         {/* 리스트 — 모바일에서는 아이콘·배지를 위에 두고 제목·설명을 전폭으로 읽습니다. */}
         <div className="grid grid-cols-1 gap-4 mb-16 sm:mb-20">
           {categories.map((item, index) => (

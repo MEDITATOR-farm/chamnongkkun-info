@@ -1,0 +1,484 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import PageHeader from "@/components/PageHeader";
+import ScrollToTop from "@/components/ScrollToTop";
+import KakaoShareButton from "@/components/KakaoShareButton";
+
+type CategoryId = "all" | "welfare" | "family" | "farm" | "work" | "geoje";
+
+interface BenefitItem {
+  id: string;
+  category: Exclude<CategoryId, "all">;
+  categoryLabel: string;
+  icon: string;
+  badge: string;
+  title: string;
+  highlight: string;
+  target: string;
+  summary: string;
+  points: string[];
+  when: string;
+  contact: string;
+}
+
+const CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: "all", label: "전체 보기" },
+  { id: "welfare", label: "👴 어르신·복지" },
+  { id: "family", label: "👶 결혼·출산·양육" },
+  { id: "farm", label: "🌾 농업인·농촌" },
+  { id: "work", label: "💼 청년·직장인·세금" },
+  { id: "geoje", label: "🌊 거제시 혜택" },
+];
+
+const BUDGET_HIGHLIGHTS = [
+  {
+    label: "2027년 국가 본예산",
+    value: "825조 원",
+    sub: "전년 대비 13.3% 증가 (사상 최대)",
+  },
+  {
+    label: "2027년 거제시 본예산",
+    value: "1조 4,152억 원",
+    sub: "전년 대비 5.8% · 770억 원 증액",
+  },
+  {
+    label: "기준중위소득 인상",
+    value: "+6.70%",
+    sub: "역대 최대 인상 · 복지 대상 확대",
+  },
+  {
+    label: "2027년 최저임금",
+    value: "시급 10,700원",
+    sub: "월 223만 6,300원 (주 40시간 기준)",
+  },
+];
+
+const BENEFITS: BenefitItem[] = [
+  // ── 거제시 혜택 ──
+  {
+    id: "geoje-dementia",
+    category: "geoje",
+    categoryLabel: "거제시 혜택",
+    icon: "🧠",
+    badge: "거제시 2027년 신규 확대",
+    title: "60세 이상 치매 검사비, 소득 상관없이 전 시민 지원",
+    highlight: "소득 제한 전면 폐지",
+    target: "거제시 거주 만 60세 이상 모든 시민",
+    summary:
+      "그동안 기준중위소득 120% 이하만 받을 수 있던 치매 진단검사비 지원을, 2027년 1월부터 거제시 자체 예산으로 소득 기준 없이 60세 이상 모든 어르신께 확대합니다.",
+    points: [
+      "기존 중위소득 120% 초과 어르신도 동일하게 검사비 지원 가능",
+      "조기 검진으로 치매 예방 및 치료 부담 대폭 경감",
+      "거제시 치매안심센터(보건소) 통해 간편 신청",
+    ],
+    when: "2027년 1월부터 시행",
+    contact: "거제시 보건소 치매안심센터 / 주소지 면·동 주민센터",
+  },
+  {
+    id: "geoje-local-currency",
+    category: "geoje",
+    categoryLabel: "거제시 혜택",
+    icon: "💳",
+    badge: "거제 민생·지역경제",
+    title: "거제사랑상품권 246억 & 어르신 일자리 261억 편성",
+    highlight: "지역화폐·일자리 대폭 보강",
+    target: "거제시민·소상공인·어르신 및 취약계층",
+    summary:
+      "정부 지역사랑상품권 예산 증액과 함께 거제시도 거제사랑상품권 246억 원, 노인일자리 261억 원, 기초연금 1,035억 원, 농어업인수당 57억 원 등 시민 체감 예산을 집중 편성했습니다.",
+    points: [
+      "거제사랑상품권 246억 원 · 소상공인 지원 49억 원 · 전통시장 개선 31억 원",
+      "노인일자리 261억 원 · 공공근로 27억 원 · 장애인 일자리 22억 원 · 신중장년 일자리 14억 원",
+      "출산·돌봄(보육료 427억·학교급식 317억·아이맞이지원금 29억·출산장려금 19억)",
+    ],
+    when: "2027년 연중 순차 시행",
+    contact: "거제시청 홈페이지 및 읍·면·동 행정복지센터",
+  },
+
+  // ── 어르신·복지 ──
+  {
+    id: "basic-pension",
+    category: "welfare",
+    categoryLabel: "어르신·복지",
+    icon: "👴",
+    badge: "어르신 소득 인상",
+    title: "기초연금 월 최대 38만 원 인상 & 부부 감액 축소",
+    highlight: "하위 30% 월 38만 원 · 부부감액 10%로 완화",
+    target: "만 65세 이상 소득 하위 70% 어르신",
+    summary:
+      "기초연금이 소득 구간별로 개편되어 저소득 어르신의 수령액이 오르고, 부부가 함께 받을 때 깎이던 감액률도 절반으로 줄어듭니다.",
+    points: [
+      "소득 하위 30%: 월 38만 원 (기존 대비 3만 원 인상)",
+      "소득 하위 30~45%: 월 35만 9,000원 / 하위 45~70%: 월 35만 원 유지",
+      "하위 45% 이하 부부 감액률 20% → 10%로 축소 (하위 30% 부부 합산 월 최대 68만 4,000원)",
+    ],
+    when: "2027년 4월 시행 예정 (1~3월 물가연동 인상분 소급 지원)",
+    contact: "국민연금공단(1355) · 읍·면·동 주민센터 · 복지로",
+  },
+  {
+    id: "livelihood-benefit",
+    category: "welfare",
+    categoryLabel: "어르신·복지",
+    icon: "🤝",
+    badge: "역대 최대 인상",
+    title: "기준중위소득 6.70% 인상 · 생계급여 문턱 완화",
+    highlight: "1인 월 87.5만 원 · 4인 월 221.7만 원",
+    target: "기초생활보장 수급자 및 저소득 가구",
+    summary:
+      "복지 제도의 기준이 되는 기준중위소득이 역대 최대폭(6.70%)으로 오르면서, 더 많은 가구가 복지 혜택을 받고 지원 금액도 함께 늘어납니다.",
+    points: [
+      "생계급여(중위소득 32% 이하): 1인 가구 월 최대 875,533원 / 4인 가구 월 최대 2,217,563원",
+      "중증장애인이 포함된 가구는 생계·의료급여 부양의무자 기준 전면 폐지",
+      "주거급여·교육급여·긴급복지 등 연계 복지 선정 기준도 함께 상향",
+    ],
+    when: "2027년 1월부터 적용",
+    contact: "보건복지상담센터(129) · 읍·면·동 주민센터",
+  },
+
+  // ── 결혼·출산·양육 ──
+  {
+    id: "child-basic-allowance",
+    category: "family",
+    categoryLabel: "결혼·출산·양육",
+    icon: "🍼",
+    badge: "아동수당 전면 개편",
+    title: "아동기본수당 신설 & 지급 연령 10세 미만으로 확대",
+    highlight: "월 20만~30만 원 + 가정보육 30만 원 추가",
+    target: "만 10세 미만 아동 양육 가정",
+    summary:
+      "기존 아동수당이 '아동기본수당' 체제로 확대 개편되어 지급 연령이 9세 미만에서 10세 미만으로 늘어나고, 지원 금액도 크게 오릅니다.",
+    points: [
+      "일반 지역 월 20만 원(현금 10만 + 지역사랑상품권 10만) 지급",
+      "인구감소 등 우대 지역 월 30만 원(현금 15만 + 지역상품권 15만) 지급",
+      "0~1세 아동을 집에서 직접 돌보면 가정보육 가산금 월 30만 원 추가 지원 (2027년 1월 출생아부터 소급)",
+    ],
+    when: "2027년 시행 (2027년 1월 1일 출생아부터 소급 적용)",
+    contact: "복지로(bokjiro.go.kr) · 읍·면·동 주민센터",
+  },
+  {
+    id: "marriage-birth-support",
+    category: "family",
+    categoryLabel: "결혼·출산·양육",
+    icon: "💐",
+    badge: "결혼·출산 통합 지원",
+    title: "혼인지원금(1인 100만 원) & 아이맞이지원금 신설",
+    highlight: "결혼 1인 100만 원 · 출산 최대 2,000만 원",
+    target: "신혼부부 및 출산 가정",
+    summary:
+      "복잡하게 흩어져 있던 결혼·출산 현금 지원을 한눈에 체감할 수 있도록 통합·확대해 초기 가계 부담을 덜어줍니다.",
+    points: [
+      "혼인지원금: 기존 세액공제 방식에서 벗어나 결혼 시 부부 1명당 100만 원 직접 지급",
+      "아이맞이지원금: 첫만남이용권·부모급여 등을 통합·재구조화해 출산 시 최대 2,000만 원 규모 지원",
+      "0~2세 보육료 인상 및 어린이집 급·간식비 지원 예산도 국회에서 추가 증액",
+    ],
+    when: "2027년 시행 (세부 신청 기준 연초 공고)",
+    contact: "보건복지상담센터(129) · 복지로 · 거제시청",
+  },
+
+  // ── 농업인·농촌 ──
+  {
+    id: "farm-direct-payment",
+    category: "farm",
+    categoryLabel: "농업인·농촌",
+    icon: "🌾",
+    badge: "공익직불 3조 원 시대",
+    title: "밭직불금 대폭 인상 & 농산물 가격안정제 신규 도입",
+    highlight: "공익직불 3조 615억 원 · 밭 단가 현실화",
+    target: "농업경영체 등록 농업인",
+    summary:
+      "농림축산식품부 예산이 역대 최대 수준으로 편성되면서, 논보다 낮았던 밭직불금 단가가 크게 오르고 농산물 가격 하락 시 보전해 주는 가격안정제가 새로 도입됩니다.",
+    points: [
+      "밭 비진흥지역 직불금 지급단가를 논 수준에 가깝게 대폭 인상 추진",
+      "마늘·양파 등 주요 농산물 가격이 기준 아래로 떨어지면 차액을 보전하는 농산물 가격안정제 신설",
+      "전략작물직불제 단가 인상·신규 품목 확대, 농업 외 종합소득 제외 기준(기존 3,700만 원) 완화 추진",
+    ],
+    when: "2027년 농정 사업 일정에 따라 신청 (직불금 봄철 접수)",
+    contact: "거제시 농업기술센터 · 국립농산물품질관리원 · 읍·면사무소",
+  },
+  {
+    id: "farm-insurance-rural",
+    category: "farm",
+    categoryLabel: "농업인·농촌",
+    icon: "🚜",
+    badge: "기후·농촌 안전망",
+    title: "농업재해보험 80개 품목 확대 & 농어촌 기본소득 36개 군 확대",
+    highlight: "재해보험 80개 품목 · 농어촌 기본소득 월 15만 원",
+    target: "농업인·청년농 및 시범사업 지역 주민",
+    summary:
+      "이상기후에 대비해 농작물재해보험과 수입안정보험 품목이 넓어지고, 인구소멸 농어촌 기본소득 시범지역도 전국 36개 군으로 대폭 확대됩니다.",
+    points: [
+      "농작물재해보험 80개 품목 · 수입안정보험 30개 품목으로 보장 범위 확대",
+      "청년농 영농정착지원금·공공임대 농지 공급 확대 및 노후 농기계 저금리 정책자금 보강",
+      "농어촌 기본소득 시범사업 17개→36개 군 확대(경남 산청 등 신규 포함, 주민 1인당 월 15만~20만 원 지역상품권 / ※ 거제시는 시범 군 제외)",
+    ],
+    when: "2027년 1월부터 순차 시행",
+    contact: "지역 농협(재해보험) · 농식품부 · 거제시 농업기술센터",
+  },
+
+  // ── 청년·직장인·세금 ──
+  {
+    id: "wage-and-insurance",
+    category: "work",
+    categoryLabel: "청년·직장인·세금",
+    icon: "💵",
+    badge: "임금·4대보험 변화",
+    title: "최저임금 10,700원 · 건강보험료율 7.19% 동결",
+    highlight: "월 223만 6,300원 · 건보료 동결",
+    target: "근로자·자영업자·건강보험 및 국민연금 가입자",
+    summary:
+      "2027년 최저임금이 3.7% 오르고 건강보험료율은 동결됩니다. 다만 국민연금 보험료율은 개편 일정에 따라 0.5%p 인상되므로 급여 명세서 변화를 미리 알아두면 좋습니다.",
+    points: [
+      "2027년 최저임금: 시급 10,700원 (2026년 10,320원 대비 380원↑ / 주 40시간 월 2,236,300원)",
+      "건강보험료율: 직장·지역 모두 7.19% 동결 (농어업인 22% 경감 혜택 별도 유지)",
+      "국민연금 보험료율: 9.5% → 10.0% 단계 인상 (직장인은 본인 5% · 회사 5% 분담)",
+    ],
+    when: "2027년 1월 1일부터 적용",
+    contact: "고용노동부(1350) · 건강보험공단(1577-1000) · 국민연금(1355)",
+  },
+  {
+    id: "youth-and-tax",
+    category: "work",
+    categoryLabel: "청년·직장인·세금",
+    icon: "🏠",
+    badge: "청년·세제 절약",
+    title: "월세 세액공제 한도 1,400만 원 & 청년미래적금 소득 제한 폐지",
+    highlight: "월세 공제 400만 원↑ · 만 19~34세 누구나 가입",
+    target: "무주택 세입자·직장인·만 18~34세 청년",
+    summary:
+      "월세 세액공제 한도가 연 1,000만 원에서 1,400만 원으로 넓어지고, 청년 자산 형성과 주거비·첫 연금 지원 문턱도 크게 낮아집니다.",
+    points: [
+      "월세 세액공제 한도 연 1,000만 원 → 1,400만 원 확대, 인적공제 소득 요건 완화",
+      "청년미래적금: 일반형 소득 요건 전면 폐지(만 19~34세 누구나 가입), 우대형 정부 기여금 확대",
+      "만 18세 생애 첫 국민연금 보험료(1개월분) 국가 지원 및 청년월세지원 연령·요건 완화",
+    ],
+    when: "2027년 1월부터 시행",
+    contact: "국세청(126) · 온통청년(youthcenter.go.kr) · 거제시청",
+  },
+];
+
+const RELATED_LINKS = [
+  { href: "/welfare", icon: "📋", label: "거제시 복지 혜택" },
+  { href: "/support/farm", icon: "🌾", label: "농업직불금 안내" },
+  { href: "/support/youth", icon: "💰", label: "청년 지원금 모음" },
+  { href: "/tips/insurance", icon: "🏥", label: "건강보험료 절감" },
+];
+
+export default function Benefits2027Page() {
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
+
+  const filteredBenefits =
+    selectedCategory === "all"
+      ? BENEFITS
+      : BENEFITS.filter((item) => item.category === selectedCategory);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground font-sans">
+      <SiteHeader />
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-[76px] sm:pt-[112px] pb-16 sm:pb-24">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <Link
+            href="/tips"
+            className="inline-flex items-center min-h-[44px] t-caption font-bold text-foreground/60 hover:text-primary"
+          >
+            ← 생활정보 센터로 돌아가기
+          </Link>
+          <KakaoShareButton
+            title="[참농꾼 생활정보] 2027년 예산 확대 · 달라지는 제도 & 혜택 총정리"
+            text="국가예산 825조·거제예산 1.4조! 기초연금·아동기본수당·밭직불금·최저임금·거제 치매검사비 확대까지 미리 확인하세요."
+            url="/tips/2027-benefits"
+            imageUrl="/og/og-info.png"
+            label="이웃에게 공유하기"
+          />
+        </div>
+
+        <PageHeader
+          kicker="2027 Special Guide"
+          title={
+            <>
+              2027년 달라지는 제도와{" "}
+              <span className="text-primary">예산 확대 혜택</span>
+            </>
+          }
+          icon="📢"
+          className="!mb-6 sm:!mb-8"
+        >
+          2027년 정부 예산(825조 원)과 거제시 예산(1조 4,152억 원)이 크게 늘어난 만큼,
+          우리 생활과 농사에 꼭 필요한 새로운 지원금과 달라지는 제도를 미리 정리해 드립니다.
+        </PageHeader>
+
+        {/* 한눈에 보는 2027 핵심 숫자 배너 */}
+        <section className="rounded-3xl bg-primary text-white p-5 sm:p-7 mb-7 sm:mb-9 shadow-lg shadow-primary/15">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-extrabold tracking-wide">
+              ✨ 2026년 12월 국회 확정 예산 기준
+            </span>
+            <span className="text-xs text-white/75 font-medium">
+              2026.12.15 정리
+            </span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {BUDGET_HIGHLIGHTS.map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl bg-white/10 border border-white/15 p-3.5 sm:p-4"
+              >
+                <div className="text-xs text-white/80 font-semibold">
+                  {stat.label}
+                </div>
+                <div className="text-lg sm:text-xl font-serif font-black mt-1 tracking-tight">
+                  {stat.value}
+                </div>
+                <div className="text-[11px] sm:text-xs text-white/75 mt-1 leading-snug">
+                  {stat.sub}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 분야별 빠른 필터 버튼 */}
+        <div
+          className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 sm:mb-8 scrollbar-hide"
+          role="tablist"
+          aria-label="혜택 분야 선택"
+        >
+          {CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`min-h-[42px] px-4 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                  active
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-white text-foreground/75 border border-primary/15 hover:border-primary/35 hover:text-primary"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 혜택 상세 카드 리스트 */}
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 mb-10">
+          {filteredBenefits.map((item) => (
+            <article
+              key={item.id}
+              className="bg-white rounded-3xl p-5 sm:p-6 border border-primary/12 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-9 h-9 rounded-xl bg-primary/8 grid place-items-center text-lg shrink-0"
+                    aria-hidden="true"
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="t-meta font-extrabold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                    {item.categoryLabel}
+                  </span>
+                  <span className="t-meta font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">
+                    {item.badge}
+                  </span>
+                </div>
+              </div>
+
+              <h2 className="t-h2 text-foreground leading-snug">{item.title}</h2>
+
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-sm sm:text-base font-black">
+                <span aria-hidden="true">🎯</span>
+                <span>{item.highlight}</span>
+              </div>
+
+              <p className="t-caption font-bold text-[#9c4221] mt-3">
+                대상: {item.target}
+              </p>
+
+              <p className="t-body text-foreground/75 mt-2">{item.summary}</p>
+
+              <ul className="mt-3.5 space-y-1.5 rounded-2xl bg-[#fbfaf5] border border-primary/8 p-3.5 sm:p-4">
+                {item.points.map((pt, idx) => (
+                  <li
+                    key={idx}
+                    className="t-caption text-foreground/80 flex items-start gap-2 leading-relaxed"
+                  >
+                    <span className="text-primary font-black mt-0.5" aria-hidden="true">
+                      ✓
+                    </span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3.5 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs text-foreground/60 font-medium">
+                <span>📅 시행 시기: {item.when}</span>
+                <span>☎️ 문의·신청: {item.contact}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* 공유 & 관련 생활정보 바로가기 */}
+        <section className="rounded-3xl bg-primary/[0.05] border border-primary/12 p-5 sm:p-6 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5 pb-5 border-b border-primary/10">
+            <div>
+              <h3 className="t-h3 text-foreground">
+                가족·이웃에게도 미리 알려주세요!
+              </h3>
+              <p className="t-caption text-foreground/65 mt-1">
+                모르면 놓치기 쉬운 2027년 지원금과 혜택을 카카오톡으로 바로 전할 수 있어요.
+              </p>
+            </div>
+            <KakaoShareButton
+              title="[참농꾼 생활정보] 2027년 예산 확대 · 달라지는 제도 & 혜택 총정리"
+              text="2027년 기초연금·아동기본수당·혼인지원금·밭직불금·최저임금·거제 60세 이상 치매검사비 지원까지 한눈에 보기!"
+              url="/tips/2027-benefits"
+              imageUrl="/og/og-info.png"
+              label="카카오톡 공유하기"
+            />
+          </div>
+
+          <h4 className="t-caption font-extrabold text-primary mb-3">
+            함께 보면 좋은 생활정보
+          </h4>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {RELATED_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="flex items-center justify-center gap-1.5 min-h-[46px] px-3 rounded-2xl bg-white border border-primary/12 text-xs sm:text-sm font-bold text-foreground hover:border-primary/35 hover:text-primary transition-colors text-center"
+              >
+                <span aria-hidden="true">{link.icon}</span>
+                <span>{link.label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* 안내 문구 */}
+        <div className="rounded-2xl bg-white/80 border border-gray-200/80 p-4 sm:p-5 text-xs sm:text-sm text-foreground/65 leading-relaxed">
+          <p className="font-bold text-foreground/80 mb-1">
+            💡 신청 전 꼭 확인해 주세요
+          </p>
+          <p>
+            이 안내는 2026년 12월 확정된 2027년도 정부 본예산(825조 원) 및 거제시 본예산(1조 4,152억 원),
+            관계 부처 발표 내용을 바탕으로 미리 정리한 정보입니다. 일부 사업은 연초 시행령 및 지자체 세부 지침에 따라
+            신청 시기와 세부 요건이 달라질 수 있으므로, 실제 신청 전 <strong>복지로·정부24·거제시청 홈페이지</strong> 또는
+            가까운 <strong>면·동 주민센터</strong> 공고를 함께 확인해 주세요.
+          </p>
+        </div>
+      </main>
+
+      <SiteFooter />
+      <ScrollToTop />
+    </div>
+  );
+}

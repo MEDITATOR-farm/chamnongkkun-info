@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // 정보센터 첫 화면. 공유하면 이 페이지의 제목·설명·카드가 뜨도록 메타데이터를 지정합니다.
 const TITLE = "생활정보 센터 | 거제 생활 혜택 모음";
 const DESCRIPTION =
-  "거제에서 살아가는 데 바로 쓸모 있는 생활 정보를 한곳에 모았습니다. 건강보험료 절감, 복지 혜택, 부동산 시세, 농업직불금과 귀농귀촌·청년 지원까지 정리했습니다.";
+  "2027년 예산 확대에 따른 달라지는 제도와 혜택부터 건강보험료 절감, 복지 혜택, 거제 부동산 시세, 농업직불금과 귀농귀촌·청년 지원까지 한곳에 모았습니다.";
 const URL = "https://www.chamnongkkun.com/tips";
 
 export const metadata: Metadata = {
