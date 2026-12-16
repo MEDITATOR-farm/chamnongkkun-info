@@ -38,11 +38,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install nodemailer (발송용 경량 패키지)
-        run: npm install --no-save nodemailer
+      - name: Install mailer & JPG converter (nodemailer + sharp)
+        run: |
+          mkdir -p /tmp/cheonja-deps
+          npm install --prefix /tmp/cheonja-deps --no-audit --no-fund nodemailer sharp
 
       - name: Render Hanji JPG & Send Cheonjamun Email
         env:
+          NODE_PATH: /tmp/cheonja-deps/node_modules
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           CHEONJAMUN_TO: ${{ secrets.CHEONJAMUN_TO }}

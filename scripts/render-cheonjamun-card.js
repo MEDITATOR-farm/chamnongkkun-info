@@ -495,8 +495,17 @@ function findBrowserExecutable() {
   );
 }
 
-function convertPngToJpg(pngPath, jpgPath, quality = 93) {
+async function convertPngToJpg(pngPath, jpgPath, quality = 93) {
   fs.mkdirSync(path.dirname(jpgPath), { recursive: true });
+
+  // 1순위: sharp 패키지가 설치되어 있으면 OS 상관없이 가장 빠르고 선명하게 JPG 변환
+  try {
+    const sharp = require("sharp");
+    await sharp(pngPath).jpeg({ quality, mozjpeg: true }).toFile(jpgPath);
+    return;
+  } catch {
+    /* 아래 OS별 변환기로 이어서 시도 */
+  }
 
   if (process.platform === "win32") {
     const psScript = `
@@ -512,7 +521,7 @@ $img.Dispose()
     return;
   }
 
-  // Linux (GitHub Actions ubuntu-latest): ImageMagick(convert) → Python Pillow 순으로 시도
+  // Linux 백업: ImageMagick(convert) → Python Pillow 순으로 시도
   const converters = [
     () => execFileSync("convert", [pngPath, "-quality", String(quality), jpgPath], { stdio: "pipe" }),
     () =>
@@ -613,7 +622,7 @@ async function renderCheonjamunJpg({ verseNo, dateLabel, outPath }) {
       throw new Error("브라우저 스크린샷(PNG)이 생성되지 않았습니다.");
     }
 
-    convertPngToJpg(pngPath, absOut, 93);
+    await convertPngToJpg(pngPath, absOut, 93);
     return { verse, totalVerses, dateLabel: finalDateLabel, outPath: absOut };
   } finally {
     await new Promise((resolve) => server.close(resolve));
