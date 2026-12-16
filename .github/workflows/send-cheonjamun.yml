@@ -2,8 +2,8 @@ name: Send Daily Cheonjamun Email
 
 on:
   schedule:
-    # 매주 월~금 오전 07:30 (한국시간 KST = UTC+9 → 일~목 22:30 UTC)
-    - cron: '30 22 * * 0-4'
+    # 매주 월~금 오전 06:30 (한국시간 KST = UTC+9 → 일~목 21:30 UTC)
+    - cron: '30 21 * * 0-4'
   workflow_dispatch:
     inputs:
       verse_no:
@@ -72,7 +72,7 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/cheonjamun-state.json
           if [ -n "$(git status --porcelain public/data/cheonjamun-state.json)" ]; then
-            git commit -m "chore(cheonjamun): 천자문 발송 진행 상태 업데이트 [skip ci]"
+            git commit -m "chore(cheonjamun): 오늘의 천자문 진행 상태 업데이트 (홈페이지 동시 반영)"
             git pull --rebase origin main || true
             git push
           else

@@ -42,6 +42,7 @@ const NAV_GROUPS: NavGroupItem[] = [
   {
     name: "소전·글씨",
     children: [
+      { icon: "📜", name: "오늘의 천자문", desc: "매일 평일 8자 · 소전체 천자문", href: "/cheonjamun" },
       { icon: "🖌️", name: "현판과 글씨 이야기", desc: "전국 현판과 서예 해설", href: "/signboards" },
       { icon: "篆", name: "하루소전 81자", desc: "기초 소전체 8단계 학습", href: "/haru-sojeon" },
       { icon: "四", name: "소전 사자성어", desc: "거꾸로 사자성어 365 퀴즈", href: "/sojeon-idiom" },

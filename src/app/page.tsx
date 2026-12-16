@@ -9,6 +9,7 @@ import FarmGallery from "@/components/FarmGallery";
 import DailyClassics from "@/components/DailyClassics";
 import DailyPoemClient from "@/components/DailyPoemClient";
 import DailyPhotoClient from "@/components/DailyPhotoClient";
+import HomeCheonjamunCard from "@/components/HomeCheonjamunCard";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -35,6 +36,14 @@ export default function Home() {
   const idioms365 = readJson(path.join(process.cwd(), "public/data/idioms-365.json"));
   const analects = readJson(path.join(process.cwd(), "public/data/analects.json"));
   const daodejing = readJson(path.join(process.cwd(), "public/data/daodejing.json"));
+  const cheonjamunData = readJson(path.join(process.cwd(), "public/data/cheonjamun-125.json"), { verses: [] });
+  const cheonjamunState = readJson(path.join(process.cwd(), "public/data/cheonjamun-state.json"), {
+    nextVerse: 1,
+    lastSentDate: null,
+    lastSentVerse: null,
+    totalSent: 0,
+    updatedAt: null,
+  });
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent selection:text-white">
@@ -182,12 +191,20 @@ export default function Home() {
             </div>
           </div>
 
+          {/* 오늘의 천자문 (평일 아침 6:30 자동 발행되는 소전체 한지 카드) */}
+          <div className="max-w-5xl mx-auto mt-6 reveal-up reveal-delay-3">
+            <HomeCheonjamunCard
+              verses={cheonjamunData.verses || []}
+              initialState={cheonjamunState}
+            />
+          </div>
+
           {/* 고전 세 카드는 세 칸으로 나누어 보여야 해서, 시 카드보다 조금 넓은 축(최대 1024px)을 씁니다. */}
           <div className="max-w-5xl mx-auto mt-6 reveal-up reveal-delay-3">
             <DailyClassics idioms={idioms365} analects={analects} daodejing={daodejing} />
 
             <p className="mt-4 text-center t-meta font-semibold tracking-[0.06em] text-foreground/70">
-              사자성어 · 논어 · 도덕경은 매일 새벽 5시에 다음 글로 바뀝니다.
+              사자성어 · 논어 · 도덕경은 매일 새벽 5시, 오늘의 천자문은 평일 아침 6시 30분에 다음 글로 바뀝니다.
             </p>
           </div>
         </section>

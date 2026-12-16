@@ -29,6 +29,7 @@ const MORE_GROUPS = [
   {
     title: "소전 · 글씨",
     items: [
+      { href: "/cheonjamun",     icon: "📜", label: "오늘천자문", desc: "평일 8자 소전 천자문" },
       { href: "/signboards",     icon: "🖌️", label: "현판이야기", desc: "현판과 글씨 해설" },
       { href: "/haru-sojeon",    icon: "篆", label: "하루소전",   desc: "소전체 81자 공부" },
       { href: "/sojeon-idiom",   icon: "四", label: "소전성어",   desc: "사자성어 퀴즈" },
