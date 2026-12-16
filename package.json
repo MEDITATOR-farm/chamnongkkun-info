@@ -13,7 +13,9 @@
     "update-daily-all": "npm run update-realestate && node --env-file=.env.local scripts/generate-daily-ai-news.js && node --env-file=.env.local scripts/generate-daily-economy.js && node --env-file=.env.local scripts/generate-daily-books.js && node --env-file=.env.local scripts/generate-daily-stocks.js",
     "fetch-events": "node --env-file=.env.local scripts/fetch-rss-events.js",
     "fetch-notices": "node --env-file=.env.local scripts/fetch-public-notices.js",
-    "generate-blog": "node --env-file=.env.local scripts/generate-blog-post.js"
+    "generate-blog": "node --env-file=.env.local scripts/generate-blog-post.js",
+    "render-cheonjamun": "node scripts/render-cheonjamun-card.js",
+    "send-cheonjamun": "node --env-file=.env.local scripts/send-cheonjamun-email.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

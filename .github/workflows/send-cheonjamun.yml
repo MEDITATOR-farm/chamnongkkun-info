@@ -1,0 +1,77 @@
+name: Send Daily Cheonjamun Email
+
+on:
+  schedule:
+    # 매주 월~금 오전 07:30 (한국시간 KST = UTC+9 → 일~목 22:30 UTC)
+    - cron: '30 22 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      verse_no:
+        description: '특정 절 번호만 테스트 발송 (1~125, 비워두면 순서대로 다음 절 발송)'
+        required: false
+        default: ''
+      force:
+        description: '주말·공휴일·중복 발송 여부 무시하고 즉시 발송'
+        type: boolean
+        default: true
+      no_advance:
+        description: '테스트용: 발송 후 다음 절 번호를 올리지 않고 유지'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: send-cheonjamun-email
+  cancel-in-progress: false
+
+jobs:
+  send-cheonjamun:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install nodemailer (발송용 경량 패키지)
+        run: npm install --no-save nodemailer
+
+      - name: Render Hanji JPG & Send Cheonjamun Email
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CHEONJAMUN_TO: ${{ secrets.CHEONJAMUN_TO }}
+          PUBLIC_DATA_API_KEY: ${{ secrets.PUBLIC_DATA_API_KEY }}
+          INPUT_VERSE_NO: ${{ github.event.inputs.verse_no }}
+          INPUT_FORCE: ${{ github.event.inputs.force }}
+          INPUT_NO_ADVANCE: ${{ github.event.inputs.no_advance }}
+        run: |
+          ARGS=""
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          if [ "$INPUT_NO_ADVANCE" = "true" ]; then
+            ARGS="$ARGS --no-advance"
+          fi
+          if [ -n "$INPUT_VERSE_NO" ]; then
+            ARGS="$ARGS --verse $INPUT_VERSE_NO"
+          fi
+          node scripts/send-cheonjamun-email.js $ARGS
+
+      - name: Commit updated progress state
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/cheonjamun-state.json
+          if [ -n "$(git status --porcelain public/data/cheonjamun-state.json)" ]; then
+            git commit -m "chore(cheonjamun): 천자문 발송 진행 상태 업데이트 [skip ci]"
+            git pull --rebase origin main || true
+            git push
+          else
+            echo "진행 상태 변경 없음 (휴일 건너뜀 또는 테스트 모드)"
+          fi
