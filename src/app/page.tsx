@@ -191,7 +191,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 오늘의 천자문 (평일 아침 6:30 자동 발행되는 소전체 한지 카드) */}
+          {/* 오늘의 천자문 (평일 아침 6:30 자동 발행되는 소전체 갤러리 카드) */}
           <div className="max-w-5xl mx-auto mt-6 reveal-up reveal-delay-3">
             <HomeCheonjamunCard
               verses={cheonjamunData.verses || []}

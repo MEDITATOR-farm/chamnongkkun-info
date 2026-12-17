@@ -86,182 +86,150 @@ export default function HomeCheonjamunCard({
   const verse = verses[activeNo - 1] || verses[0];
   if (!verse) return null;
 
-  const row1 = verse.chars.slice(0, 4);
-  const row2 = verse.chars.slice(4, 8);
+  const readings = verse.reading.split("·");
+  const blocks = [
+    {
+      chars: verse.chars.slice(0, 4),
+      line: verse.line1,
+      read: (readings[0] || "").trim(),
+    },
+    {
+      chars: verse.chars.slice(4, 8),
+      line: verse.line2,
+      read: (readings[1] || "").trim(),
+    },
+  ];
 
   return (
-    <div
-      className="relative overflow-hidden rounded-2xl sm:rounded-3xl border shadow-md"
-      style={{
-        background:
-          "linear-gradient(165deg, #fbf6ea 0%, #f5ecda 55%, #efe3cb 100%)",
-        borderColor: "rgba(154, 42, 42, 0.28)",
-      }}
-    >
-      {/* 상단 주홍·금선 장식 바 */}
-      <div
-        className="h-1.5 w-full"
-        style={{
-          background:
-            "linear-gradient(90deg, #9a2a2a 0%, #c8a263 50%, #9a2a2a 100%)",
-        }}
-      />
-
+    <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#e0e6e0] bg-white shadow-sm">
       <div className="p-5 sm:p-7">
-        {/* 상단 배지 줄 */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <span
-              className="inline-flex items-center justify-center text-center px-2.5 py-1 rounded-full text-xs font-extrabold tracking-wide"
-              style={{
-                background: "rgba(154, 42, 42, 0.1)",
-                color: "#8f2424",
-                border: "1px solid rgba(154, 42, 42, 0.25)",
-              }}
-            >
-              📜 오늘의 천자문 · 제{verse.no}절 / {total}절
+        {/* 상단 미니멀 헤더 — 큰 절 번호 + 제목 + 날짜 없는 안내 */}
+        <div className="flex items-end gap-3 sm:gap-4">
+          <span className="text-3xl sm:text-4xl font-black leading-none text-[#2d5a4c] tracking-tight">
+            {String(verse.no).padStart(3, "0")}
+          </span>
+          <div className="flex flex-col gap-1 pb-0.5 min-w-0">
+            <span className="text-xs sm:text-sm font-bold text-[#1a2a24] truncate">
+              하루 한 절 소전체 천자문
+            </span>
+            <span className="text-[11px] sm:text-xs text-[#6e7a74] truncate">
+              총 {total}절 중 제{verse.no}절 · 평일 아침 배달
             </span>
           </div>
-          <span
-            className="text-[11px] sm:text-xs font-bold tracking-wide"
-            style={{ color: "#7a6650" }}
-          >
-            {state.lastSentDate
-              ? `${state.lastSentDate} 발행 · 평일 06:30`
-              : "평일 아침 6:30 발행"}
-          </span>
         </div>
+        <div className="mt-3.5 sm:mt-4 h-px bg-[#e0e6e0]" />
 
-        {/* 본문: 좌측 소전체 4×2 카드 + 우측 해서체·해설 */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-          {/* 소전체 8글자 (첫 줄 4자 + 둘째 줄 4자 고정) */}
-          <div
-            className="md:col-span-6 rounded-xl p-3.5 sm:p-4 border"
-            style={{
-              background: "rgba(255, 252, 244, 0.72)",
-              borderColor: "rgba(154, 42, 42, 0.2)",
-            }}
-          >
-            {[row1, row2].map((row, rowIdx) => (
-              <div
-                key={rowIdx}
-                className={`grid grid-cols-4 gap-1.5 sm:gap-2 ${
-                  rowIdx === 0 ? "mb-2" : ""
-                }`}
-              >
-                {row.map((item, colIdx) => {
+        {/* 4자 블록 01 / 02 — 소전체 → 해서체 → 훈음 */}
+        <div className="mt-3.5 sm:mt-4 space-y-3 sm:space-y-3.5">
+          {blocks.map((block, bIdx) => (
+            <div
+              key={bIdx}
+              className="rounded-2xl bg-[#f4f7f2] px-2.5 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-3.5"
+            >
+              <div className="flex items-baseline gap-1.5 sm:gap-2 pb-2 border-b border-[#d7e0d7]">
+                <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.12em] text-[#2d5a4c]">
+                  0{bIdx + 1}
+                </span>
+                <span className="text-xs sm:text-sm font-bold tracking-[0.1em] text-[#2d5a4c]">
+                  {block.line}
+                </span>
+                <span className="text-[#7f9a8c]">·</span>
+                <span className="text-[10px] sm:text-xs text-[#2d5a4c] truncate">
+                  {block.read}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-0 pt-1.5">
+                {block.chars.map((item) => {
                   const sealGlyph =
                     fontReady && item.sealHex ? hexToChar(item.sealHex) : "";
                   return (
                     <div
-                      key={`${rowIdx}-${colIdx}`}
-                      className="flex flex-col items-center justify-center rounded-lg py-2 px-1 border"
-                      style={{
-                        background: "rgba(255, 253, 248, 0.9)",
-                        borderColor: "rgba(180, 154, 114, 0.3)",
-                      }}
+                      key={item.ch}
+                      className="flex flex-col items-center text-center min-w-0"
                     >
                       <span
                         className="leading-none select-none"
                         style={{
                           fontFamily: sealGlyph
                             ? `"${SEAL_WEBFONT_NAME}", serif`
-                            : "var(--font-nanum-myeongjo), serif",
-                          fontSize: "clamp(28px, 6.2vw, 40px)",
-                          color: "#1e1a16",
+                            : "var(--font-serif-stack, serif)",
+                          fontSize: "clamp(30px, 8vw, 46px)",
+                          color: "#1a2a24",
+                          lineHeight: 1.15,
                         }}
                       >
                         {sealGlyph || item.ch}
                       </span>
-                      <span
-                        className="mt-1 text-[10px] sm:text-[11px] font-bold leading-tight text-center truncate w-full"
-                        style={{ color: "#6d5943" }}
-                      >
+                      <span className="mt-0.5 text-xs sm:text-base font-bold leading-tight text-[#2d5a4c]">
+                        {item.ch}
+                      </span>
+                      <span className="mt-0.5 text-[10px] sm:text-[11px] text-[#97682f] whitespace-nowrap">
                         {item.hun} {item.eum}
                       </span>
                     </div>
                   );
                 })}
               </div>
-            ))}
+            </div>
+          ))}
+        </div>
+
+        {/* 해설 — 왼쪽 세로 포레스트 그린 바 */}
+        <div className="mt-4 sm:mt-5">
+          <p
+            className="border-l-4 border-[#2d5a4c] pl-3 font-serif font-bold text-[#1a2a24] text-[13px] sm:text-base leading-relaxed break-keep whitespace-pre-line"
+            style={{ fontFamily: 'var(--font-serif-stack, "Chamnong Serif", serif)' }}
+          >
+            “{verse.quote}”
+          </p>
+          <p className="mt-2.5 pl-3.5 text-[11px] sm:text-sm text-[#404e46] leading-relaxed break-keep line-clamp-2">
+            {verse.comment}
+          </p>
+        </div>
+
+        {/* 하단 미니멀 푸터 — 날짜 없음 + 직인 + 버튼 */}
+        <div className="mt-4 sm:mt-5 pt-3 border-t border-[#e0e6e0] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-left min-w-0">
+            <div className="text-[11px] sm:text-xs font-bold text-[#2d5a4c] truncate">
+              참농꾼 · chamnongkkun.com
+            </div>
+            <div className="mt-0.5 text-[10px] sm:text-[11px] text-[#6e7a74] truncate">
+              하루 한 절 소전체 천자문
+            </div>
           </div>
 
-          {/* 해서체 원문 · 음독 · 풀이 */}
-          <div className="md:col-span-6 flex flex-col justify-between text-center md:text-left">
-            <div>
-              <p
-                className="text-xl sm:text-2xl font-black tracking-[0.12em]"
-                style={{
-                  fontFamily: "var(--font-nanum-myeongjo), serif",
-                  color: "#1f1b18",
-                }}
-              >
-                {verse.line1} · {verse.line2}
-              </p>
-              <p
-                className="mt-1 text-sm sm:text-base font-bold tracking-wider"
-                style={{ color: "#8f2424" }}
-              >
-                {verse.reading}
-              </p>
-
-              <p
-                className="mt-3 text-sm sm:text-[15px] font-bold leading-relaxed"
-                style={{
-                  fontFamily: "var(--font-nanum-myeongjo), serif",
-                  color: "#2b241d",
-                }}
-              >
-                “{verse.quote}”
-              </p>
-              <p
-                className="mt-1.5 text-xs sm:text-sm leading-relaxed line-clamp-2"
-                style={{ color: "#5c4d3c" }}
-              >
-                {verse.comment}
-              </p>
-            </div>
-
-            {/* 하단: 瞑想家印 직인 + 자세히 보기 버튼 */}
-            <div className="mt-4 pt-3 border-t flex items-center justify-between gap-3"
-              style={{ borderColor: "rgba(154, 42, 42, 0.16)" }}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* 전통 우→좌 세로 배열: 윗줄 家·瞑, 아랫줄 印·想 */}
+            <div
+              aria-label="瞑想家印 직인"
+              title="瞑想家印 (명상가인)"
+              className="w-9 h-9 rounded-md bg-[#a62c24] p-1 grid grid-cols-2 grid-rows-2 place-items-center shrink-0 select-none"
+              style={{ boxShadow: "inset 0 0 0 2px rgba(248, 242, 228, 0.55)" }}
             >
-              <div className="flex items-center gap-2">
-                <div
-                  className="grid grid-cols-2 grid-rows-2 items-center justify-items-center w-9 h-9 rounded-[4px] border-2 shrink-0 select-none"
+              {(["家", "瞑", "印", "想"] as const).map((ch) => (
+                <span
+                  key={ch}
+                  className="leading-none text-[#f8f2e4] flex items-center justify-center"
                   style={{
-                    borderColor: "#a82424",
-                    color: "#a82424",
-                    background: "rgba(168, 36, 36, 0.04)",
                     fontFamily: fontReady
                       ? `"${SEAL_WEBFONT_NAME}", serif`
-                      : "var(--font-nanum-myeongjo), serif",
-                    fontSize: "13px",
-                    lineHeight: 1,
+                      : 'var(--font-serif-stack, "Chamnong Serif", serif)',
+                    fontSize: fontReady ? "13px" : "10px",
+                    fontWeight: fontReady ? 400 : 700,
                   }}
-                  title="瞑想家印"
                 >
-                  <span>{fontReady ? hexToChar(STAMP_SEALS.家) : "家"}</span>
-                  <span>{fontReady ? hexToChar(STAMP_SEALS.瞑) : "瞑"}</span>
-                  <span>{fontReady ? hexToChar(STAMP_SEALS.印) : "印"}</span>
-                  <span>{fontReady ? hexToChar(STAMP_SEALS.想) : "想"}</span>
-                </div>
-                <span
-                  className="text-[11px] font-bold hidden sm:inline"
-                  style={{ color: "#7a6650" }}
-                >
-                  참농꾼 한지 서예 카드
+                  {fontReady ? hexToChar(STAMP_SEALS[ch]) : ch}
                 </span>
-              </div>
-
-              <Link
-                href="/cheonjamun"
-                className="inline-flex items-center justify-center text-center px-4 py-2.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-extrabold text-white transition-all hover:opacity-90 active:scale-[0.98] shadow-sm"
-                style={{ background: "#9a2a2a" }}
-              >
-                한지 카드 · JPG 보기 →
-              </Link>
+              ))}
             </div>
+
+            <Link
+              href="/cheonjamun"
+              className="inline-flex items-center justify-center text-center px-4 py-2.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold text-white transition-all hover:opacity-90 active:scale-[0.98] shadow-sm"
+              style={{ background: "#2d5a4c" }}
+            >
+              카드 · JPG 보기 →
+            </Link>
           </div>
         </div>
       </div>

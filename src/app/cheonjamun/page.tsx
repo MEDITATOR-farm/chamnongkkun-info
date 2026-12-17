@@ -12,14 +12,14 @@ import CheonjamunClient, {
 export const metadata: Metadata = {
   title: "오늘의 천자문 · 하루 한 절 소전체 8자 | 참농꾼",
   description:
-    "매주 평일 아침 6시 30분(공휴일 제외), 천자문 1,000자를 하루 8글자(1절)씩 실제 소전체·해서체·훈음·쉬운 풀이와 함께 한지 카드로 만나보는 코너입니다.",
+    "매주 평일 아침 6시 30분(공휴일 제외), 천자문 1,000자를 하루 8글자(1절)씩 실제 소전체·해서체·훈음·쉬운 풀이와 함께 갤러리 카드로 만나보는 코너입니다.",
   alternates: {
     canonical: "/cheonjamun",
   },
   openGraph: {
     title: "오늘의 천자문 · 하루 한 절 소전체 8자 | 참농꾼",
     description:
-      "소전체 8글자 → 해서체·훈음 → 쉬운 풀이까지 한지 한 장에! 평일 아침마다 순서대로 이어지는 소전체 천자문 125절.",
+      "소전체 8글자 → 해서체·훈음 → 쉬운 풀이까지 카드 한 장에! 평일 아침마다 순서대로 이어지는 소전체 천자문 125절.",
     url: "https://www.chamnongkkun.com/cheonjamun",
     siteName: "참농꾼",
     locale: "ko_KR",
@@ -67,7 +67,7 @@ export default function CheonjamunPage() {
           tone="accent"
           className="!mb-5 sm:!mb-8"
         >
-          평일 아침 6시 30분(공휴일 제외), 천자문 8글자를 소전체·해서체·쉬운 풀이와 함께 한지 카드로 만나보세요.
+          평일 아침 6시 30분(공휴일 제외), 천자문 8글자를 소전체·해서체·쉬운 풀이와 함께 갤러리 카드로 만나보세요.
         </PageHeader>
 
         <CheonjamunClient dataset={dataset} initialState={state} />

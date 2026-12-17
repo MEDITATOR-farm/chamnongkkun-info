@@ -5,7 +5,7 @@
  * - 매주 월~금요일 아침 실행 (토·일 및 대한민국 법정 공휴일·대체공휴일 자동 건너뜀)
  * - 1순위: 공공데이터포털 한국천문연구원 특일 정보 API(PUBLIC_DATA_API_KEY)로 실시간 공휴일 확인
  * - 2순위: API 장애/키 미설정 시 내장된 2026~2028년 대한민국 공휴일·대체공휴일 표로 백업 확인
- * - 모바일·카카오톡 최적화 한지 JPG(1080×1440px, 직인 瞑想家印)를 생성해 이메일 본문+첨부로 발송
+ * - 모바일·카카오톡 최적화 갤러리 카드 JPG(1080×1440px, 직인 瞑想家印)를 생성해 이메일 본문+첨부로 발송
  *
  * 사용법:
  *   node scripts/send-cheonjamun-email.js                  # 평일·공휴일 검사 후 다음 절 발송
@@ -233,7 +233,7 @@ function buildEmailText(verse, nextVerseObj, totalVerses, dateLabel) {
     `"${verse.quote.replace(/\n/g, " ")}"`,
     verse.comment.replace(/\n/g, " "),
     ``,
-    `※ 첨부된 한지 JPG 이미지를 저장해 카카오톡으로 바로 공유하실 수 있습니다.`,
+    `※ 첨부된 카드 JPG 이미지를 저장해 카카오톡으로 바로 공유하실 수 있습니다.`,
     `※ 다음 출근일 예정: 제${nextVerseObj.no}절 (${nextVerseObj.line1} ${nextVerseObj.line2})`,
     `${dateLabel} · 참농꾼`,
   ].join("\n");
@@ -302,7 +302,7 @@ async function main() {
   const jpgPath = path.join(tmpDir, fileName);
 
   try {
-    console.log(`🖌️ 제${targetVerseNo}절 한지 JPG 생성 중...`);
+    console.log(`🖌️ 제${targetVerseNo}절 카드 JPG 생성 중...`);
     const rendered = await renderCheonjamunJpg({
       verseNo: targetVerseNo,
       dateLabel,

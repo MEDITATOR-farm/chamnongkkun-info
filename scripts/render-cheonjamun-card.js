@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * 하루 한 절 · 소전체 천자문 한지 JPG 카드 생성기 (1080×1440px, 모바일·카톡 최적화)
+ * 하루 한 절 · 소전체 천자문 모던 미니멀 갤러리 카드 JPG 생성기 (1080×1440px, 모바일·카톡 최적화)
  *
  * 사용법:
  *   node scripts/render-cheonjamun-card.js --verse 1 --out tmp/cheonjamun-001.jpg
- *   node scripts/render-cheonjamun-card.js --verse 2 --date "2026년 12월 17일 (목) · 평일 아침 배달" --out tmp/cheonjamun-002.jpg
+ *   (--date 인자는 예전 호출과의 호환을 위해 받기만 하고, 카드에는 날짜를 표시하지 않습니다.)
  */
 
 const fs = require("fs");
@@ -56,48 +56,6 @@ function formatKstDateLabel(date = new Date()) {
   return `${y}년 ${m}월 ${d}일 (${dow}) · 평일 아침 배달`;
 }
 
-// 시드 난수로 매번 변함없는 은은한 닥나무 한지 섬유 결 생성
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function buildHanjiTextureSvg() {
-  const rand = mulberry32(20261216);
-  const parts = [];
-  for (let i = 0; i < 180; i++) {
-    const x = Math.floor(rand() * 1080);
-    const y = Math.floor(rand() * 1440);
-    const dx = Math.floor((rand() - 0.5) * 84);
-    const dy = Math.floor((rand() - 0.5) * 84);
-    const cx = Math.floor(x + dx / 2 + (rand() - 0.5) * 24);
-    const cy = Math.floor(y + dy / 2 + (rand() - 0.5) * 24);
-    const op = (0.04 + rand() * 0.07).toFixed(3);
-    const col =
-      rand() > 0.45
-        ? `rgba(164,132,90,${op})`
-        : `rgba(255,252,245,${Math.min(0.28, Number(op) * 2.2).toFixed(3)})`;
-    const sw = (0.8 + rand() * 1.0).toFixed(2);
-    parts.push(
-      `<path d="M${x} ${y} Q${cx} ${cy} ${x + dx} ${y + dy}" stroke="${col}" stroke-width="${sw}" fill="none"/>`
-    );
-  }
-  for (let i = 0; i < 120; i++) {
-    const x = Math.floor(rand() * 1080);
-    const y = Math.floor(rand() * 1440);
-    const r = (0.8 + rand() * 1.4).toFixed(2);
-    const op = (0.04 + rand() * 0.06).toFixed(3);
-    parts.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(142,110,72,${op})"/>`);
-  }
-  return parts.join("");
-}
-
 function renderSealGlyphHtml(charItem) {
   if (charItem.sealHex) {
     const glyph = hexToChar(charItem.sealHex);
@@ -117,26 +75,39 @@ function renderSealGlyphHtml(charItem) {
 }
 
 function buildCardHtml(verse, totalVerses, dateLabel, baseUrl) {
+  // dateLabel 은 이메일 발송 스크립트와의 하위 호환을 위해 인자로만 받고, 카드에는 날짜를 표시하지 않는다.
   const fontUrl = (name) => `${baseUrl}/fonts/${encodeURIComponent(name)}`;
   const line1Chars = verse.chars.slice(0, 4);
   const line2Chars = verse.chars.slice(4, 8);
 
-  const row1Html = line1Chars.map(renderSealGlyphHtml).join("");
-  const row2Html = line2Chars.map(renderSealGlyphHtml).join("");
+  const readings = String(verse.reading || "").split("·");
+  const read1 = (readings[0] || "").trim();
+  const read2 = (readings[1] || "").trim();
 
-  const hunCardsHtml = verse.chars
-    .map(
-      (c) => `
-      <div class="hun-card">
-        <div class="hun-hanja">${escapeHtml(c.ch)}</div>
-        <div class="hun-text">${escapeHtml(c.hun)} <span>${escapeHtml(c.eum)}</span></div>
-      </div>`
-    )
-    .join("");
+  const buildBlock = (chars, blockNo, lineText, readText) => `
+        <div class="block block-${blockNo}">
+          <div class="block-head">
+            <span class="block-no">0${blockNo}</span>
+            <span class="block-line">${escapeHtml(lineText)}</span>
+            <span class="block-dot">·</span>
+            <span class="block-read">${escapeHtml(readText)}</span>
+          </div>
+          <div class="block-grid">
+${chars
+  .map(
+    (c) => `            <div class="cell">
+              ${renderSealGlyphHtml(c)}
+              <div class="cell-kaishu">${escapeHtml(c.ch)}</div>
+              <div class="cell-hun">${escapeHtml(c.hun)} ${escapeHtml(c.eum)}</div>
+            </div>`
+  )
+  .join("\n")}
+          </div>
+        </div>`;
 
   const quoteHtml = escapeHtml(verse.quote).replace(/\n/g, "<br/>");
   const commentHtml = escapeHtml(verse.comment).replace(/\n/g, "<br/>");
-  const fiberSvg = buildHanjiTextureSvg();
+  const verseNoLabel = String(verse.no).padStart(3, "0");
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -184,198 +155,182 @@ function buildCardHtml(verse, totalVerses, dateLabel, baseUrl) {
     width: 1080px;
     height: 1440px;
     overflow: hidden;
-    background: #f8f2e4;
-    font-family: "ChamnongSerif", "ChamnongHanja", "ChamnongHanjaExt", "ChamnongHanjaRare", "Noto Serif KR", "Batang", serif;
-    color: #1d1814;
+    background: #ffffff;
+    font-family: "ChamnongSerif", "Noto Serif CJK KR", "Batang", serif;
+    color: #1a2a24;
     -webkit-font-smoothing: antialiased;
   }
   .page {
     position: relative;
     width: 1080px;
     height: 1440px;
-    background: linear-gradient(180deg, #faf5e9 0%, #f4ecd9 52%, #f9f3e5 100%);
-    padding: 36px;
-    display: flex;
-    flex-direction: column;
+    background: #ffffff;
   }
-  .texture {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .top-accent {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 10px;
-    background: linear-gradient(90deg, #b83a2d 0%, #cf7f4c 50%, #b83a2d 100%);
-  }
-  .frame {
-    position: relative;
-    z-index: 2;
-    flex: 1;
-    border: 2px solid rgba(184, 58, 45, 0.28);
-    border-radius: 26px;
-    padding: 34px 44px 30px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
+  /* 1. 상단 미니멀 헤더 */
   .header {
+    position: absolute;
+    left: 80px;
+    top: 58px;
+    right: 80px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 18px;
-    border-bottom: 1.5px solid rgba(184, 58, 45, 0.16);
+    align-items: flex-end;
+    gap: 28px;
+  }
+  .verse-no {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    color: #2d5a4c;
+    letter-spacing: 0.02em;
+  }
+  .header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-bottom: 5px;
   }
   .header-title {
-    font-size: 26px;
-    font-weight: 700;
-    color: #7d6247;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }
-  .header-badge {
-    padding: 7px 18px;
-    border-radius: 999px;
-    background: rgba(184, 58, 45, 0.11);
-    color: #9c2f24;
     font-size: 24px;
     font-weight: 700;
-    white-space: nowrap;
+    color: #1a2a24;
+    letter-spacing: 0.01em;
   }
-  .seal-panel {
-    margin-top: 22px;
-    padding: 28px 24px;
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.48);
-    border: 1.5px solid rgba(184, 58, 45, 0.16);
+  .header-sub {
+    font-size: 21px;
+    font-weight: 400;
+    color: #6e7a74;
+  }
+  .header-rule {
+    position: absolute;
+    left: 80px;
+    right: 80px;
+    top: 166px;
+    height: 2px;
+    background: #e0e6e0;
+  }
+  /* 2. 4자 블록 2개 */
+  .block {
+    position: absolute;
+    left: 80px;
+    right: 80px;
+    height: 308px;
+    border-radius: 24px;
+    background: #f4f7f2;
+  }
+  .block-1 { top: 200px; }
+  .block-2 { top: 540px; }
+  .block-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 22px 34px 0;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d7e0d7;
+    font-size: 27px;
+    font-weight: 700;
+    color: #2d5a4c;
+  }
+  .block-no {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2d5a4c;
+    letter-spacing: 0.08em;
+  }
+  .block-line { letter-spacing: 0.12em; }
+  .block-dot { color: #7f9a8c; }
+  .block-read {
+    font-size: 25px;
+    font-weight: 400;
+    color: #2d5a4c;
+    letter-spacing: 0.06em;
+  }
+  .block-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 6px 26px 0;
+  }
+  .cell {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
-  }
-  .seal-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 44px;
-    width: 100%;
+    text-align: center;
   }
   .seal-glyph-vec {
-    width: 152px;
-    height: 178px;
+    width: 100%;
+    height: 144px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: "KaiyuanSmallSeal", serif;
-    font-size: 168px;
+    font-size: 120px;
     line-height: 1;
-    color: #1b1714;
-    flex-shrink: 0;
+    color: #1a2a24;
   }
   .seal-glyph-sw {
-    width: 152px;
-    height: 152px;
-    margin: 13px 0;
+    width: 144px;
+    height: 144px;
     background-repeat: no-repeat;
-    flex-shrink: 0;
+    margin: 0 auto;
   }
   .seal-glyph-fallback {
-    width: 152px;
-    height: 178px;
+    width: 100%;
+    height: 144px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: "ChamnongHanja", "ChamnongHanjaExt", "ChamnongHanjaRare", "Batang", serif;
-    font-size: 126px;
+    font-size: 104px;
     font-weight: 700;
     line-height: 1;
-    color: #1b1714;
-    flex-shrink: 0;
+    color: #1a2a24;
   }
-  .kaishu-section {
-    margin-top: 22px;
-    text-align: center;
-  }
-  .kaishu-main {
+  .cell-kaishu {
+    margin-top: 2px;
     font-family: "ChamnongHanja", "ChamnongHanjaExt", "ChamnongHanjaRare", "ChamnongSerif", "Batang", serif;
-    font-size: 56px;
+    font-size: 36px;
     font-weight: 700;
-    color: #1c1814;
-    letter-spacing: 0.14em;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  .kaishu-reading {
-    margin-top: 8px;
-    font-size: 29px;
-    font-weight: 700;
-    color: #6d553e;
-    letter-spacing: 0.14em;
-    white-space: nowrap;
-  }
-  .hun-grid {
-    margin-top: 20px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-  }
-  .hun-card {
-    background: rgba(255, 255, 255, 0.8);
-    border: 1.5px solid rgba(184, 58, 45, 0.16);
-    border-radius: 16px;
-    padding: 13px 6px 12px;
-    text-align: center;
-  }
-  .hun-hanja {
-    font-family: "ChamnongHanja", "ChamnongHanjaExt", "ChamnongHanjaRare", "ChamnongSerif", "Batang", serif;
-    font-size: 38px;
-    font-weight: 700;
-    color: #1c1814;
     line-height: 1.15;
+    color: #2d5a4c;
   }
-  .hun-text {
+  .cell-hun {
     margin-top: 6px;
-    font-size: 23px;
-    font-weight: 700;
-    color: #5e4b3a;
+    font-size: 21px;
+    font-weight: 400;
+    color: #97682f;
     white-space: nowrap;
   }
-  .hun-text span {
-    color: #9c2f24;
+  /* 3. 해설 — 왼쪽 세로 포레스트 그린 바 + 인용 + 본문 */
+  .body {
+    position: absolute;
+    left: 84px;
+    right: 104px;
+    top: 892px;
   }
-  .commentary {
-    margin-top: 22px;
-    padding-top: 20px;
-    border-top: 1.5px solid rgba(184, 58, 45, 0.22);
-  }
-  .commentary-quote {
-    font-size: 32px;
+  .quote {
+    border-left: 8px solid #2d5a4c;
+    padding: 4px 0 4px 30px;
+    font-size: 31px;
     font-weight: 700;
-    color: #231b14;
-    line-height: 1.48;
-    text-align: center;
+    line-height: 1.5;
+    color: #1a2a24;
     word-break: keep-all;
   }
-  .commentary-body {
-    margin-top: 15px;
-    padding: 18px 22px;
-    border-radius: 16px;
-    background: rgba(184, 58, 45, 0.055);
-    border: 1px solid rgba(184, 58, 45, 0.14);
-    font-size: 23px;
+  .comment {
+    margin: 30px 0 0 38px;
+    font-size: 25px;
     font-weight: 400;
-    color: #3f3328;
-    line-height: 1.62;
+    line-height: 1.68;
+    color: #404e46;
     word-break: keep-all;
-    text-align: center;
   }
+  /* 4. 하단 미니멀 푸터 — 날짜 없음 */
   .footer {
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1.5px solid rgba(184, 58, 45, 0.16);
+    position: absolute;
+    left: 80px;
+    right: 80px;
+    bottom: 62px;
+    padding-top: 24px;
+    border-top: 2px solid #e0e6e0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -383,26 +338,24 @@ function buildCardHtml(verse, totalVerses, dateLabel, baseUrl) {
   .footer-meta {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-  }
-  .footer-date {
-    font-size: 22px;
-    color: #826b54;
-    font-weight: 700;
-    white-space: nowrap;
+    gap: 8px;
   }
   .footer-brand {
     font-size: 24px;
-    color: #4f3d2d;
     font-weight: 700;
-    white-space: nowrap;
+    color: #2d5a4c;
+  }
+  .footer-sub {
+    font-size: 21px;
+    font-weight: 400;
+    color: #6e7a74;
   }
   .stamp {
-    width: 98px;
-    height: 98px;
-    border-radius: 12px;
-    background: #b8291e;
-    box-shadow: inset 0 0 0 3px rgba(248, 242, 228, 0.55), 0 2px 6px rgba(130, 26, 18, 0.22);
+    width: 92px;
+    height: 92px;
+    border-radius: 10px;
+    background: #a62c24;
+    box-shadow: inset 0 0 0 3px rgba(248, 242, 228, 0.55);
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1fr 1fr;
@@ -412,7 +365,7 @@ function buildCardHtml(verse, totalVerses, dateLabel, baseUrl) {
   }
   .stamp-char {
     font-family: "KaiyuanSmallSeal", serif;
-    font-size: 40px;
+    font-size: 36px;
     line-height: 1;
     color: #f8f2e4;
     display: flex;
@@ -423,44 +376,31 @@ function buildCardHtml(verse, totalVerses, dateLabel, baseUrl) {
 </head>
 <body>
   <div class="page">
-    <div class="top-accent"></div>
-    <svg class="texture" viewBox="0 0 1080 1440" width="1080" height="1440">${fiberSvg}</svg>
-    <div class="frame">
-      <div>
-        <div class="header">
-          <div class="header-title">篆 하루 한 절 · 소전체 천자문</div>
-          <div class="header-badge">제${verse.no}절 / ${totalVerses}절</div>
-        </div>
-
-        <div class="seal-panel">
-          <div class="seal-row">${row1Html}</div>
-          <div class="seal-row">${row2Html}</div>
-        </div>
-
-        <div class="kaishu-section">
-          <div class="kaishu-main">${escapeHtml(verse.line1)} · ${escapeHtml(verse.line2)}</div>
-          <div class="kaishu-reading">${escapeHtml(verse.reading)}</div>
-          <div class="hun-grid">${hunCardsHtml}</div>
-        </div>
-
-        <div class="commentary">
-          <div class="commentary-quote">“${quoteHtml}”</div>
-          <div class="commentary-body">${commentHtml}</div>
-        </div>
+    <div class="header">
+      <div class="verse-no">${verseNoLabel}</div>
+      <div class="header-titles">
+        <div class="header-title">하루 한 절 소전체 천자문</div>
+        <div class="header-sub">총 ${totalVerses}절 중 제${verse.no}절 · 평일 아침 배달</div>
       </div>
-
-      <div class="footer">
-        <div class="footer-meta">
-          <div class="footer-date">${escapeHtml(dateLabel)}</div>
-          <div class="footer-brand">참농꾼 · 하루 한 절 소전체 천자문</div>
-        </div>
-        <!-- 전통 우→좌 세로 배열: 오른쪽(瞑·想), 왼쪽(家·印) -->
-        <div class="stamp" aria-label="瞑想家印">
-          <span class="stamp-char">${hexToChar(STAMP_SEALS.家)}</span>
-          <span class="stamp-char">${hexToChar(STAMP_SEALS.瞑)}</span>
-          <span class="stamp-char">${hexToChar(STAMP_SEALS.印)}</span>
-          <span class="stamp-char">${hexToChar(STAMP_SEALS.想)}</span>
-        </div>
+    </div>
+    <div class="header-rule"></div>
+${buildBlock(line1Chars, 1, verse.line1, read1)}
+${buildBlock(line2Chars, 2, verse.line2, read2)}
+    <div class="body">
+      <div class="quote">“${quoteHtml}”</div>
+      <div class="comment">${commentHtml}</div>
+    </div>
+    <div class="footer">
+      <div class="footer-meta">
+        <div class="footer-brand">참농꾼 · chamnongkkun.com</div>
+        <div class="footer-sub">하루 한 절 소전체 천자문</div>
+      </div>
+      <!-- 전통 우→좌 세로 배열: 윗줄 家·瞑, 아랫줄 印·想 -->
+      <div class="stamp" aria-label="瞑想家印">
+        <span class="stamp-char">${hexToChar(STAMP_SEALS.家)}</span>
+        <span class="stamp-char">${hexToChar(STAMP_SEALS.瞑)}</span>
+        <span class="stamp-char">${hexToChar(STAMP_SEALS.印)}</span>
+        <span class="stamp-char">${hexToChar(STAMP_SEALS.想)}</span>
       </div>
     </div>
   </div>
