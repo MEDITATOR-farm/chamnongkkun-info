@@ -33,6 +33,18 @@
   unicode-range: U+0020-007E, U+00A0-00FF, U+2000-206F, U+20A0-20BF, U+2100-214F,
     U+2190-21FF, U+2500-25FF, U+2600-26FF, U+3000-303F, U+AC00-D7A3, U+FF01-FF60;
 }
+/* 가운뎃점(·)만 따로 그리는 서체.
+   본문 첫 서체인 Outfit이 U+00B7을 아주 얇은 글리프(전진폭 0.05em)로 갖고 있어서,
+   "토양·수질"이 "토양수질"처럼 붙어 읽혔습니다. 가운뎃점 계열만 Noto Sans CJK KR 글리프로 그려
+   사이를 띄우고, 나머지 글자는 기존 서체가 그대로 맡습니다(파일 524바이트). */
+@font-face {
+  font-family: "Chamnong Dot";
+  src: url("/fonts/chamnong-dot.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00B7, U+2027, U+30FB, U+318D;
+}
 @font-face {
   font-family: "Chamnong Hanja";
   src: url("/fonts/chamnong-hanja-core.woff2") format("woff2");
@@ -121,7 +133,7 @@
   /* 영문·숫자는 Outfit, 한글은 기기별 제각각 폰트 대신 Noto Sans KR 웹폰트로 깔끔하게 통일 */
   /* 영문·숫자는 Outfit, 한글은 기기별 제각각 폰트 대신 Noto Sans KR로 깔끔하게.
      한자(유니코드 CJK 구간)는 Chamnong Hanja 서브셋이 먼저 잡아 사이트 어디서나 같은 명조로 나옵니다. */
-  --font-sans: var(--font-outfit), var(--font-geist-sans), "Chamnong Hanja", "Chamnong Hanja Rare",
+  --font-sans: "Chamnong Dot", var(--font-outfit), var(--font-geist-sans), "Chamnong Hanja", "Chamnong Hanja Rare",
     "Chamnong Hanja Ext", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
   --font-serif: "Chamnong Serif", "Noto Serif KR", "Chamnong Hanja", "Chamnong Hanja Rare", "Chamnong Hanja Ext", "Noto Serif CJK KR", serif;
 }
@@ -287,7 +299,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    --font-sans-stack: var(--font-outfit), var(--font-geist-sans), "Chamnong Hanja", "Chamnong Hanja Rare",
+    --font-sans-stack: "Chamnong Dot", var(--font-outfit), var(--font-geist-sans), "Chamnong Hanja", "Chamnong Hanja Rare",
       "Chamnong Hanja Ext", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
     /* 예전 next/font 변수 이름을 그대로 별칭으로 남겨, 인라인 스타일의
        var(--font-nanum-myeongjo) 사용처도 새 명조+한자 서체로 이어지게 합니다. */
