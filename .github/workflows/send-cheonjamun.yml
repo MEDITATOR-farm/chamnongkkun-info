@@ -2,7 +2,7 @@ name: Send Daily Cheonjamun Email
 
 on:
   schedule:
-    # 매주 월~금 오전 06:30 (한국시간 KST = UTC+9 → 일~목 21:30 UTC)
+    # 매주 월~금 오전 06:17 (한국시간 KST = UTC+9 → 일~목 21:30 UTC)
     - cron: '30 21 * * 0-4'
   workflow_dispatch:
     inputs:
