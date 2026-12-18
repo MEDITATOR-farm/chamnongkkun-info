@@ -146,8 +146,20 @@ ${chars
   }
   @font-face {
     font-family: "ChamnongHanjaRare";
-    src: url("${fontUrl("chamnong-hanja-rare-700.woff2")}") format("woff2");
+    src: url("${fontUrl("chamnong-hanja-rare-v2-400.woff2")}") format("woff2");
+    font-weight: 400;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "ChamnongHanjaRare";
+    src: url("${fontUrl("chamnong-hanja-rare-v2-700.woff2")}") format("woff2");
     font-weight: 700;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "ChamnongHanjaRare";
+    src: url("${fontUrl("chamnong-hanja-rare-v2-800.woff2")}") format("woff2");
+    font-weight: 800 900;
     font-display: block;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -156,7 +168,9 @@ ${chars
     height: 1440px;
     overflow: hidden;
     background: #ffffff;
-    font-family: "ChamnongSerif", "Noto Serif CJK KR", "Batang", serif;
+    /* 한자(블록 머리 日月盈昃, 인용·해설 속 한자)도 렌더링 서버의 시스템 글꼴에 기대지 않고
+       사이트와 같은 Chamnong 한자 명조 서브셋(core·ext·rare)으로 그린다. */
+    font-family: "ChamnongSerif", "ChamnongHanja", "ChamnongHanjaExt", "ChamnongHanjaRare", "Noto Serif CJK KR", "Batang", serif;
     color: #1a2a24;
     -webkit-font-smoothing: antialiased;
   }

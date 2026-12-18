@@ -53,11 +53,12 @@
   font-display: swap;
   unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
 }
-/* 드문 한자 57자(주로 논어·도덕경·현판)는 Google의 Noto Serif KR에 없어서,
-   Noto Serif CJK KR 원본에서 따로 담았습니다(세 굵기 17KB씩). */
+/* 드문 한자 85자(논어·도덕경·현판 57자 + 천자문 1,000자 중 core·ext에 없던 28자 — 昃·絜·凊 등)는
+   Google의 Noto Serif KR에 없어서, Noto Serif CJK KR 원본에서 따로 담았습니다(세 굵기 26~27KB씩).
+   파일 내용이 바뀌었으므로 이름을 rare-v2-*로 새로 두었습니다(_headers가 1년 immutable 캐시). */
 @font-face {
   font-family: "Chamnong Hanja Rare";
-  src: url("/fonts/chamnong-hanja-rare-400.woff2") format("woff2");
+  src: url("/fonts/chamnong-hanja-rare-v2-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -65,7 +66,7 @@
 }
 @font-face {
   font-family: "Chamnong Hanja Rare";
-  src: url("/fonts/chamnong-hanja-rare-700.woff2") format("woff2");
+  src: url("/fonts/chamnong-hanja-rare-v2-700.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -73,7 +74,7 @@
 }
 @font-face {
   font-family: "Chamnong Hanja Rare";
-  src: url("/fonts/chamnong-hanja-rare-800.woff2") format("woff2");
+  src: url("/fonts/chamnong-hanja-rare-v2-800.woff2") format("woff2");
   font-weight: 800 900;
   font-style: normal;
   font-display: swap;

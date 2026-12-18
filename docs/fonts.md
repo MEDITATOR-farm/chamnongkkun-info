@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | `chamnong-serif-400/700/800.woff2` | 나눔명조(Nanum Myeongjo) | 한글 2,351자(KS X 1001 + 사이트에 나온 음절), 라틴·문장부호 | 200/231/314KB | 항상(preload) |
 | `chamnong-hanja-core.woff2` | Noto Serif KR (가변 400~900) | 사이트에 지금 나오는 한자 1,805자 | 669KB | 항상(preload) |
-| `chamnong-hanja-rare-400/700/800.woff2` | Noto Serif CJK KR (400·700·900) | Noto Serif KR에 없는 드문 한자 57자(論語·道德經·현판) | 17KB씩 | 그 글자가 나올 때만 |
+| `chamnong-hanja-rare-v2-400/700/800.woff2` | Noto Serif CJK KR (400·700·900) | Noto Serif KR에 없는 드문 한자 85자(論語·道德經·현판 57자 + 천자문 core·ext 누락 28자) | 26~27KB씩 | 그 글자가 나올 때만 |
 | `chamnong-hanja-ext.woff2` | Noto Serif CJK KR (400) | KS X 1001 한자 중 아직 안 쓰인 2,949자 | 643KB | 그 글자가 처음 나올 때만 |
 
 - `src/app/globals.css`의 `@font-face`에서 불러오고, `--font-serif-stack`이
@@ -67,3 +67,14 @@ PY
 
 `pip install fonttools brotli`가 필요합니다. 이름을 바꿨다면 `globals.css`와 `layout.tsx`(preload) 두 곳의
 주소를 함께 고치고, `chamnong-hanja-ext.woff2`는 core에 든 글자를 빼고 다시 만듭니다.
+
+## 2026-12-18 보완 — 천자문 누락 한자 28자
+
+천자문 1,000자 중 28자(`昃 絜 凊 縻 隸 迴 虢 翦 俶 沉 慼 翳 颻 鵾 霄 輶 飫 煒 讌 顙 涼 騾 驤 嵇 顰 妍 劭 誚`)가
+core·ext·rare 어디에도 없어 카드·홈페이지에서 빈칸으로 나오던 문제를 고쳐, 기존 rare 57자에 더해 85자로
+`chamnong-hanja-rare-v2-{400,700,800}.woff2`를 새로 만들었습니다. 기존 `chamnong-hanja-rare-*.woff2`(57자)는
+옛 CSS를 캐시한 기기에 남겨 둡니다. 원본 `NotoSerifCJKkr-Regular/Bold/Black.otf`에서 기존 rare와 같은 방식
+(`pyftsubset`: `--layout-features='' --no-hinting --desubroutinize`, `unicodes`에 85자)으로 서브셋하고
+이름표만 `Chamnong Hanja Rare`로 바꿨습니다.
+이미지 카드 렌더러(`scripts/render-cheonjamun-card.js`)의 본문 글꼴 스택에도 ChamnongHanja·Ext·Rare를
+넣어 블록 머리 한자와 인용·해설 속 한자가 러너의 시스템 글꼴 없이도 명조로 그려지게 했습니다.
