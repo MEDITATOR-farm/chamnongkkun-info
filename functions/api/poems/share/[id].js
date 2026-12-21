@@ -58,19 +58,25 @@ async function readPoems(env, origin) {
 export async function onRequestGet({ request, env, params }) {
   const origin = new URL(request.url).origin;
   const targetId = String(params.id || '').trim();
-  const redirectPath = targetId ? `/poems#poem-${encodeURIComponent(targetId)}` : '/poems';
-  const redirectUrl = `${origin}${redirectPath}`;
+  let redirectPath = targetId ? `/poems#poem-${encodeURIComponent(targetId)}` : '/poems';
+  let redirectUrl = `${origin}${redirectPath}`;
 
   let title = '오늘의 시 | 참농꾼';
   let description = '참농꾼이 매일 아침 전하는 시 한 편을 그림과 함께 감상해 보세요.';
   let imageUrl = `${origin}/og/og-poem.png`;
+  let status = 200;
+  let isPrivatePoem = false;
 
   try {
     if (targetId) {
       const list = await readPoems(env, origin);
       const poem = Array.isArray(list) ? list.find((p) => String(p.id) === targetId) : null;
 
-      if (poem) {
+      if (poem && poem.isPrivate === true) {
+        // 🔒 나만 보기(비공개) 시는 미리보기 카드에도 내용을 내보내지 않고 404로 답합니다.
+        isPrivatePoem = true;
+        status = 404;
+      } else if (poem) {
         const author = String(poem.author || '거제의 시인').trim();
         const poemTitle = String(poem.title || '').trim();
 
@@ -96,6 +102,14 @@ export async function onRequestGet({ request, env, params }) {
     }
   } catch {
     // 기본 메타데이터 사용
+  }
+
+  if (isPrivatePoem) {
+    title = '비공개 시 | 참농꾼';
+    description = '비공개로 설정된 시입니다.';
+    imageUrl = `${origin}/og/og-poem.png`;
+    redirectPath = '/poems';
+    redirectUrl = `${origin}${redirectPath}`;
   }
 
   const html = `<!DOCTYPE html>
@@ -127,7 +141,7 @@ export async function onRequestGet({ request, env, params }) {
 </html>`;
 
   return new Response(html, {
-    status: 200,
+    status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-cache',

@@ -108,9 +108,24 @@ export async function onRequestGet({ request, env, params }) {
       const diary = Array.isArray(list)
         ? list.find((d) => String(d.id) === targetId)
         : null;
-      const isStatic = Array.isArray(seed)
-        ? seed.some((d) => String(d.id) === targetId)
-        : false;
+      const seedDiary = Array.isArray(seed)
+        ? seed.find((d) => String(d.id) === targetId)
+        : null;
+      const isStatic = !!seedDiary;
+
+      // 🔒 나만 보기(비공개) 일기는 미리보기 카드에도 제목·본문·사진을 내보내지 않고 404로 답합니다.
+      if ((diary && diary.isPrivate === true) || (seedDiary && seedDiary.isPrivate === true)) {
+        return html({
+          request,
+          title: '비공개 일기 | 참농꾼',
+          description: '비공개로 설정된 일기입니다.',
+          image: { url: `${origin}/og/og-farm.png`, type: 'image/png' },
+          publishedTime: '',
+          redirectPath: '/diaries',
+          origin,
+          status: 404,
+        });
+      }
 
       if (diary) {        const diaryTitle = cleanText(diary.title) || '농부 일기';
         title = `${diaryTitle} | 참농꾼의 농부 일기`;
@@ -152,7 +167,7 @@ export async function onRequestGet({ request, env, params }) {
   });
 }
 
-function html({ request, title, description, image, publishedTime, redirectPath, origin }) {
+function html({ request, title, description, image, publishedTime, redirectPath, origin, status = 200 }) {
   const redirectUrl = `${origin}${redirectPath}`;
   const published = publishedTime
     ? `\n  <meta property="article:published_time" content="${escapeHtml(publishedTime)}" />`
@@ -188,7 +203,7 @@ function html({ request, title, description, image, publishedTime, redirectPath,
 </body>
 </html>`,
     {
-      status: 200,
+      status,
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-cache',

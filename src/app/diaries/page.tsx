@@ -5,6 +5,9 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import PageHeader from "@/components/PageHeader";
+import AdminModeBar, { AdminPrivateFilter, PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 import { webImageUrl } from "@/lib/webImage";
 import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
@@ -22,16 +25,26 @@ function sortDiaries(list: any[]) {
 export default function DiariesPage() {
   const [diaries, setDiaries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "private">("all");
+  const { status, isAdmin, adminPassword } = useAdminSession();
   // 배포 시점에 정적 상세 페이지가 만들어진 일기 번호 (그 밖의 새 일기는 /diaries/view?id= 로 엽니다)
   const [staticIds, setStaticIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    // 관리자 여부를 확인한 뒤 불러옵니다. (관리자만 비공개 일기 포함)
+    if (status === "checking") return;
+    let active = true;
+
     const loadDiaries = async () => {
       try {
-        const res = await fetch("/api/content/diaries?_t=" + Date.now(), { cache: "no-store" });
-        if (res.ok) {
+        const res = await fetch("/api/content/diaries?_t=" + Date.now(), {
+          cache: "no-store",
+          headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+        });
+        if (res.ok && active) {
           const data = await res.json();
           if (Array.isArray(data.items)) {
+            // 서버 응답이 기준 — 비공개 일기만 남아 빈 목록이어도 정적 JSON을 대신 보여주지 않습니다.
             setDiaries(sortDiaries(data.items));
             setLoading(false);
             return;
@@ -40,14 +53,16 @@ export default function DiariesPage() {
       } catch {
         /* fallback */
       }
+      if (!active) return;
       try {
         const res = await fetch("/data/diaries.json?t=" + Date.now());
         const data = await res.json();
-        setDiaries(Array.isArray(data) ? sortDiaries(data) : []);
+        // 정적 JSON 보조 경로에서도 비공개 표시가 있는 일기는 빼고 보여 줍니다.
+        setDiaries(Array.isArray(data) ? sortDiaries(data.filter((d: any) => !isPrivateItem(d))) : []);
       } catch (err) {
         console.error("일기 로드 실패:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     loadDiaries();
@@ -60,12 +75,20 @@ export default function DiariesPage() {
         }
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [status, isAdmin, adminPassword]);
 
   const diaryHref = (diary: any) => {
     const id = String(diary.id);
     return staticIds.has(id) ? `/diaries/${encodeURIComponent(id)}` : `/diaries/view?id=${encodeURIComponent(id)}`;
   };
+
+  const privateCount = diaries.filter((d) => isPrivateItem(d)).length;
+  const effectiveFilter = isAdmin ? filter : "all";
+  const visibleDiaries =
+    effectiveFilter === "private" ? diaries.filter((d) => isPrivateItem(d)) : diaries;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
@@ -89,20 +112,49 @@ export default function DiariesPage() {
           흙과 땀으로 적어 내려간 농부의 소중한 기록입니다.
         </PageHeader>
 
+        {/* 관리자 인증 상태 (비로그인 방문자에게는 작은 로그인 링크만 보입니다) */}
+        <AdminModeBar status={status} className="-mt-3 sm:-mt-5 mb-3" />
+
+        {isAdmin && (
+          <div className="mb-4 sm:mb-5">
+            <AdminPrivateFilter
+              value={effectiveFilter}
+              onChange={setFilter}
+              allCount={diaries.length}
+              privateCount={privateCount}
+            />
+          </div>
+        )}
+
         {loading ? (
           <p className="text-center py-24 text-foreground/70">일기를 불러오는 중입니다... 🌱</p>
+        ) : visibleDiaries.length === 0 ? (
+          <div className="text-center py-20">
+            {effectiveFilter === "private" ? (
+              <p className="text-lg text-foreground/70 mb-4">🔒 비공개로 설정된 일기가 아직 없습니다.</p>
+            ) : (
+              <>
+                <p className="text-lg text-foreground/70 mb-4">아직 기록된 일기가 없습니다. 🌾</p>
+                <Link href="/admin#diary" className="inline-flex min-h-[44px] items-center px-4 rounded-full bg-primary/10 text-primary font-bold">
+                  첫 일기 쓰러 가기
+                </Link>
+              </>
+            )}
+          </div>
         ) : (
           <div className="space-y-6 sm:space-y-8">
-            {diaries.map((diary) => {
+            {visibleDiaries.map((diary) => {
               const thumb = diary.image || (diary.images && diary.images[0]);
+              const isPrivate = isPrivateItem(diary);
               return (
                 <Link
                   key={diary.id}
                   href={diaryHref(diary)}
                   className="block rounded-2xl bg-white border border-[#f0eee0] shadow-[0_8px_24px_rgba(0,0,0,0.035)] p-[18px] sm:p-7 active:scale-[0.995] transition-transform"
                 >
-                  <div className="t-caption font-sans font-bold tracking-wide text-[#8b5a2b]/85 mb-1.5">
-                    {diary.date}
+                  <div className="flex items-center gap-2 flex-wrap t-caption font-sans font-bold tracking-wide text-[#8b5a2b]/85 mb-1.5">
+                    <span>{diary.date}</span>
+                    {isPrivate && <PrivateBadge />}
                   </div>
                   <h2 className="t-h2 text-[#3d3228]">
                     {diary.title}
@@ -142,28 +194,21 @@ export default function DiariesPage() {
                     <span className="inline-flex items-center gap-1 t-caption font-bold text-primary">
                       일기 읽기 <span aria-hidden="true">→</span>
                     </span>
-                    {/* 이 일기만 바로 공유 — 공유 버튼은 클릭해도 상세로 넘어가지 않습니다. */}
-                    <KakaoShareButton
-                      title={`[참농꾼 일기] ${diary.title}`}
-                      text={`${diary.date || ""}${diary.date ? " · " : ""}${String(diary.content || "").slice(0, 60)}`}
-                      url={`/api/diaries/share/${diary.id}`}
-                      imageUrl={ogImageUrl(thumb)}
-                      label={`${diary.title} 공유하기`}
-                      compact
-                    />
+                    {/* 이 일기만 바로 공유 — 공유 버튼은 클릭해도 상세로 넘어가지 않습니다. 비공개 일기는 공유 버튼을 숨깁니다. */}
+                    {!isPrivate && (
+                      <KakaoShareButton
+                        title={`[참농꾼 일기] ${diary.title}`}
+                        text={`${diary.date || ""}${diary.date ? " · " : ""}${String(diary.content || "").slice(0, 60)}`}
+                        url={`/api/diaries/share/${diary.id}`}
+                        imageUrl={ogImageUrl(thumb)}
+                        label={`${diary.title} 공유하기`}
+                        compact
+                      />
+                    )}
                   </div>
                 </Link>
               );
             })}
-
-            {diaries.length === 0 && (
-              <div className="text-center py-20">
-                <p className="text-lg text-foreground/70 mb-4">아직 기록된 일기가 없습니다. 🌾</p>
-                <Link href="/admin#diary" className="inline-flex min-h-[44px] items-center px-4 rounded-full bg-primary/10 text-primary font-bold">
-                  첫 일기 쓰러 가기
-                </Link>
-              </div>
-            )}
           </div>
         )}
       </main>

@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 import { webImageUrl } from "@/lib/webImage";
 import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
@@ -20,40 +23,53 @@ export default function ClientPage({
   const [diary, setDiary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentImgIdx, setCurrentImgIdx] = useState(0);
+  const { status, isAdmin, adminPassword } = useAdminSession();
 
   useEffect(() => {
     if (!id) return;
+    if (status === "checking") return;
+    let active = true;
 
     const loadDiary = async () => {
       try {
-        const res = await fetch("/api/content/diaries?_t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch("/api/content/diaries?_t=" + Date.now(), {
+          cache: "no-store",
+          headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+        });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.items)) {
-            const found = data.items.find((d: any) => d.id.toString() === id.toString());
-            if (found) {
-              setDiary(found);
+            // 서버 응답이 기준입니다. 비공개 일기는 일반 요청 응답에 아예 없으므로
+            // 여기서 못 찾으면 정적 JSON으로 대신 보여 주지 않고 "찾을 수 없음"으로 끝냅니다.
+            const found = data.items.find((d: any) => String(d.id) === String(id));
+            if (active) {
+              setDiary(found || null);
               setLoading(false);
-              return;
             }
+            return;
           }
         }
       } catch {
-        /* fallback */
+        /* API 실패 시에만 정적 JSON 보조 */
       }
+      if (!active) return;
       try {
         const res = await fetch("/data/diaries.json?t=" + Date.now());
         const data = await res.json();
-        const found = data.find((d: any) => d.id.toString() === id.toString());
-        setDiary(found);
+        const list = Array.isArray(data) ? data.filter((d: any) => !isPrivateItem(d)) : [];
+        const found = list.find((d: any) => String(d.id) === String(id));
+        if (active) setDiary(found || null);
       } catch (err) {
         console.error("해당 글 로드 실패:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     loadDiary();
-  }, [id]);
+    return () => {
+      active = false;
+    };
+  }, [id, status, isAdmin, adminPassword]);
 
   if (loading) {
     return (
@@ -91,7 +107,10 @@ export default function ClientPage({
       </header>
 
       <div className="bg-white p-5 sm:p-10 rounded-[22px] sm:rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-[#f0eee0] font-serif">
-        <div className="t-meta text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold">{diary.date}</div>
+        <div className="t-meta text-[#8b4513] mb-2 sm:mb-3 tracking-wider font-sans font-bold flex items-center gap-2 flex-wrap">
+          <span>{diary.date}</span>
+          {isPrivateItem(diary) && <PrivateBadge />}
+        </div>
         <h1 className="t-h1 text-[#2d241e] mb-4 sm:mb-6">{diary.title}</h1>
 
         {/* 이미지가 있을 경우 (슬라이드 구현) */}
@@ -158,15 +177,17 @@ export default function ClientPage({
         <p className="t-body text-[#3f362d] whitespace-pre-wrap">{diary.content}</p>
 
         <div className="mt-7 pt-5 border-t border-[#f0eee0] flex justify-end">
-          <KakaoShareButton
-            title={`[참농꾼 일기] ${diary.title}`}
-            text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
-            /* 공유 주소는 일기별 OG 셸입니다. 카톡 카드에 제목·사진이 뜨고, 누르면 이 일기로 이동합니다. */
-            url={`/api/diaries/share/${diary.id}`}
-            imageUrl={ogImageUrl((diary.images && diary.images[0]) || diary.image)}
-            label="이 일기 공유하기"
-            className="w-auto"
-          />
+          {!isPrivateItem(diary) && (
+            <KakaoShareButton
+              title={`[참농꾼 일기] ${diary.title}`}
+              text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
+              /* 공유 주소는 일기별 OG 셸입니다. 카톡 카드에 제목·사진이 뜨고, 누르면 이 일기로 이동합니다. */
+              url={`/api/diaries/share/${diary.id}`}
+              imageUrl={ogImageUrl((diary.images && diary.images[0]) || diary.image)}
+              label="이 일기 공유하기"
+              className="w-auto"
+            />
+          )}
         </div>
       </div>
     </main>

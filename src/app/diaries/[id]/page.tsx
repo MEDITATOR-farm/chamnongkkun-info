@@ -21,7 +21,8 @@ function readDiaries(): DiaryRecord[] {
     const filePath = path.join(process.cwd(), "public/data/diaries.json");
     if (!fs.existsSync(filePath)) return [];
     const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    return Array.isArray(data) ? data : [];
+    // 🔒 나만 보기(비공개) 표시가 있는 일기는 정적 페이지·매타데이터에서도 제외합니다.
+    return Array.isArray(data) ? data.filter((d: any) => d && d.isPrivate !== true) : [];
   } catch {
     return [];
   }

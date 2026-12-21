@@ -11,6 +11,9 @@ const MEDIA_URL_PREFIX = '/api/media/';
 
 const getKV = (env) => env.APP_KV || env.CHAT_KV;
 
+// 🔒 나만 보기(비공개) 표시가 있는 항목인지
+const isPrivateItem = (item) => !!item && item.isPrivate === true;
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -96,7 +99,13 @@ export async function onRequestGet({ request, env, params }) {
 
   const origin = new URL(request.url).origin;
   const items = await readListOrSeed(kv, origin, type);
-  return json({ items });
+
+  // 관리자(서버 검증 통과)에게만 비공개 항목을 포함해 돌려주고,
+  // 일반 방문자 응답에서는 isPrivate === true 항목을 완전히 제외합니다.
+  const pw = request.headers.get('x-admin-password') || '';
+  const isAdmin = verifyPassword(pw, env);
+  if (isAdmin) return json({ items });
+  return json({ items: items.filter((item) => !isPrivateItem(item)) });
 }
 
 export async function onRequestPost({ request, env, params }) {
@@ -139,6 +148,7 @@ export async function onRequestPost({ request, env, params }) {
     ...body,
     id: body.id || Date.now(),
     date: body.date || (type === 'diaries' ? isoDate : koreaDate),
+    isPrivate: body.isPrivate === true,
   };
 
   const updated = [newItem, ...items];
@@ -210,10 +220,12 @@ export async function onRequestPut({ request, env, params }) {
     }
   }
 
+  const note = typeof body.note === 'string' && body.note.trim() ? body.note.trim() : '관리자 수정';
+
   const updated = items.map((v) => {
     if (Number(v.id) !== targetId) return v;
     const history = Array.isArray(v.editHistory) ? [...v.editHistory] : [];
-    history.push({ date: nowStr, note: '관리자 수정' });
+    history.push({ date: nowStr, note });
 
     const next = {
       ...v,
@@ -223,6 +235,11 @@ export async function onRequestPut({ request, env, params }) {
       location: body.location !== undefined ? body.location : v.location,
       editHistory: history,
     };
+
+    // 🔒 나만 보기(비공개) 설정 — 불리언 값만 저장합니다.
+    if (body.isPrivate !== undefined) {
+      next.isPrivate = body.isPrivate === true;
+    }
 
     // 일기는 작성 날짜(date)도 함께 고칠 수 있습니다. 빈 값이면 기존 날짜를 유지합니다.
     if (type === 'diaries' && typeof body.date === 'string' && body.date.trim()) {

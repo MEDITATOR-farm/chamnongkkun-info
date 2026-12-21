@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 import { webImageUrl } from "@/lib/webImage";
 import { ogImageUrl } from "@/lib/ogImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
@@ -14,18 +17,23 @@ export default function FarmGallery({
   diaries: any[];
   initialLimit?: number;
 }) {
-  const [diaries, setDiaries] = useState<any[]>(initialDiaries || []);
+  const [diaries, setDiaries] = useState<any[]>((initialDiaries || []).filter((d) => !isPrivateItem(d)));
+  const { status, isAdmin, adminPassword } = useAdminSession();
   // 홈 화면에서는 최신 몇 건만 먼저 보여주고 "일기 더 보기"로 펼칩니다. (초기 로딩·페이지 길이 절감)
   const [expanded, setExpanded] = useState(false);
   // 사진 캐러셀은 처음 2장만 그리고, 옆으로 넘길 때 나머지를 이어서 불러옵니다.
   const [loadedMap, setLoadedMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
+    if (status === "checking") return;
     let active = true;
-    fetch(`/api/content/diaries?_t=${Date.now()}`, { cache: "no-store" })
+    fetch(`/api/content/diaries?_t=${Date.now()}`, {
+      cache: "no-store",
+      headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+        if (active && data && Array.isArray(data.items)) {
           const sorted = [...data.items].sort(
             (a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()
           );
@@ -36,7 +44,7 @@ export default function FarmGallery({
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, isAdmin, adminPassword]);
 
   if (!diaries || diaries.length === 0) return null;
 
@@ -117,6 +125,7 @@ export default function FarmGallery({
                         <h3 className="t-h3 text-foreground mt-1.5">
                           {diary.title}
                         </h3>
+                        {isPrivateItem(diary) && <PrivateBadge className="mt-1.5" />}
                       </div>
 
                       {/* 사진/영상 렌더링 */}
@@ -205,14 +214,16 @@ export default function FarmGallery({
                         <span className="inline-flex items-center gap-1 t-meta font-bold text-primary">
                           일기 읽기 <span aria-hidden="true">→</span>
                         </span>
-                        <KakaoShareButton
-                          title={`[참농꾼 일기] ${diary.title}`}
-                          text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
-                          url={`/api/diaries/share/${diary.id}`}
-                          imageUrl={ogImageUrl(images[0])}
-                          label="이 일기 공유하기"
-                          compact
-                        />
+                        {!isPrivateItem(diary) && (
+                          <KakaoShareButton
+                            title={`[참농꾼 일기] ${diary.title}`}
+                            text={diary.content ? diary.content.slice(0, 80) : "거제도 참농꾼의 농부일기입니다."}
+                            url={`/api/diaries/share/${diary.id}`}
+                            imageUrl={ogImageUrl(images[0])}
+                            label="이 일기 공유하기"
+                            compact
+                          />
+                        )}
                       </div>
                     </Link>
 

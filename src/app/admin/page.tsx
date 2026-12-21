@@ -113,6 +113,7 @@ const AdminPage: React.FC = () => {
   });
   const [showAdvancedStyles, setShowAdvancedStyles] = useState(false);
   const [poemSubTab, setPoemSubTab] = useState<"form" | "preview">("form");
+  const [poemPrivate, setPoemPrivate] = useState(false);
   const [isPoemSubmitting, setIsPoemSubmitting] = useState(false);
   const [poemList, setPoemList] = useState<any[]>([]);
   const [diaryList, setDiaryList] = useState<any[]>([]);
@@ -122,7 +123,7 @@ const AdminPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [editItem, setEditItem] = useState<any>(null);
   const [editType, setEditType] = useState<'poems'|'diaries'|'photos'|'signboards'|null>(null);
-  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판',date:''});
+  const [editForm, setEditForm] = useState({content:'',author:'',title:'',location:'',meaning:'',category:'현판',date:'',isPrivate:false});
   const [editImage, setEditImage] = useState<File|null>(null);
   const [editExistingImages, setEditExistingImages] = useState<string[]>([]);
   const [editNewImages, setEditNewImages] = useState<File[]>([]);
@@ -147,7 +148,7 @@ const AdminPage: React.FC = () => {
   const imageUploadInputRef = useRef<HTMLInputElement>(null);
 
   // --- 일상 사진 올리기 관련 상태 (여러 장 누적 선택·순서 변경·개별 삭제 + 글 쓰기 옵션 지원) ---
-  const [photoForm, setPhotoForm] = useState({ title: "", location: "", content: "" });
+  const [photoForm, setPhotoForm] = useState({ title: "", location: "", content: "", isPrivate: false });
   const [photoWithText, setPhotoWithText] = useState(false);
   const [photoImageFiles, setPhotoImageFiles] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
@@ -238,7 +239,11 @@ const AdminPage: React.FC = () => {
       // poems, diaries, photos: 토큰 없이 서버 API에서 바로 불러오기 (로컬에서는 정적 JSON 보조)
       let items: any[] = [];
       try {
-        const res = await fetch(`/api/content/${type}?_t=${Date.now()}`, { cache: 'no-store' });
+        // 관리자 비밀번호를 보내면 서버가 비공개(🔒 나만 보기) 항목까지 함께 돌려줍니다.
+        const res = await fetch(`/api/content/${type}?_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'x-admin-password': getAdminPassword() },
+        });
         const data = await res.json();
         if (res.ok && Array.isArray(data.items)) {
           items = data.items;
@@ -299,6 +304,34 @@ const AdminPage: React.FC = () => {
     }
   };
 
+  // 🔒 나만 보기(비공개) 원클릭 전환 — 목록에서 바로 공개/비공개를 바꿉니다.
+  const handleTogglePrivate = async (type: 'poems' | 'diaries' | 'photos', item: any) => {
+    const nextPrivate = !(item.isPrivate === true);
+    try {
+      const res = await fetch(`/api/content/${type}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': getAdminPassword(),
+        },
+        body: JSON.stringify({
+          id: item.id,
+          isPrivate: nextPrivate,
+          note: nextPrivate ? '🔒 나만 보기로 전환' : '🔓 전체 공개로 전환',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '설정 변경에 실패했습니다.');
+      const updated = Array.isArray(data.items) ? data.items : [];
+      if (type === 'poems') setPoemList(updated);
+      else if (type === 'diaries') setDiaryList(updated);
+      else if (type === 'photos') setPhotoList(updated);
+      alert(nextPrivate ? '🔒 나만 보기로 전환되었습니다. 이제 관리자만 볼 수 있습니다.' : '🔓 전체 공개로 전환되었습니다.');
+    } catch (e: any) {
+      alert('❌ 변경 실패: ' + e.message);
+    }
+  };
+
   const handleDeleteFile = async (key: string, name: string) => {
     if (!confirm(`"${name}" 파일을 정말 삭제하시겠습니까?`)) return;
     setIsDeleting(`file-${key}`);
@@ -328,7 +361,8 @@ const AdminPage: React.FC = () => {
       location: item.location || '',
       meaning: item.meaning || '',
       category: item.category || '현판',
-      date: item.date || ''
+      date: item.date || '',
+      isPrivate: item.isPrivate === true
     });
     
     let existing: string[] = [];
@@ -439,6 +473,7 @@ const AdminPage: React.FC = () => {
           author: editForm.author,
           location: editForm.location,
           date: editForm.date,
+          isPrivate: editForm.isPrivate === true,
           finalImages,
           ...(editType === 'photos' ? { video: finalVideo ?? '' } : {}),
         }),
@@ -547,7 +582,7 @@ const AdminPage: React.FC = () => {
 
   // --- 농부일기 올리기 관련 상태 ---
   // date: 일기를 쓴 날. 비워 두면 오늘 날짜로 저장됩니다.
-  const [diaryForm, setDiaryForm] = useState({ title: "", content: "", date: todayKst() });
+  const [diaryForm, setDiaryForm] = useState({ title: "", content: "", date: todayKst(), isPrivate: false });
   const [diaryImages, setDiaryImages] = useState<FileList | null>(null);
   const [diaryVideo, setDiaryVideo] = useState<File | null>(null);
   const [diaryPreviewImages, setDiaryPreviewImages] = useState<string[]>([]);
@@ -578,6 +613,7 @@ const AdminPage: React.FC = () => {
         body: JSON.stringify({
           ...poemForm,
           imageUrl: finalImageUrl,
+          isPrivate: poemPrivate,
         }),
       });
       const data = await res.json();
@@ -585,6 +621,7 @@ const AdminPage: React.FC = () => {
       if (Array.isArray(data.items)) setPoemList(data.items);
       alert("✅ 시가 성공적으로 등록되었습니다! 사이트에 바로 반영됩니다.");
       setPoemForm({ ...poemForm });
+      setPoemPrivate(false);
     } catch (e: any) {
       alert("❌ 오류: " + e.message);
     } finally {
@@ -611,6 +648,7 @@ const AdminPage: React.FC = () => {
           imageUrl: uploadedUrl,
           opacity: 0,
           type: 'image',
+          isPrivate: poemPrivate,
         }),
       });
       const data = await res.json();
@@ -620,6 +658,7 @@ const AdminPage: React.FC = () => {
       setImageUploadForm({ author: '박노해 시인' });
       setImageUploadFile(null);
       setImagePreview('');
+      setPoemPrivate(false);
       if (imageUploadInputRef.current) imageUploadInputRef.current.value = '';
     } catch (e: any) {
       alert('❌ 오류: ' + e.message);
@@ -694,7 +733,8 @@ const AdminPage: React.FC = () => {
           imageUrl: uploadedUrls[0] || "",
           imageUrls: uploadedUrls,
           video: videoUrl,
-          location: photoForm.location || ""
+          location: photoForm.location || "",
+          isPrivate: photoForm.isPrivate === true,
         }),
       });
       const data = await res.json();
@@ -705,7 +745,7 @@ const AdminPage: React.FC = () => {
         videoUrl ? '동영상 1개' : '',
       ].filter(Boolean).join(' + ');
       alert(`✅ 일상 ${mediaLabel}${trimmedContent ? '과 글이' : '이'} 등록되었습니다! 사이트에 바로 반영됩니다.`);
-      setPhotoForm({ title: "", location: "", content: "" });
+      setPhotoForm({ title: "", location: "", content: "", isPrivate: false });
       setPhotoWithText(false);
       setPhotoImageFiles([]);
       photoPreviews.forEach(url => URL.revokeObjectURL(url));
@@ -882,13 +922,14 @@ const AdminPage: React.FC = () => {
           image: imagePath,
           images: uploadedImagePaths,
           video: videoUrl,
+          isPrivate: diaryForm.isPrivate === true,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '일기 등록에 실패했습니다.');
       if (Array.isArray(data.items)) setDiaryList(data.items);
       alert("✅ 농부일기가 등록되었습니다! 사이트에 바로 반영됩니다.");
-      setDiaryForm({ title: "", content: "", date: todayKst() });
+      setDiaryForm({ title: "", content: "", date: todayKst(), isPrivate: false });
       setDiaryImages(null);
       setDiaryVideo(null);
       if (diaryImageInputRef.current) diaryImageInputRef.current.value = "";
@@ -1128,6 +1169,14 @@ const AdminPage: React.FC = () => {
                       </div>
                     </div>
 
+                    <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-all ${poemPrivate ? 'border-amber-300 bg-amber-50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}`}>
+                      <input type="checkbox" checked={poemPrivate} onChange={e => setPoemPrivate(e.target.checked)} className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                        <span className="block text-xs text-gray-500 mt-0.5">체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자 화면과 공유 링크에서 숨겨집니다.</span>
+                      </span>
+                    </label>
+
                     <button
                       onClick={handleImagePoemSubmit}
                       disabled={isImageUploading || !imageUploadFile}
@@ -1323,6 +1372,13 @@ const AdminPage: React.FC = () => {
 
               {/* 시 등록하기 및 이미지 다운로드 버튼 */}
               <div className="space-y-2.5">
+                <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-all ${poemPrivate ? 'border-amber-300 bg-amber-50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}`}>
+                  <input type="checkbox" checked={poemPrivate} onChange={e => setPoemPrivate(e.target.checked)} className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자 화면과 공유 링크에서 숨겨집니다.</span>
+                  </span>
+                </label>
                 <button 
                   onClick={handlePoemSubmit} 
                   disabled={isPoemSubmitting} 
@@ -1365,10 +1421,13 @@ const AdminPage: React.FC = () => {
                 {poemList.map((p: any) => (
                   <div key={p.id} className="group bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
                     {/* 1. 제목 (있을 때만 표시) */}
-                    <div className="px-5 py-3 h-12 flex items-center border-b border-gray-50">
+                    <div className="px-5 py-3 h-12 flex items-center gap-2 border-b border-gray-50">
                       <p className="font-black text-sm text-gray-800 truncate">
                         {p.title || ''}
                       </p>
+                      {p.isPrivate === true && (
+                        <span className="ml-auto shrink-0 text-xs font-black text-amber-800 bg-amber-100 border border-amber-300/70 px-2 py-0.5 rounded-full">🔒 나만 보기</span>
+                      )}
                     </div>
 
                     {/* 2. 내용 (배경과 함께 미리보기) */}
@@ -1394,8 +1453,16 @@ const AdminPage: React.FC = () => {
                         {p.editHistory && <span className="text-xs text-blue-400 bg-blue-50 px-2 py-0.5 rounded-full font-bold">✏️ 수정됨</span>}
                       </div>
 
-                      {/* 4. 수정 / 삭제 버튼 */}
+                      {/* 4. 비공개 전환 / 수정 / 삭제 버튼 */}
                       <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePrivate('poems', p)}
+                          className={`flex-1 py-3 text-xs font-black rounded-2xl border transition-all ${p.isPrivate === true ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-gray-50 text-gray-600 border-transparent hover:bg-amber-50 hover:text-amber-800 hover:border-amber-100'}`}
+                          title={p.isPrivate === true ? '전체 공개로 전환' : '나만 보기로 전환'}
+                        >
+                          {p.isPrivate === true ? '🔓 공개' : '🔒 나만 보기'}
+                        </button>
                         <button 
                           onClick={() => openEdit('poems', p)} 
                           className="flex-1 py-3 bg-gray-50 text-gray-700 text-xs font-black rounded-2xl hover:bg-blue-50 hover:text-blue-600 transition-all border border-transparent hover:border-blue-100"
@@ -1462,6 +1529,14 @@ const AdminPage: React.FC = () => {
                   </div>
                 </div>
                 
+                <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-all ${diaryForm.isPrivate ? 'border-amber-300 bg-amber-50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}`}>
+                  <input type="checkbox" checked={diaryForm.isPrivate} onChange={e => setDiaryForm({ ...diaryForm, isPrivate: e.target.checked })} className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자 화면과 공유 링크에서 숨겨집니다.</span>
+                  </span>
+                </label>
+
                 <button type="submit" disabled={isDiarySubmitting} className="w-full bg-green-600 text-white font-black py-6 rounded-[24px] hover:bg-green-700 shadow-2xl shadow-green-100 transition-all text-xl mt-4">
                   {isDiarySubmitting ? "전송 중..." : "🌿 기록 완료"}
                 </button>
@@ -1528,7 +1603,12 @@ const AdminPage: React.FC = () => {
                           : <div className="w-12 h-12 rounded-xl bg-gray-200 flex items-center justify-center text-gray-400 text-xl flex-shrink-0">📷</div>
                         }
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-sm text-gray-800 truncate">{d.title}</p>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <p className="font-black text-sm text-gray-800 truncate">{d.title}</p>
+                            {d.isPrivate === true && (
+                              <span className="shrink-0 text-xs font-black text-amber-800 bg-amber-100 border border-amber-300/70 px-2 py-0.5 rounded-full">🔒 나만 보기</span>
+                            )}
+                          </div>
                           <p className="text-xs text-gray-400 mt-0.5">{d.date}</p>
                           {d.content && <p className="text-xs text-gray-500 mt-0.5 truncate">{d.content.slice(0,40)}{d.content.length > 40 ? '...' : ''}</p>}
                           {d.editHistory && <p className="text-xs text-blue-400 mt-0.5 truncate">✏️ {d.editHistory[d.editHistory.length-1]?.date}</p>}
@@ -1536,6 +1616,14 @@ const AdminPage: React.FC = () => {
                       </div>
                       {/* 아랫줄: 버튼 */}
                       <div className="flex border-t border-gray-100">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePrivate('diaries', d)}
+                          className={`flex-1 py-2.5 text-xs font-black transition-all border-r border-gray-100 ${d.isPrivate === true ? 'text-amber-800 bg-amber-50 hover:bg-amber-100' : 'text-gray-600 hover:bg-amber-50 hover:text-amber-800'}`}
+                          title={d.isPrivate === true ? '전체 공개로 전환' : '나만 보기로 전환'}
+                        >
+                          {d.isPrivate === true ? '🔓 공개' : '🔒 나만 보기'}
+                        </button>
                         <button onClick={() => openEdit('diaries', d)} className="flex-1 py-2.5 text-xs font-black text-blue-500 hover:bg-blue-50 transition-all border-r border-gray-100">✏️ 수정</button>
                         <button onClick={() => handleDelete('diaries', d.id)} disabled={isDeleting === `diaries-${d.id}`} className="flex-1 py-2.5 text-xs font-black text-red-400 hover:bg-red-50 transition-all">
                           {isDeleting === `diaries-${d.id}` ? '삭제중...' : '🗑 삭제'}
@@ -1617,6 +1705,13 @@ const AdminPage: React.FC = () => {
                     />
                   </div>
                 )}
+                <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-all ${photoForm.isPrivate ? 'border-amber-300 bg-amber-50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}`}>
+                  <input type="checkbox" checked={photoForm.isPrivate} onChange={e => setPhotoForm({...photoForm, isPrivate: e.target.checked})} className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자 화면과 공유 링크에서 숨겨집니다.</span>
+                  </span>
+                </label>
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">
@@ -1910,6 +2005,11 @@ const AdminPage: React.FC = () => {
                           {p.date}
                         </div>
                         <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
+                          {p.isPrivate === true && (
+                            <div className="bg-amber-500/95 text-white text-xs font-black px-2 py-1 rounded-full shadow">
+                              🔒 나만 보기
+                            </div>
+                          )}
                           {count > 1 && (
                             <div className="bg-green-600/90 text-white text-xs font-black px-2 py-1 rounded-full shadow">
                               📷 {count}장
@@ -1930,7 +2030,15 @@ const AdminPage: React.FC = () => {
                             <p className="text-xs text-gray-600 mt-2 line-clamp-2 whitespace-pre-wrap">{p.content}</p>
                           )}
                         </div>
-                        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-50">
+                        <div className="flex gap-1.5 mt-4 pt-4 border-t border-gray-50">
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePrivate('photos', p)}
+                            className={`flex-1 py-2 text-xs font-black rounded-xl transition-colors ${p.isPrivate === true ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-gray-50 text-gray-600 hover:bg-amber-50 hover:text-amber-800'}`}
+                            title={p.isPrivate === true ? '전체 공개로 전환' : '나만 보기로 전환'}
+                          >
+                            {p.isPrivate === true ? '🔓 공개' : '🔒 나만 보기'}
+                          </button>
                           <button onClick={() => openEdit('photos', p)} className="flex-1 py-2 text-xs font-black bg-gray-50 text-gray-600 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors">수정</button>
                           <button onClick={() => handleDelete('photos', p.id)} disabled={isDeleting === `photos-${p.id}`} className="flex-1 py-2 text-xs font-black bg-gray-50 text-red-400 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
                             {isDeleting === `photos-${p.id}` ? '삭제중' : '삭제'}
@@ -2603,6 +2711,20 @@ const AdminPage: React.FC = () => {
                     </p>
                   )}
                 </div>
+              )}
+              {editType !== 'signboards' && (
+                <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-all ${editForm.isPrivate ? 'border-amber-300 bg-amber-50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}`}>
+                  <input
+                    type="checkbox"
+                    checked={editForm.isPrivate}
+                    onChange={e => setEditForm({ ...editForm, isPrivate: e.target.checked })}
+                    className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자 화면과 공유 링크에서 숨겨집니다.</span>
+                  </span>
+                </label>
               )}
               {editItem.editHistory && editItem.editHistory.length > 0 && (
                 <div className="bg-gray-50 p-3 rounded-xl">

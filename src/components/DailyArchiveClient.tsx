@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import DailyPhotoUploadModal from "@/components/DailyPhotoUploadModal";
+import AdminModeBar, { AdminPrivateFilter, PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 import { webImageUrl } from "@/lib/webImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
@@ -15,11 +18,15 @@ interface PhotoEntry {
   date?: string;
   location?: string;
   video?: string;
+  isPrivate?: boolean;
 }
 
 export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: PhotoEntry[] }) {
-  const [photos, setPhotos] = useState<PhotoEntry[]>(initialPhotos || []);
+  // 정적 JSON(initialPhotos)에 비공개 표시가 있는 항목이 있으면 일반 화면에는 내보내지 않습니다.
+  const [photos, setPhotos] = useState<PhotoEntry[]>((initialPhotos || []).filter((p) => !isPrivateItem(p)));
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [filter, setFilter] = useState<"all" | "private">("all");
+  const { status, isAdmin, adminPassword } = useAdminSession();
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [lightbox, setLightbox] = useState<{
     urls: string[];
@@ -30,11 +37,17 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
   } | null>(null);
 
   useEffect(() => {
+    // 관리자 여부를 확인한 뒤 목록을 불러옵니다. (관리자만 비공개 글 포함)
+    if (status === "checking") return;
     let active = true;
-    fetch(`/api/content/photos?_t=${Date.now()}`, { cache: "no-store" })
+    fetch(`/api/content/photos?_t=${Date.now()}`, {
+      cache: "no-store",
+      headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+        if (active && data && Array.isArray(data.items)) {
+          // 서버 응답이 기준 — 비공개 글만 남아 빈 목록이어도 이전 목록을 그대로 두지 않습니다.
           setPhotos(data.items);
         }
       })
@@ -42,7 +55,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, isAdmin, adminPassword]);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -67,10 +80,18 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
     setExpandedIds((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const privateCount = photos.filter((p) => isPrivateItem(p)).length;
+  const effectiveFilter = isAdmin ? filter : "all";
+  const visiblePhotos =
+    effectiveFilter === "private" ? photos.filter((p) => isPrivateItem(p)) : photos;
+
   return (
     <>
+      {/* 관리자 인증 상태 (비로그인 방문자에게는 작은 로그인 링크만 보입니다) */}
+      <AdminModeBar status={status} className="mb-1" />
+
       {/* 나의 일상에서 바로 사진과 글을 올리는 버튼 */}
-      <div className="flex justify-center mb-7 sm:mb-9">
+      <div className="flex flex-col items-center gap-3 mb-7 sm:mb-9">
         <button
           type="button"
           onClick={() => setUploadOpen(true)}
@@ -79,6 +100,14 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
           <span aria-hidden="true">🎬</span>
           <span>사진 · 영상 · 글 바로 올리기</span>
         </button>
+        {isAdmin && (
+          <AdminPrivateFilter
+            value={effectiveFilter}
+            onChange={setFilter}
+            allCount={photos.length}
+            privateCount={privateCount}
+          />
+        )}
       </div>
 
       {!photos || photos.length === 0 ? (
@@ -94,9 +123,15 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
             📸 첫 일상 올리기
           </button>
         </div>
+      ) : visiblePhotos.length === 0 ? (
+        <div className="rounded-3xl bg-white/80 border border-primary/10 p-12 text-center">
+          <p className="text-base font-serif font-bold text-foreground/70">
+            비공개로 설정된 나의 일상이 아직 없습니다.
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {photos.map((photo, index) => {
+          {visiblePhotos.map((photo, index) => {
             const rawUrls =
               photo.imageUrls && photo.imageUrls.length > 0
                 ? photo.imageUrls
@@ -113,6 +148,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
               .filter(Boolean)
               .join(" · ");
             const cardKey = String(photo.id || index);
+            const isPrivate = isPrivateItem(photo);
             const isLongContent = content.length > 120 || content.split("\n").length > 3;
             const isExpanded = !!expandedIds[cardKey];
 
@@ -216,23 +252,28 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                 <div className="p-4 sm:p-5 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="t-h2 text-foreground truncate">{title}</h2>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="t-h2 text-foreground truncate">{title}</h2>
+                        {isPrivate && <PrivateBadge />}
+                      </div>
                       {meta && (
                         <p className="t-caption text-foreground/65 font-medium mt-1 truncate">
                           {meta}
                         </p>
                       )}
                     </div>
-                    <div className="shrink-0">
-                      <KakaoShareButton
-                        title={`[참농꾼 오늘의 일상] ${title}`}
-                        text={content ? content.slice(0, 70) : meta || "거제도 농부의 소소한 하루 기록"}
-                        url="/daily"
-                        imageUrl={urls[0]}
-                        label="공유"
-                        compact
-                      />
-                    </div>
+                    {!isPrivate && (
+                      <div className="shrink-0">
+                        <KakaoShareButton
+                          title={`[참농꾼 오늘의 일상] ${title}`}
+                          text={content ? content.slice(0, 70) : meta || "거제도 농부의 소소한 하루 기록"}
+                          url="/daily"
+                          imageUrl={urls[0]}
+                          label="공유"
+                          compact
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {content && (

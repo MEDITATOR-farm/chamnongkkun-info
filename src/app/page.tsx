@@ -29,10 +29,13 @@ export const metadata: Metadata = {
 
 export default function Home() {
   let diaries = readJson(path.join(process.cwd(), "public/data/diaries.json"));
+  // 🔒 나만 보기(비공개) 표시가 있는 항목은 홈 미리보기에서도 제외합니다.
+  const isPublic = (item: any) => !!item && item.isPrivate !== true;
+  diaries = diaries.filter(isPublic);
   diaries = diaries.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
-  const poems = readJson(path.join(process.cwd(), "public/data/poems.json"));
-  const photos = readJson(path.join(process.cwd(), "public/data/photos.json"));
+  const poems = readJson(path.join(process.cwd(), "public/data/poems.json")).filter(isPublic);
+  const photos = readJson(path.join(process.cwd(), "public/data/photos.json")).filter(isPublic);
   const idioms365 = readJson(path.join(process.cwd(), "public/data/idioms-365.json"));
   const analects = readJson(path.join(process.cwd(), "public/data/analects.json"));
   const daodejing = readJson(path.join(process.cwd(), "public/data/daodejing.json"));

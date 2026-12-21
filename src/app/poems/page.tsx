@@ -4,23 +4,38 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import AdminModeBar, { AdminPrivateFilter, PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 
 export default function PoemsPage() {
   const [poems, setPoems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLocal, setIsLocal] = useState(false);
+  const [filter, setFilter] = useState<"all" | "private">("all");
+  const { status, isAdmin, adminPassword } = useAdminSession();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   // 시 목록 가져오기 (클라이언트 측에서 실시간 KV 우선, 로컬은 정적 JSON 보조)
   useEffect(() => {
     setIsLocal(window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  }, []);
+
+  useEffect(() => {
+    // 관리자 여부를 확인한 뒤 불러옵니다. (관리자만 비공개 시 포함)
+    if (status === "checking") return;
+    let active = true;
 
     const loadPoems = async () => {
       try {
-        const res = await fetch("/api/content/poems?_t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch("/api/content/poems?_t=" + Date.now(), {
+          cache: "no-store",
+          headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+        });
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data.items)) {
+          if (active && Array.isArray(data.items)) {
+            // 서버 응답이 기준 — 비공개 시만 남아 빈 목록이어도 정적 JSON으로 대신하지 않습니다.
             setPoems([...data.items].sort((a: any, b: any) => b.id - a.id));
             setLoading(false);
             return;
@@ -29,21 +44,31 @@ export default function PoemsPage() {
       } catch {
         /* fallback */
       }
+      if (!active) return;
       try {
         const res = await fetch("/data/poems.json?t=" + Date.now());
         const data = await res.json();
-        setPoems([...data].sort((a: any, b: any) => b.id - a.id));
+        // 정적 JSON 보조 경로에서도 비공개 표시가 있는 시는 빼고 보여 줍니다.
+        setPoems([...data].filter((p: any) => !isPrivateItem(p)).sort((a: any, b: any) => b.id - a.id));
       } catch (err) {
         console.error("데이터 로드 실패:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     loadPoems();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [status, isAdmin, adminPassword]);
+
+  const privateCount = poems.filter((p) => isPrivateItem(p)).length;
+  const effectiveFilter = isAdmin ? filter : "all";
+  const visiblePoems =
+    effectiveFilter === "private" ? poems.filter((p) => isPrivateItem(p)) : poems;
 
   // 현재 선택된 시 객체
-  const selectedPoem = selectedIndex !== null ? poems[selectedIndex] : null;
+  const selectedPoem = selectedIndex !== null ? visiblePoems[selectedIndex] : null;
 
   // 카톡 공유용 주소 — /api/poems/share/:id 가 그 시의 그림·작가·날짜로 미리보기 카드를 만들어 줍니다.
   // 그림 시는 제목 없이 '박노해 시인'만 있어 카드 제목이 모두 같아지므로, 날짜를 붙여 구분합니다.
@@ -67,25 +92,25 @@ export default function PoemsPage() {
 
   // 공유 링크(/poems#poem-:id)로 들어오면 그 시를 바로 펼칩니다.
   useEffect(() => {
-    if (!poems.length) return;
+    if (!visiblePoems.length) return;
     const match = window.location.hash.match(/^#poem-(.+)$/);
     if (!match) return;
     const targetId = decodeURIComponent(match[1]);
-    const idx = poems.findIndex((p) => String(p.id) === targetId);
+    const idx = visiblePoems.findIndex((p) => String(p.id) === targetId);
     if (idx >= 0) setSelectedIndex(idx);
-  }, [poems]);
+  }, [poems, effectiveFilter, isAdmin]);
 
   // 이전 시로 이동
   const goPrev = useCallback(() => {
     if (selectedIndex === null) return;
-    setSelectedIndex(prev => (prev! > 0 ? prev! - 1 : poems.length - 1));
-  }, [selectedIndex, poems.length]);
+    setSelectedIndex(prev => (prev! > 0 ? prev! - 1 : visiblePoems.length - 1));
+  }, [selectedIndex, visiblePoems.length]);
 
   // 다음 시로 이동
   const goNext = useCallback(() => {
     if (selectedIndex === null) return;
-    setSelectedIndex(prev => (prev! < poems.length - 1 ? prev! + 1 : 0));
-  }, [selectedIndex, poems.length]);
+    setSelectedIndex(prev => (prev! < visiblePoems.length - 1 ? prev! + 1 : 0));
+  }, [selectedIndex, visiblePoems.length]);
 
   // 키보드 방향키로도 이동 가능하게
   useEffect(() => {
@@ -113,6 +138,20 @@ export default function PoemsPage() {
         <h1 className="t-h1" style={{ color: "#3d3228" }}>지난 시 모음</h1>
         <p className="t-body" style={{ color: "#5a5a5a", marginTop: 12 }}>지금까지 참농꾼이 모아 둔 소중한 시들입니다.</p>
 
+        {/* 관리자 인증 상태 (비로그인 방문자에게는 작은 로그인 링크만 보입니다) */}
+        <AdminModeBar status={status} className="mt-4" />
+
+        {isAdmin && (
+          <div className="mt-3">
+            <AdminPrivateFilter
+              value={effectiveFilter}
+              onChange={(next) => { setFilter(next); setSelectedIndex(null); }}
+              allCount={poems.length}
+              privateCount={privateCount}
+            />
+          </div>
+        )}
+
         {/* 관리자 시 등록 페이지 바로가기 */}
         {isLocal && (
           <div style={{ marginTop: 24 }}>
@@ -137,12 +176,13 @@ export default function PoemsPage() {
         <p style={{ textAlign: "center", padding: "50px" }}>시를 불러오는 중입니다... ☕</p>
       ) : (
         <div style={gridStyle}>
-          {poems.map((poem, index) => {
+          {visiblePoems.map((poem, index) => {
             // 배경색이 없거나 흰색인 경우 기본 크림색 배경 적용
             const bg = poem.bgColor && poem.bgColor !== "#ffffff" && poem.bgColor !== "#FFFFFF"
               ? poem.bgColor
               : "#fdf6ee";
             const textCol = poem.textColor || "#3d3228";
+            const poemIsPrivate = isPrivateItem(poem);
 
             // 사진 시는 높이를 자동으로, 글 시는 고정 높이 사용
             const isImagePoem = !!(poem.type === "image" || poem.imageUrl);
@@ -156,6 +196,11 @@ export default function PoemsPage() {
                 position: "relative",
                 border: `1px solid ${bg === "#fdf6ee" ? "#e8d5b7" : "transparent"}`,
               }} onClick={() => setSelectedIndex(index)}>
+                {poemIsPrivate && (
+                  <div style={{ position: "absolute", top: 14, right: 14 }}>
+                    <PrivateBadge />
+                  </div>
+                )}
                 <div style={{ fontSize: 12, letterSpacing: 2, marginBottom: 8, opacity: 0.7 }}>
                   {poem.mood || "오늘의 시집"}
                 </div>
@@ -191,11 +236,13 @@ export default function PoemsPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 8 }}>
                   <div style={{ fontSize: 12, opacity: 0.5 }}>{poem.date}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                    <KakaoShareButton
-                      {...shareProps(poem)}
-                      label={`${poem.title || poem.author || "이 시"} 공유하기`}
-                      compact
-                    />
+                    {!poemIsPrivate && (
+                      <KakaoShareButton
+                        {...shareProps(poem)}
+                        label={`${poem.title || poem.author || "이 시"} 공유하기`}
+                        compact
+                      />
+                    )}
                     <div style={{ fontSize: 13, fontWeight: "bold", opacity: 0.75, display: "inline-flex", alignItems: "center", minHeight: 32 }}>크게 보기 🔍</div>
                   </div>
                 </div>
@@ -205,8 +252,10 @@ export default function PoemsPage() {
         </div>
       )}
 
-      {!loading && poems.length === 0 && (
-        <p style={{ textAlign: "center", color: "#888", padding: "100px 0" }}>아직 등록된 시가 없네요. 📖</p>
+      {!loading && visiblePoems.length === 0 && (
+        <p style={{ textAlign: "center", color: "#888", padding: "100px 0" }}>
+          {effectiveFilter === "private" ? "🔒 비공개로 설정된 시가 아직 없습니다." : "아직 등록된 시가 없네요. 📖"}
+        </p>
       )}
 
       {/*
@@ -285,7 +334,7 @@ export default function PoemsPage() {
               letterSpacing: 2,
               opacity: 0.8,
             }}>
-              {selectedIndex! + 1} / {poems.length}
+              {selectedIndex! + 1} / {visiblePoems.length}
             </div>
 
             {/* 스크롤 가능한 본문 영역 — 모바일은 좌우 여백을 줄여 그림이 화면 폭에 맞게 크게 보이도록 */}
@@ -362,11 +411,13 @@ export default function PoemsPage() {
               <button onClick={goPrev} className="flex-1 sm:flex-none" style={bottomNavBtn}>
                 ← 이전 시
               </button>
-              <KakaoShareButton
-                {...shareProps(selectedPoem)}
-                label="이 시 공유하기"
-                compact
-              />
+              {!isPrivateItem(selectedPoem) && (
+                <KakaoShareButton
+                  {...shareProps(selectedPoem)}
+                  label="이 시 공유하기"
+                  compact
+                />
+              )}
               <span className="hidden sm:inline whitespace-nowrap" style={{ fontSize: 12, color: "#ccc", flexShrink: 0 }}>
                 ← → 방향키로도 이동
               </span>

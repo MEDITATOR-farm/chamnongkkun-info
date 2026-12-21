@@ -2,17 +2,26 @@
 
 import { useState, useEffect } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
+import { PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 
 export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] }) {
-  const [poems, setPoems] = useState<any[]>(initialPoems || []);
+  // 정적 JSON에 비공개 표시가 있는 시는 일반 화면에 내보내지 않습니다.
+  const [poems, setPoems] = useState<any[]>((initialPoems || []).filter((p) => !isPrivateItem(p)));
   const [currentIndex, setCurrentIndex] = useState(0);
+  const { status, isAdmin, adminPassword } = useAdminSession();
 
   useEffect(() => {
+    if (status === "checking") return;
     let active = true;
-    fetch(`/api/content/poems?_t=${Date.now()}`, { cache: "no-store" })
+    fetch(`/api/content/poems?_t=${Date.now()}`, {
+      cache: "no-store",
+      headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+        if (active && data && Array.isArray(data.items)) {
           setPoems(data.items);
           setCurrentIndex(0);
         }
@@ -21,7 +30,7 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, isAdmin, adminPassword]);
 
   if (!poems || poems.length === 0) {
     return (
@@ -34,9 +43,15 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
   const poem = poems[currentIndex];
   const opacity = poem.opacity ?? 35;
   const hasBg = !!(poem.imageUrl && !poem.imageUrl.startsWith("data:"));
+  const poemIsPrivate = isPrivateItem(poem);
 
   return (
     <div className="flex flex-col gap-0">
+      {poemIsPrivate && (
+        <div className="flex justify-end mb-2 px-1">
+          <PrivateBadge />
+        </div>
+      )}
 
       {/* ── 시 카드 ──
           · 그림 시(완성 이미지)는 그림을 잘라내지 않고 원본 비율 그대로 보여 줍니다.
@@ -143,19 +158,21 @@ export default function DailyPoemClient({ poems: initialPoems }: { poems: any[] 
           </button>
         </div>
 
-        <div className="flex justify-end">
-          <KakaoShareButton
-            title={poem.title ? `[오늘의 시] ${poem.title}` : `[오늘의 시] ${poem.author || "거제의 시인"}`}
-            text={
-              poem.content
-                ? String(poem.content).replace(/\s+/g, " ").slice(0, 90)
-                : `${poem.author || "참농꾼"} · ${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`
-            }
-            url={`/api/poems/share/${poem.id}`}
-            imageUrl={hasBg && !/\.webp(\?|$)/i.test(poem.imageUrl) ? poem.imageUrl : "/og/og-poem.png"}
-            label="이 시 공유하기"
-          />
-        </div>
+        {!poemIsPrivate && (
+          <div className="flex justify-end">
+            <KakaoShareButton
+              title={poem.title ? `[오늘의 시] ${poem.title}` : `[오늘의 시] ${poem.author || "거제의 시인"}`}
+              text={
+                poem.content
+                  ? String(poem.content).replace(/\s+/g, " ").slice(0, 90)
+                  : `${poem.author || "참농꾼"} · ${poem.date || "오늘"} · 참농꾼이 전하는 시 한 편`
+              }
+              url={`/api/poems/share/${poem.id}`}
+              imageUrl={hasBg && !/\.webp(\?|$)/i.test(poem.imageUrl) ? poem.imageUrl : "/og/og-poem.png"}
+              label="이 시 공유하기"
+            />
+          </div>
+        )}
       </div>
 
     </div>

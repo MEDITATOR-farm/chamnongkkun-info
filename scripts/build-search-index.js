@@ -75,7 +75,8 @@ async function buildIndex() {
   // 3. 농부일기 (diaries.json)
   const diaries = readJsonSafe(path.join(DATA_DIR, 'diaries.json'));
   if (Array.isArray(diaries)) {
-    diaries.forEach(item => {
+    // 🔒 나만 보기(비공개) 일기는 검색 색인에 넣지 않습니다.
+    diaries.filter(item => item && item.isPrivate !== true).forEach(item => {
       index.push({
         type: 'diary',
         category: '농부일기',

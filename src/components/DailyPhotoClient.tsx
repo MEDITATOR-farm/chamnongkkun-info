@@ -4,6 +4,9 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import DailyPhotoUploadModal, { DailyPhotoItem } from "@/components/DailyPhotoUploadModal";
+import AdminModeBar, { PrivateBadge } from "@/components/AdminModeBar";
+import { useAdminSession } from "@/hooks/useAdminSession";
+import { contentFetchHeaders, isPrivateItem } from "@/lib/adminSession";
 import { webImageUrl } from "@/lib/webImage";
 import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
@@ -30,6 +33,7 @@ function DailyPhotoCard({
   const currentUrl = urls[safeIdx] || "";
   const title = photo.title?.trim() || "";
   const content = photo.content?.trim() || "";
+  const isPrivate = isPrivateItem(photo);
   const isLongContent = content.length > 160 || content.split("\n").length > 4;
   const meta = [photo.location ? `📍 ${photo.location}` : "", photo.date || ""]
     .filter(Boolean)
@@ -37,12 +41,12 @@ function DailyPhotoCard({
 
   if (urls.length === 0 && !videoUrl) return null;
 
-  const shareButton = (
+  const shareButton = isPrivate ? null : (
     <KakaoShareButton
       title={`[참농꾼 오늘의 일상] ${title || "거제도의 하루"}`}
       text={
         content
-          ? content.slice(0, 70)
+          ? content.slice(0, 75)
           : photo.location
             ? `📍 ${photo.location} (${photo.date})`
             : photo.date || ""
@@ -62,10 +66,14 @@ function DailyPhotoCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               {title && (
-                <h3 className="font-serif font-black text-xl sm:text-2xl text-foreground">
-                  {title}
-                </h3>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-serif font-black text-xl sm:text-2xl text-foreground">
+                    {title}
+                  </h3>
+                  {isPrivate && <PrivateBadge />}
+                </div>
               )}
+              {!title && isPrivate && <PrivateBadge />}
             </div>
             <div className="shrink-0">{shareButton}</div>
           </div>
@@ -126,10 +134,14 @@ function DailyPhotoCard({
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-5 sm:p-7 flex items-end justify-between gap-3 text-white pointer-events-none">
           <div className="flex flex-col justify-end min-w-0">
             {title && (
-              <h3 className="font-serif font-black text-xl sm:text-2xl mb-1.5 drop-shadow-md">
-                {title}
-              </h3>
+              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                <h3 className="font-serif font-black text-xl sm:text-2xl drop-shadow-md">
+                  {title}
+                </h3>
+                {isPrivate && <PrivateBadge />}
+              </div>
             )}
+            {!title && isPrivate && <PrivateBadge className="mb-1.5" />}
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold opacity-90 tracking-wide drop-shadow-md">
               {photo.location ? (
                 <>
@@ -209,8 +221,10 @@ function DailyPhotoCard({
 }
 
 export default function DailyPhotoClient({ photos: initialPhotos }: { photos: DailyPhotoItem[] }) {
-  const [photos, setPhotos] = useState<DailyPhotoItem[]>(initialPhotos || []);
+  // 정적 JSON에 비공개 표시가 있는 항목은 일반 화면에 내보내지 않습니다.
+  const [photos, setPhotos] = useState<DailyPhotoItem[]>((initialPhotos || []).filter((p) => !isPrivateItem(p)));
   const [uploadOpen, setUploadOpen] = useState(false);
+  const { status, isAdmin, adminPassword } = useAdminSession();
   const [lightbox, setLightbox] = useState<{
     urls: string[];
     idx: number;
@@ -220,11 +234,15 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
   } | null>(null);
 
   useEffect(() => {
+    if (status === "checking") return;
     let active = true;
-    fetch(`/api/content/photos?_t=${Date.now()}`, { cache: "no-store" })
+    fetch(`/api/content/photos?_t=${Date.now()}`, {
+      cache: "no-store",
+      headers: contentFetchHeaders(isAdmin ? adminPassword : ""),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data && Array.isArray(data.items) && data.items.length > 0) {
+        if (active && data && Array.isArray(data.items)) {
           setPhotos(data.items);
         }
       })
@@ -232,7 +250,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, isAdmin, adminPassword]);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -260,6 +278,7 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
   return (
     <>
       <div className="w-full flex flex-col gap-4 p-4">
+        <AdminModeBar status={status} className="!p-0 -mb-2" />
         <div className="flex items-center justify-between gap-2 flex-wrap px-1">
           <button
             type="button"

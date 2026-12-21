@@ -20,7 +20,8 @@ function getDiaries(): DiaryRecord[] {
     const filePath = path.join(process.cwd(), "public/data/diaries.json");
     if (!fs.existsSync(filePath)) return [];
     const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    return Array.isArray(data) ? data : [];
+    // 🔒 나만 보기(비공개) 일기는 사이트맵에 넣지 않습니다.
+    return Array.isArray(data) ? data.filter((d: any) => d && d.isPrivate !== true) : [];
   } catch {
     return [];
   }

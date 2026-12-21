@@ -13,6 +13,7 @@ export interface DailyPhotoItem {
   date?: string;
   location?: string;
   video?: string;
+  isPrivate?: boolean;
 }
 
 interface DailyPhotoUploadModalProps {
@@ -92,6 +93,7 @@ export default function DailyPhotoUploadModal({
 
   // 글 쓰기 옵션: 사진만 올리기 / 사진 + 글 함께 올리기
   const [withText, setWithText] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [content, setContent] = useState("");
@@ -172,6 +174,7 @@ export default function DailyPhotoUploadModal({
     setLocation("");
     setContent("");
     setWithText(false);
+    setIsPrivate(false);
     setSubmitError("");
     setProgressText("");
     clearPhotos();
@@ -364,6 +367,7 @@ export default function DailyPhotoUploadModal({
           imageUrls: uploadedUrls,
           video: videoUrl,
           location: location.trim(),
+          isPrivate,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -706,6 +710,24 @@ export default function DailyPhotoUploadModal({
                   />
                 </div>
               )}
+
+              {/* 🔒 나만 보기(비공개) 선택 */}
+              <label className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer transition-colors ${
+                isPrivate ? "border-amber-300 bg-amber-50" : "border-gray-200 bg-white hover:bg-gray-50"
+              }`}>
+                <input
+                  type="checkbox"
+                  checked={isPrivate}
+                  onChange={(e) => setIsPrivate(e.target.checked)}
+                  className="mt-0.5 w-5 h-5 accent-amber-600 cursor-pointer shrink-0"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-black text-gray-800">🔒 나만 보기(비공개)</span>
+                  <span className="block text-xs text-gray-500 mt-0.5 leading-relaxed">
+                    체크하면 관리자로 로그인했을 때만 보이고, 일반 방문자에게는 목록과 공유 링크 모두 숨겨집니다.
+                  </span>
+                </span>
+              </label>
 
               {submitError && (
                 <p className="text-xs sm:text-sm font-bold text-red-600 bg-red-50 rounded-xl px-3.5 py-2.5">

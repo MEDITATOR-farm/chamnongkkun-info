@@ -37,7 +37,8 @@ function loadPhotos() {
   if (!fs.existsSync(filePath)) return [];
   try {
     const data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    return Array.isArray(data) ? data : [];
+    // 🔒 나만 보기(비공개) 표시가 있는 항목은 일반 화면 초기 목록에서도 제외합니다.
+    return Array.isArray(data) ? data.filter((p: any) => p && p.isPrivate !== true) : [];
   } catch {
     return [];
   }
