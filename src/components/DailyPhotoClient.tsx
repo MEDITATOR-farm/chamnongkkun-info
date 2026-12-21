@@ -5,6 +5,7 @@ import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import DailyPhotoUploadModal, { DailyPhotoItem } from "@/components/DailyPhotoUploadModal";
 import { webImageUrl } from "@/lib/webImage";
+import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 function DailyPhotoCard({
   photo,
@@ -20,6 +21,8 @@ function DailyPhotoCard({
         ? [photo.imageUrl]
         : [];
   const urls = rawUrls.map((u) => webImageUrl(u));
+  const videoUrl = videoSrc(photo.video);
+  const posterUrl = videoPosterUrl(photo.video);
   const [activeIdx, setActiveIdx] = useState(0);
   const [expanded, setExpanded] = useState(false);
 
@@ -32,10 +35,51 @@ function DailyPhotoCard({
     .filter(Boolean)
     .join(" · ");
 
-  if (urls.length === 0) return null;
+  if (urls.length === 0 && !videoUrl) return null;
+
+  const shareButton = (
+    <KakaoShareButton
+      title={`[참농꾼 오늘의 일상] ${title || "거제도의 하루"}`}
+      text={
+        content
+          ? content.slice(0, 70)
+          : photo.location
+            ? `📍 ${photo.location} (${photo.date})`
+            : photo.date || ""
+      }
+      url="/daily"
+      imageUrl={urls[0]}
+      label="공유"
+      compact
+    />
+  );
 
   return (
     <div className="w-full bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+      {/* 사진이 없고 동영상만 있는 글: 영상 위에 제목·위치·날짜·공유 버튼을 둡니다 */}
+      {urls.length === 0 && videoUrl && (
+        <div className="flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 pb-3">
+          <div className="flex flex-col min-w-0">
+            {title && (
+              <h3 className="font-serif font-black text-xl sm:text-2xl text-foreground">
+                {title}
+              </h3>
+            )}
+            <div className="mt-1 flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground/70 tracking-wide">
+              {photo.location ? (
+                <>
+                  <span className="flex items-center gap-1">📍 {photo.location}</span>
+                  <span className="opacity-50">·</span>
+                </>
+              ) : null}
+              <span>{photo.date}</span>
+            </div>
+          </div>
+          <div className="shrink-0">{shareButton}</div>
+        </div>
+      )}
+
+      {urls.length > 0 && (
       <div className="aspect-square sm:aspect-video w-full overflow-hidden bg-stone-100 relative group/slider">
         {urls.length > 1 && (
           <>
@@ -95,23 +139,11 @@ function DailyPhotoCard({
             </div>
           </div>
           <div className="pointer-events-auto flex-shrink-0">
-            <KakaoShareButton
-              title={`[참농꾼 오늘의 일상] ${title || "거제도의 하루"}`}
-              text={
-                content
-                  ? content.slice(0, 70)
-                  : photo.location
-                    ? `📍 ${photo.location} (${photo.date})`
-                    : photo.date || ""
-              }
-              url="/daily"
-              imageUrl={urls[0]}
-              label="공유"
-              compact
-            />
+            {shareButton}
           </div>
         </div>
       </div>
+      )}
 
       {/* 여러 장일 때 한눈에 보고 눌러서 바꾸는 썸네일 바 */}
       {urls.length > 1 && (
@@ -131,6 +163,21 @@ function DailyPhotoCard({
               <img src={src} alt={`미리보기 ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" />
             </button>
           ))}
+        </div>
+      )}
+
+      {/* 동영상이 있으면 카드 안에서 바로 재생할 수 있게 보여 줍니다 */}
+      {videoUrl && (
+        <div className={urls.length > 0 ? "border-t border-gray-100 bg-black" : "bg-black"}>
+          <video
+            src={videoUrl}
+            poster={posterUrl || undefined}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={title ? `${title} 영상` : "일상 영상"}
+            className="w-full max-h-[70vh] object-contain block bg-black"
+          />
         </div>
       )}
 
@@ -215,14 +262,14 @@ export default function DailyPhotoClient({ photos: initialPhotos }: { photos: Da
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-primary text-white text-xs sm:text-sm font-bold shadow-sm shadow-primary/15 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-primary text-white text-xs sm:text-sm font-bold shadow-sm shadow-primary/15 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
           >
-            <span>📸</span>
-            <span>사진 · 글 바로 올리기</span>
+            <span aria-hidden="true">🎬</span>
+            <span>사진 · 영상 · 글 바로 올리기</span>
           </button>
           <Link
             href="/daily"
-            className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-primary/8 hover:bg-primary/15 text-xs sm:text-sm text-primary font-bold transition-colors"
+            className="inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-full bg-primary/8 hover:bg-primary/15 text-xs sm:text-sm text-primary font-bold transition-colors"
           >
             <span>지난 일상 모아보기</span>
             <span aria-hidden="true">→</span>

@@ -62,6 +62,7 @@ export async function onRequestGet({ request, env, params }) {
   headers.set('content-type', contentType);
   headers.set('cache-control', 'public, max-age=31536000, immutable');
   headers.set('x-content-type-options', 'nosniff');
+  headers.set('accept-ranges', 'bytes');
 
   if (download) {
     const ascii = originalName.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '');
@@ -69,6 +70,32 @@ export async function onRequestGet({ request, env, params }) {
       'content-disposition',
       `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(originalName)}`
     );
+  }
+
+  // 동영상 탐색(seek)과 아이폰 재생을 위해 바이트 범위 요청(Range)을 지원합니다.
+  const range = request.headers.get('range');
+  if (range) {
+    const total = value.byteLength;
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (match && (match[1] || match[2])) {
+      let start = 0;
+      let end = total - 1;
+      if (match[1] === '') {
+        const suffix = Number(match[2]);
+        if (Number.isFinite(suffix) && suffix > 0) start = Math.max(0, total - suffix);
+      } else {
+        start = Number(match[1]);
+        if (match[2] !== '') end = Math.min(Number(match[2]), total - 1);
+      }
+      if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && start < total) {
+        const chunk = value.slice(start, end + 1);
+        headers.set('content-range', `bytes ${start}-${end}/${total}`);
+        headers.set('content-length', String(chunk.byteLength));
+        return new Response(chunk, { status: 206, headers });
+      }
+      headers.set('content-range', `bytes */${total}`);
+      return new Response(null, { status: 416, headers });
+    }
   }
 
   return new Response(value, { status: 200, headers });

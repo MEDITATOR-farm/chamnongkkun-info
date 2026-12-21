@@ -60,7 +60,7 @@ export default function DailyPage() {
           </Link>
         </div>
         <PageHeader kicker="Daily Moments" title="오늘의 일상" icon="📸">
-          거제도 농장과 바닷가, 하루의 소소한 풍경을 사진과 글로 남긴 기록입니다. 사진을 누르면 크게 보실 수 있습니다.
+          거제도 농장과 바닷가, 하루의 소소한 풍경을 사진과 영상, 글로 남긴 기록입니다. 사진을 누르면 크게 보실 수 있고 영상은 화면에서 바로 재생됩니다.
         </PageHeader>
 
         <DailyArchiveClient initialPhotos={photos} />

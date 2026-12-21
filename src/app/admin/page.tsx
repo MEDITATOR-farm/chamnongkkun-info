@@ -4,6 +4,10 @@ import React, { useState, useEffect, useRef } from "react";
 import exifr from 'exifr';
 
 // 오늘 날짜(한국 기준)를 yyyy-mm-dd로 돌려줍니다. 일기 기본 날짜로 씁니다.
+// Cloudflare KV 한도(24MB) — functions/api/media/upload.js의 MAX_SIZE와 같음
+const MAX_VIDEO_BYTES = 24 * 1024 * 1024;
+const formatVideoSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+
 const todayKst = () =>
   new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -123,8 +127,13 @@ const AdminPage: React.FC = () => {
   const [editExistingImages, setEditExistingImages] = useState<string[]>([]);
   const [editNewImages, setEditNewImages] = useState<File[]>([]);
   const [editNewImagePreviews, setEditNewImagePreviews] = useState<string[]>([]);
+  const [editExistingVideo, setEditExistingVideo] = useState("");
+  const [editNewVideo, setEditNewVideo] = useState<File | null>(null);
+  const [editNewVideoPreview, setEditNewVideoPreview] = useState("");
+  const [editVideoError, setEditVideoError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const editImageRef = useRef<HTMLInputElement>(null);
+  const editVideoRef = useRef<HTMLInputElement>(null);
   const [imageInfo, setImageInfo] = useState<{original: string, resized: string, w: number, h: number} | null>(null);
 
   const [listLoading, setListLoading] = useState(false);
@@ -142,9 +151,13 @@ const AdminPage: React.FC = () => {
   const [photoWithText, setPhotoWithText] = useState(false);
   const [photoImageFiles, setPhotoImageFiles] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [photoVideoFile, setPhotoVideoFile] = useState<File | null>(null);
+  const [photoVideoPreview, setPhotoVideoPreview] = useState("");
+  const [photoVideoError, setPhotoVideoError] = useState("");
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const [photoUploadProgress, setPhotoUploadProgress] = useState("");
   const photoImageInputRef = useRef<HTMLInputElement>(null);
+  const photoVideoInputRef = useRef<HTMLInputElement>(null);
 
   // --- 현판과 글씨 이야기 관련 상태 ---
   const SIGNBOARD_CATEGORIES = ["현판", "주련", "서예·액자", "비석/기타"];
@@ -330,6 +343,12 @@ const AdminPage: React.FC = () => {
     setEditNewImages([]);
     setEditNewImagePreviews([]);
     setEditImage(null);
+    setEditExistingVideo(type === 'photos' && typeof item.video === 'string' ? item.video : "");
+    if (editNewVideoPreview) URL.revokeObjectURL(editNewVideoPreview);
+    setEditNewVideo(null);
+    setEditNewVideoPreview("");
+    setEditVideoError("");
+    if (editVideoRef.current) editVideoRef.current.value = "";
   };
 
   const handleEdit = async () => {
@@ -396,6 +415,17 @@ const AdminPage: React.FC = () => {
         finalImages = [url];
       }
 
+      // 일상: 동영상 유지·제거·새 동영상 교체
+      let finalVideo: string | undefined;
+      if (editType === 'photos') {
+        if (editNewVideo) {
+          const uploaded = await uploadMediaFile(editNewVideo, 'photo_vid');
+          finalVideo = uploaded.url;
+        } else {
+          finalVideo = editExistingVideo;
+        }
+      }
+
       const res = await fetch(`/api/content/${editType}`, {
         method: 'PUT',
         headers: {
@@ -410,6 +440,7 @@ const AdminPage: React.FC = () => {
           location: editForm.location,
           date: editForm.date,
           finalImages,
+          ...(editType === 'photos' ? { video: finalVideo ?? '' } : {}),
         }),
       });
       const data = await res.json();
@@ -419,6 +450,11 @@ const AdminPage: React.FC = () => {
       if (editType === 'poems') setPoemList(updated);
       else if (editType === 'diaries') setDiaryList(updated);
       else if (editType === 'photos') setPhotoList(updated);
+
+      if (editNewVideoPreview) URL.revokeObjectURL(editNewVideoPreview);
+      setEditNewVideo(null);
+      setEditNewVideoPreview("");
+      setEditExistingVideo("");
 
       alert('✅ 수정 완료! 사이트에 즉시 반영되었습니다.');
       setEditItem(null);
@@ -592,10 +628,41 @@ const AdminPage: React.FC = () => {
     }
   };
 
+  const clearPhotoVideo = () => {
+    if (photoVideoPreview) URL.revokeObjectURL(photoVideoPreview);
+    setPhotoVideoFile(null);
+    setPhotoVideoPreview("");
+    setPhotoVideoError("");
+    if (photoVideoInputRef.current) photoVideoInputRef.current.value = "";
+  };
+
+  const handlePhotoVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setPhotoVideoError("");
+    if (file.type && !file.type.startsWith('video/')) {
+      setPhotoVideoError('동영상 파일만 고를 수 있어요. (mp4, mov 등)');
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setPhotoVideoError(`영상 파일이 ${formatVideoSize(file.size)}로 너무 커서 올릴 수 없어요. 24MB 이하로 줄여서 다시 골라주세요.`);
+      return;
+    }
+    if (photoVideoPreview) URL.revokeObjectURL(photoVideoPreview);
+    setPhotoVideoFile(file);
+    setPhotoVideoPreview(URL.createObjectURL(file));
+  };
+
   const handlePhotoSubmit = async () => {
-    if (photoImageFiles.length === 0) return alert('사진 파일을 1장 이상 선택해주세요.');
+    if (photoImageFiles.length === 0 && !photoVideoFile) {
+      return alert('사진이나 동영상을 1개 이상 선택해주세요.');
+    }
+    if (photoVideoFile && photoVideoFile.size > MAX_VIDEO_BYTES) {
+      return alert('동영상은 24MB 이하만 올릴 수 있습니다.');
+    }
     setIsPhotoUploading(true);
-    setPhotoUploadProgress(`0 / ${photoImageFiles.length}장 준비 중...`);
+    setPhotoUploadProgress(photoImageFiles.length > 0 ? `0 / ${photoImageFiles.length}장 준비 중...` : '동영상 준비 중...');
     try {
       const uploadedUrls: string[] = [];
       for (let i = 0; i < photoImageFiles.length; i++) {
@@ -604,6 +671,13 @@ const AdminPage: React.FC = () => {
         const resized = await resizeImage(file, 1400);
         const url = await uploadMediaDataUrl(resized.dataUrl, 'photo', file.name);
         uploadedUrls.push(url);
+      }
+
+      let videoUrl = "";
+      if (photoVideoFile) {
+        setPhotoUploadProgress('동영상 업로드 중...');
+        const uploaded = await uploadMediaFile(photoVideoFile, 'photo_vid');
+        videoUrl = uploaded.url;
       }
 
       setPhotoUploadProgress('일상 기록 저장 중...');
@@ -617,31 +691,60 @@ const AdminPage: React.FC = () => {
         body: JSON.stringify({
           title: photoForm.title,
           content: trimmedContent,
-          imageUrl: uploadedUrls[0],
+          imageUrl: uploadedUrls[0] || "",
           imageUrls: uploadedUrls,
+          video: videoUrl,
           location: photoForm.location || ""
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '등록에 실패했습니다.');
       if (Array.isArray(data.items)) setPhotoList(data.items);
-      alert(
-        trimmedContent
-          ? `✅ 일상 사진 ${uploadedUrls.length}장과 글이 등록되었습니다! 사이트에 바로 반영됩니다.`
-          : `✅ 일상 사진 ${uploadedUrls.length}장이 등록되었습니다! 사이트에 바로 반영됩니다.`
-      );
+      const mediaLabel = [
+        uploadedUrls.length > 0 ? `사진 ${uploadedUrls.length}장` : '',
+        videoUrl ? '동영상 1개' : '',
+      ].filter(Boolean).join(' + ');
+      alert(`✅ 일상 ${mediaLabel}${trimmedContent ? '과 글이' : '이'} 등록되었습니다! 사이트에 바로 반영됩니다.`);
       setPhotoForm({ title: "", location: "", content: "" });
       setPhotoWithText(false);
       setPhotoImageFiles([]);
       photoPreviews.forEach(url => URL.revokeObjectURL(url));
       setPhotoPreviews([]);
       if (photoImageInputRef.current) photoImageInputRef.current.value = "";
+      clearPhotoVideo();
     } catch (e: any) {
       alert('❌ 오류: ' + e.message);
     } finally {
       setIsPhotoUploading(false);
       setPhotoUploadProgress("");
     }
+  };
+
+  // 수정 모달: 새 동영상 선택 / 취소
+  const handleEditVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setEditVideoError("");
+    if (file.type && !file.type.startsWith('video/')) {
+      setEditVideoError('동영상 파일만 고를 수 있어요. (mp4, mov 등)');
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setEditVideoError(`영상 파일이 ${formatVideoSize(file.size)}로 너무 커서 올릴 수 없어요. 24MB 이하로 줄여서 다시 골라주세요.`);
+      return;
+    }
+    if (editNewVideoPreview) URL.revokeObjectURL(editNewVideoPreview);
+    setEditNewVideo(file);
+    setEditNewVideoPreview(URL.createObjectURL(file));
+  };
+
+  const clearEditNewVideo = () => {
+    if (editNewVideoPreview) URL.revokeObjectURL(editNewVideoPreview);
+    setEditNewVideo(null);
+    setEditNewVideoPreview("");
+    setEditVideoError("");
+    if (editVideoRef.current) editVideoRef.current.value = "";
   };
 
   // 일상 사진 개별 삭제 / 순서 변경 도우미
@@ -1451,7 +1554,7 @@ const AdminPage: React.FC = () => {
             <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100 space-y-6">
               <div>
                 <h2 className="text-2xl font-black text-gray-800 tracking-tighter">📸 나의 일상 올리기</h2>
-                <p className="text-gray-400 text-xs font-bold mt-1">사진만 간단히 올리거나, 사진과 함께 글도 쓸 수 있어요</p>
+                <p className="text-gray-400 text-xs font-bold mt-1">사진·동영상을 간단히 올리거나, 함께 글도 쓸 수 있어요</p>
               </div>
 
               <div className="space-y-4">
@@ -1467,7 +1570,7 @@ const AdminPage: React.FC = () => {
                           : "border-gray-100 bg-white text-gray-500 hover:border-gray-200"
                       }`}
                     >
-                      📷 사진만 올리기
+                      📷 사진·영상만 올리기
                     </button>
                     <button
                       type="button"
@@ -1478,7 +1581,7 @@ const AdminPage: React.FC = () => {
                           : "border-gray-100 bg-white text-gray-500 hover:border-gray-200"
                       }`}
                     >
-                      ✍️ 사진 + 글 함께 올리기
+                      ✍️ 사진·영상 + 글 함께 올리기
                     </button>
                   </div>
                 </div>
@@ -1635,13 +1738,64 @@ const AdminPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+
+                {/* 동영상 선택 (1개 · 최대 24MB) */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-black text-gray-400 uppercase tracking-widest block">
+                      동영상 선택 (선택 · 1개 · 최대 24MB)
+                    </label>
+                    {photoVideoFile && (
+                      <button
+                        type="button"
+                        onClick={clearPhotoVideo}
+                        className="text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                      >
+                        동영상 빼기
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    ref={photoVideoInputRef}
+                    className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer"
+                    onChange={handlePhotoVideoChange}
+                  />
+                  <p className="text-xs text-gray-400 mt-1.5">
+                    💡 mp4·mov 영상을 1개 올릴 수 있어요. 24MB가 넘는 영상은 고르는 즉시 안내합니다. 사진 없이 동영상만 올려도 됩니다.
+                  </p>
+                  {photoVideoError && (
+                    <p className="mt-2 text-xs font-bold text-red-600 bg-red-50 rounded-xl px-3.5 py-2.5">
+                      {photoVideoError}
+                    </p>
+                  )}
+                  {photoVideoFile && photoVideoPreview && (
+                    <div className="mt-3 rounded-2xl overflow-hidden border-2 border-gray-100 bg-black">
+                      <video src={photoVideoPreview} controls playsInline preload="metadata" className="w-full max-h-64 object-contain block bg-black" />
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white border-t border-gray-100">
+                        <span className="text-xs font-bold text-gray-600 truncate">
+                          🎬 {photoVideoFile.name} · {formatVideoSize(photoVideoFile.size)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={clearPhotoVideo}
+                          aria-label="선택한 동영상 빼기"
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-red-50 text-red-600 text-xs font-black hover:bg-red-100 cursor-pointer shrink-0"
+                        >
+                          빼기 ✕
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
             <div className="sticky top-12 space-y-6">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">사진 미리보기</span>
+                <span className="text-xs font-black text-gray-400 uppercase tracking-widest">미리보기</span>
               </div>
               
               <div className="bg-white p-6 rounded-3xl shadow-2xl border border-gray-100">
@@ -1686,10 +1840,14 @@ const AdminPage: React.FC = () => {
                         </div>
                       ))}
                     </div>
+                  ) : photoVideoPreview ? (
+                    <div className="absolute inset-0 bg-black flex items-center justify-center">
+                      <video src={photoVideoPreview} controls playsInline preload="metadata" className="w-full h-full object-contain block" />
+                    </div>
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300">
                       <span className="text-4xl mb-2">📸</span>
-                      <p className="text-xs font-bold">사진을 선택하면 표시됩니다</p>
+                      <p className="text-xs font-bold">사진·동영상을 선택하면 표시됩니다</p>
                     </div>
                   )}
                   {/* 하단 정보 오버레이 (미리보기 용) */}
@@ -1712,14 +1870,18 @@ const AdminPage: React.FC = () => {
 
               <button
                 onClick={handlePhotoSubmit}
-                disabled={isPhotoUploading || photoImageFiles.length === 0}
+                disabled={isPhotoUploading || (photoImageFiles.length === 0 && !photoVideoFile)}
                 className="w-full bg-green-500 text-white font-black py-5 rounded-[24px] hover:bg-green-600 shadow-xl shadow-green-100 transition-all text-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isPhotoUploading
                   ? `⏳ ${photoUploadProgress || '업로드 중...'}`
-                  : photoImageFiles.length > 1
-                    ? `🚀 사진 ${photoImageFiles.length}장 한꺼번에 등록하기`
-                    : '🚀 사진 등록하기'}
+                  : photoImageFiles.length > 0 && photoVideoFile
+                    ? `🚀 사진 ${photoImageFiles.length}장 + 동영상 등록하기`
+                    : photoVideoFile
+                      ? '🚀 동영상 등록하기'
+                      : photoImageFiles.length > 1
+                        ? `🚀 사진 ${photoImageFiles.length}장 한꺼번에 등록하기`
+                        : '🚀 사진 등록하기'}
               </button>
             </div>
 
@@ -1733,22 +1895,32 @@ const AdminPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {photoList.map((p: any) => {
                     const count = Array.isArray(p.imageUrls) && p.imageUrls.length > 0 ? p.imageUrls.length : (p.imageUrl ? 1 : 0);
+                    const hasVideo = typeof p.video === 'string' && p.video.length > 0;
                     return (
                     <div key={p.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm flex flex-col">
                       <div className="aspect-square relative overflow-hidden bg-gray-50 border-b border-gray-100">
                         {p.imageUrl ? (
                           <img src={p.imageUrl} alt="" className="w-full h-full object-cover" />
+                        ) : hasVideo ? (
+                          <div className="flex items-center justify-center h-full bg-stone-800 text-white text-3xl">🎬</div>
                         ) : (
                           <div className="flex items-center justify-center h-full text-gray-300 text-3xl">📸</div>
                         )}
                         <div className="absolute top-2 left-2 bg-black/55 text-white text-xs font-bold px-2 py-1 rounded-full backdrop-blur-sm">
                           {p.date}
                         </div>
-                        {count > 1 && (
-                          <div className="absolute top-2 right-2 bg-green-600/90 text-white text-xs font-black px-2 py-1 rounded-full shadow">
-                            📷 {count}장
-                          </div>
-                        )}
+                        <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
+                          {count > 1 && (
+                            <div className="bg-green-600/90 text-white text-xs font-black px-2 py-1 rounded-full shadow">
+                              📷 {count}장
+                            </div>
+                          )}
+                          {hasVideo && (
+                            <div className="bg-black/60 text-white text-xs font-black px-2 py-1 rounded-full shadow">
+                              🎬 영상
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="p-4 flex-1 flex flex-col justify-between">
                         <div>
@@ -2373,6 +2545,65 @@ const AdminPage: React.FC = () => {
                   <p className="text-xs text-gray-400 mt-2">새 사진을 선택하면 교체됩니다.</p>
                 )}
               </div>
+              {editType === 'photos' && (
+                <div>
+                  <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">🎬 동영상 관리 (유지 · 교체 · 제거)</label>
+
+                  {editExistingVideo && !editNewVideo && (
+                    <div className="rounded-2xl overflow-hidden border-2 border-gray-100 bg-black">
+                      <video src={editExistingVideo} controls playsInline preload="metadata" className="w-full max-h-56 object-contain block bg-black" />
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white border-t border-gray-100">
+                        <span className="text-xs font-bold text-gray-500">현재 등록된 동영상</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditExistingVideo("")}
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-red-50 text-red-600 text-xs font-black hover:bg-red-100 cursor-pointer shrink-0"
+                        >
+                          영상 제거
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {editNewVideo && editNewVideoPreview && (
+                    <div className="mt-3 rounded-2xl overflow-hidden border-2 border-blue-200 border-dashed bg-black relative">
+                      <video src={editNewVideoPreview} controls playsInline preload="metadata" className="w-full max-h-56 object-contain block bg-black" />
+                      <span className="absolute top-2 left-2 bg-blue-600/90 text-white text-xs font-black px-2 py-0.5 rounded-full">새 영상 · 저장하면 교체</span>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white border-t border-gray-100">
+                        <span className="text-xs font-bold text-gray-600 truncate">🎬 {editNewVideo.name} · {formatVideoSize(editNewVideo.size)}</span>
+                        <button
+                          type="button"
+                          onClick={clearEditNewVideo}
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-gray-100 text-gray-600 text-xs font-black hover:bg-gray-200 cursor-pointer shrink-0"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!editNewVideo && (
+                    <>
+                      <input
+                        type="file"
+                        ref={editVideoRef}
+                        accept="video/*"
+                        onChange={handleEditVideoChange}
+                        className={`w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 cursor-pointer ${editExistingVideo ? 'mt-3' : ''}`}
+                      />
+                      <p className="text-xs text-gray-400 mt-1.5">
+                        {editExistingVideo ? '새 영상을 고르면 기존 영상과 교체됩니다. (최대 24MB)' : '영상이 없습니다. 새 영상을 1개 고를 수 있습니다. (최대 24MB)'}
+                      </p>
+                    </>
+                  )}
+
+                  {editVideoError && (
+                    <p className="mt-2 text-xs font-bold text-red-600 bg-red-50 rounded-xl px-3 py-2">
+                      {editVideoError}
+                    </p>
+                  )}
+                </div>
+              )}
               {editItem.editHistory && editItem.editHistory.length > 0 && (
                 <div className="bg-gray-50 p-3 rounded-xl">
                   <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2">수정 이력</p>

@@ -12,6 +12,7 @@ export interface DailyPhotoItem {
   imageUrls?: string[];
   date?: string;
   location?: string;
+  video?: string;
 }
 
 interface DailyPhotoUploadModalProps {
@@ -21,6 +22,8 @@ interface DailyPhotoUploadModalProps {
 }
 
 const SESSION_KEY = "CHAMNONG_ADMIN_SESSION";
+// Cloudflare KV에 한 번에 저장할 수 있는 최대 크기 (functions/api/media/upload.js의 MAX_SIZE와 같음)
+const MAX_VIDEO_BYTES = 24 * 1024 * 1024;
 
 // 사진을 웹에 맞게 적당한 크기(가로 최대 1400px)로 줄여 올립니다.
 function resizeImage(file: File, maxWidth = 1400): Promise<string> {
@@ -95,10 +98,14 @@ export default function DailyPhotoUploadModal({
 
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState("");
+  const [videoError, setVideoError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [progressText, setProgressText] = useState("");
   const [submitError, setSubmitError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   // 모달이 열릴 때 기존 관리자 로그인(30일 유지) 여부를 확인합니다.
   useEffect(() => {
@@ -152,6 +159,14 @@ export default function DailyPhotoUploadModal({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const clearVideo = () => {
+    if (videoPreview) URL.revokeObjectURL(videoPreview);
+    setVideoFile(null);
+    setVideoPreview("");
+    setVideoError("");
+    if (videoInputRef.current) videoInputRef.current.value = "";
+  };
+
   const resetForm = () => {
     setTitle("");
     setLocation("");
@@ -160,6 +175,7 @@ export default function DailyPhotoUploadModal({
     setSubmitError("");
     setProgressText("");
     clearPhotos();
+    clearVideo();
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -231,6 +247,30 @@ export default function DailyPhotoUploadModal({
     }
   };
 
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setSubmitError("");
+
+    if (file.type && !file.type.startsWith("video/")) {
+      setVideoError("동영상 파일만 고를 수 있어요. (mp4, mov 등)");
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setVideoError(
+        `영상 파일이 ${sizeMb}MB로 너무 커서 올릴 수 없어요. 24MB 이하로 줄여서 다시 골라 주세요.`
+      );
+      return;
+    }
+
+    if (videoPreview) URL.revokeObjectURL(videoPreview);
+    setVideoFile(file);
+    setVideoPreview(URL.createObjectURL(file));
+    setVideoError("");
+  };
+
   const removeFileAt = (idx: number) => {
     const targetUrl = previews[idx];
     if (targetUrl) URL.revokeObjectURL(targetUrl);
@@ -254,8 +294,8 @@ export default function DailyPhotoUploadModal({
   };
 
   const handleSubmit = async () => {
-    if (files.length === 0) {
-      setSubmitError("사진을 1장 이상 선택해 주세요.");
+    if (files.length === 0 && !videoFile) {
+      setSubmitError("사진이나 동영상을 하나 이상 선택해 주세요.");
       return;
     }
 
@@ -267,7 +307,7 @@ export default function DailyPhotoUploadModal({
 
     setIsUploading(true);
     setSubmitError("");
-    setProgressText(`0 / ${files.length}장 준비 중...`);
+    setProgressText(files.length > 0 ? `0 / ${files.length}장 준비 중...` : "동영상 준비 중...");
 
     try {
       const uploadedUrls: string[] = [];
@@ -290,6 +330,25 @@ export default function DailyPhotoUploadModal({
         uploadedUrls.push(upData.url);
       }
 
+      // 동영상은 multipart/form-data로 원본 그대로 올립니다 (prefix: photo_vid)
+      let videoUrl = "";
+      if (videoFile) {
+        setProgressText("동영상 올리는 중...");
+        const form = new FormData();
+        form.append("file", videoFile, videoFile.name);
+        form.append("prefix", "photo_vid");
+        const vidRes = await fetch("/api/media/upload", {
+          method: "POST",
+          headers: { "x-admin-password": adminPw },
+          body: form,
+        });
+        const vidData = await vidRes.json().catch(() => ({}));
+        if (!vidRes.ok || !vidData.url) {
+          throw new Error(vidData.error || "동영상 업로드에 실패했습니다. (최대 24MB)");
+        }
+        videoUrl = vidData.url;
+      }
+
       setProgressText("나의 일상 저장 중...");
       const trimmedContent = withText ? content.trim() : "";
       const res = await fetch("/api/content/photos", {
@@ -301,8 +360,9 @@ export default function DailyPhotoUploadModal({
         body: JSON.stringify({
           title: title.trim(),
           content: trimmedContent,
-          imageUrl: uploadedUrls[0],
+          imageUrl: uploadedUrls[0] || "",
           imageUrls: uploadedUrls,
+          video: videoUrl,
           location: location.trim(),
         }),
       });
@@ -321,10 +381,13 @@ export default function DailyPhotoUploadModal({
 
       resetForm();
       onClose();
+      const mediaParts = [
+        uploadedUrls.length > 0 ? `사진 ${uploadedUrls.length}장` : "",
+        videoUrl ? "동영상 1개" : "",
+      ].filter(Boolean);
+      const mediaLabel = mediaParts.join(" + ");
       alert(
-        trimmedContent
-          ? `✅ 일상 사진 ${uploadedUrls.length}장과 글이 등록되었습니다!`
-          : `✅ 일상 사진 ${uploadedUrls.length}장이 등록되었습니다!`
+        `✅ 일상 ${mediaLabel}${trimmedContent ? "과 글이" : "이"} 등록되었습니다!`
       );
     } catch (err: any) {
       setSubmitError(err?.message || "올리는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
@@ -354,10 +417,10 @@ export default function DailyPhotoUploadModal({
         <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-[#fbfaf5]">
           <div>
             <h2 className="t-h2 text-foreground">
-              📸 나의 일상 바로 올리기
+              📸 사진 · 영상 · 글 바로 올리기
             </h2>
             <p className="text-xs text-foreground/60 font-medium mt-0.5">
-              관리자 메뉴로 가지 않고 여기서 바로 사진과 글을 올릴 수 있어요.
+              관리자 메뉴로 가지 않고 여기서 바로 사진·동영상과 글을 올릴 수 있어요.
             </p>
           </div>
           <button
@@ -417,7 +480,7 @@ export default function DailyPhotoUploadModal({
                 disabled={isLoggingIn}
                 className="w-full min-h-[48px] rounded-2xl bg-primary text-white font-black text-base shadow-md shadow-primary/15 hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50"
               >
-                {isLoggingIn ? "확인 중..." : "확인하고 사진 올리기"}
+                {isLoggingIn ? "확인 중..." : "확인하고 올리기"}
               </button>
             </form>
           )}
@@ -439,7 +502,7 @@ export default function DailyPhotoUploadModal({
                         : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
                     }`}
                   >
-                    📷 사진만 올리기
+                    📷 사진·영상만 올리기
                   </button>
                   <button
                     type="button"
@@ -450,7 +513,7 @@ export default function DailyPhotoUploadModal({
                         : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
                     }`}
                   >
-                    ✍️ 사진 + 글 함께 올리기
+                    ✍️ 사진·영상 + 글 함께 올리기
                   </button>
                 </div>
               </div>
@@ -459,7 +522,7 @@ export default function DailyPhotoUploadModal({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-black text-gray-500">
-                    사진 선택 (필수 · 여러 장 가능)
+                    사진 선택 (여러 장 가능)
                   </label>
                   {files.length > 0 && (
                     <button
@@ -481,7 +544,7 @@ export default function DailyPhotoUploadModal({
                   className="w-full text-xs text-gray-600 file:mr-3 file:py-3 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-primary/10 file:text-primary hover:file:bg-primary/15 cursor-pointer"
                 />
                 <p className="text-xs text-gray-400 mt-1.5">
-                  💡 한 번에 여러 장을 고르거나, 버튼을 다시 눌러 사진을 이어서 추가할 수 있어요.
+                  💡 한 번에 여러 장을 고르거나, 버튼을 다시 눌러 사진을 이어서 추가할 수 있어요. 사진 없이 동영상만 올려도 돼요.
                 </p>
 
                 {previews.length > 0 && (
@@ -540,6 +603,66 @@ export default function DailyPhotoUploadModal({
                 )}
               </div>
 
+              {/* 동영상 선택 */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-black text-gray-500">
+                    동영상 선택 (선택 · 1개 · 최대 24MB)
+                  </label>
+                  {videoFile && (
+                    <button
+                      type="button"
+                      onClick={clearVideo}
+                      className="min-h-[40px] px-2 text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      동영상 빼기
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/*"
+                  onChange={handleVideoChange}
+                  className="w-full text-xs text-gray-600 file:mr-3 file:py-3 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-primary/10 file:text-primary hover:file:bg-primary/15 cursor-pointer"
+                />
+                <p className="text-xs text-gray-400 mt-1.5">
+                  💡 mp4·mov 영상을 1개 올릴 수 있어요. 24MB가 넘는 영상은 고르는 즉시 안내해 드려요.
+                </p>
+
+                {videoError && (
+                  <p className="mt-2 text-xs sm:text-sm font-bold text-red-600 bg-red-50 rounded-xl px-3.5 py-2.5">
+                    {videoError}
+                  </p>
+                )}
+
+                {videoFile && videoPreview && (
+                  <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200 bg-black">
+                    <video
+                      src={videoPreview}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full max-h-64 object-contain block bg-black"
+                    />
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white border-t border-gray-100">
+                      <span className="text-xs font-bold text-gray-600 truncate">
+                        🎬 {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)}MB
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearVideo}
+                        aria-label="선택한 동영상 빼기"
+                        className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-red-50 text-red-600 text-xs font-black hover:bg-red-100 cursor-pointer shrink-0"
+                      >
+                        빼기 ✕
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* 제목 & 위치 */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -572,13 +695,13 @@ export default function DailyPhotoUploadModal({
               {withText && (
                 <div>
                   <label className="text-xs font-black text-primary block mb-1.5">
-                    ✍️ 사진과 함께 남길 글
+                    ✍️ 사진·영상과 함께 남길 글
                   </label>
                   <textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     rows={5}
-                    placeholder="오늘 있었던 일이나 사진에 담긴 이야기를 자유롭게 적어보세요."
+                    placeholder="오늘 있었던 일이나 사진·영상에 담긴 이야기를 자유롭게 적어보세요."
                     className="w-full border-2 border-primary/30 bg-[#fdfcf8] rounded-2xl px-4 py-3.5 text-sm sm:text-base leading-relaxed outline-none focus:border-primary transition-colors resize-y"
                   />
                 </div>
@@ -594,16 +717,20 @@ export default function DailyPhotoUploadModal({
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={isUploading || files.length === 0}
+                disabled={isUploading || (files.length === 0 && !videoFile)}
                 className="w-full min-h-[52px] rounded-2xl bg-primary text-white font-black text-base shadow-lg shadow-primary/15 hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isUploading
                   ? `⏳ ${progressText || "올리는 중..."}`
-                  : withText && content.trim()
-                    ? `🚀 사진 ${files.length}장과 글 올리기`
-                    : files.length > 1
-                      ? `🚀 사진 ${files.length}장 한꺼번에 올리기`
-                      : "🚀 일상 사진 올리기"}
+                  : (() => {
+                      const mediaLabel = [
+                        files.length > 0 ? `사진 ${files.length}장` : "",
+                        videoFile ? "동영상" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" + ");
+                      return `🚀 ${mediaLabel}${withText && content.trim() ? " + 글" : ""} 올리기`;
+                    })()}
               </button>
 
               <div className="pt-1 flex justify-end">

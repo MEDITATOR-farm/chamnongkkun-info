@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import DailyPhotoUploadModal from "@/components/DailyPhotoUploadModal";
 import { webImageUrl } from "@/lib/webImage";
+import { videoPosterUrl, videoSrc } from "@/lib/videoMedia";
 
 interface PhotoEntry {
   id: number | string;
@@ -13,6 +14,7 @@ interface PhotoEntry {
   imageUrls?: string[];
   date?: string;
   location?: string;
+  video?: string;
 }
 
 export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: PhotoEntry[] }) {
@@ -74,22 +76,22 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
           onClick={() => setUploadOpen(true)}
           className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-full bg-primary text-white t-caption font-bold shadow-md shadow-primary/15 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
         >
-          <span>📸</span>
-          <span>사진 · 글 바로 올리기</span>
+          <span aria-hidden="true">🎬</span>
+          <span>사진 · 영상 · 글 바로 올리기</span>
         </button>
       </div>
 
       {!photos || photos.length === 0 ? (
         <div className="rounded-3xl bg-white/80 border border-primary/10 p-12 text-center">
           <p className="text-base font-serif font-bold text-foreground/70 mb-4">
-            아직 등록된 오늘의 일상 사진이 없습니다.
+            아직 등록된 오늘의 일상이 없습니다.
           </p>
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
             className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary/10 text-primary text-sm font-bold hover:bg-primary/15 transition-colors cursor-pointer"
           >
-            📸 첫 일상 사진 올리기
+            📸 첫 일상 올리기
           </button>
         </div>
       ) : (
@@ -102,6 +104,9 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                   ? [photo.imageUrl]
                   : [];
             const urls = rawUrls.map((u) => webImageUrl(u));
+            const videoUrl = videoSrc(photo.video);
+            const posterUrl = videoPosterUrl(photo.video);
+            if (urls.length === 0 && !videoUrl) return null;
             const title = photo.title?.trim() || "거제도의 하루";
             const content = photo.content?.trim() || "";
             const meta = [photo.location ? `📍 ${photo.location}` : "", photo.date || ""]
@@ -116,6 +121,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                 key={cardKey}
                 className="rounded-3xl bg-white border border-primary/10 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-primary/5 transition-all"
               >
+                {urls.length > 0 && (
                 <div className="aspect-[4/3] w-full bg-stone-100 relative overflow-hidden group/slider">
                   {urls.length > 1 && (
                     <>
@@ -168,6 +174,7 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                     ))}
                   </div>
                 </div>
+                )}
 
                 {/* 여러 장일 때 한눈에 보는 썸네일 스트립 */}
                 {urls.length > 1 && (
@@ -188,6 +195,21 @@ export default function DailyArchiveClient({ initialPhotos }: { initialPhotos: P
                         )}
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {/* 동영상이 있으면 카드 안에서 바로 재생할 수 있게 보여 줍니다 */}
+                {videoUrl && (
+                  <div className="w-full bg-black border-t border-primary/10">
+                    <video
+                      src={videoUrl}
+                      poster={posterUrl || undefined}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${title} 영상`}
+                      className="w-full max-h-[70vh] object-contain block bg-black"
+                    />
                   </div>
                 )}
 

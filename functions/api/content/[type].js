@@ -196,6 +196,20 @@ export async function onRequestPut({ request, env, params }) {
     await cleanupMediaUrls(kv, removed);
   }
 
+  // 일상: 동영상 유지·제거·교체. 기존 영상 주소가 바뀌거나 지워지면 저장소에서도 정리합니다.
+  const nextVideo =
+    type === 'photos' && body.video !== undefined
+      ? typeof body.video === 'string'
+        ? body.video.trim()
+        : ''
+      : undefined;
+  if (nextVideo !== undefined) {
+    const prevVideo = typeof existing.video === 'string' ? existing.video.trim() : '';
+    if (prevVideo && prevVideo !== nextVideo) {
+      await cleanupMediaUrls(kv, [prevVideo]);
+    }
+  }
+
   const updated = items.map((v) => {
     if (Number(v.id) !== targetId) return v;
     const history = Array.isArray(v.editHistory) ? [...v.editHistory] : [];
@@ -226,6 +240,10 @@ export async function onRequestPut({ request, env, params }) {
         next.image = primary;
         next.images = finalImages;
       }
+    }
+
+    if (nextVideo !== undefined) {
+      next.video = nextVideo;
     }
     return next;
   });
