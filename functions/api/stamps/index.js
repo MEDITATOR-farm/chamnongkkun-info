@@ -1,8 +1,8 @@
 // functions/api/stamps/index.js
 // PC ↔ 모바일 양방향 소전 도장(직인함) 공유 API
-// GET    /api/stamps?code=chamnongkkun        → 공유 직인함 목록 조회
-// POST   /api/stamps                          → 도장 추가/수정 또는 로컬 도장 병합(mode: 'merge')
-// DELETE /api/stamps?code=chamnongkkun&id=... → 도장 삭제
+// GET    /api/stamps?code=chamnongkkun        → 공유 직인함 목록 조회 (관리자만 — 개인 직인함)
+// POST   /api/stamps                          → 도장 추가/수정 또는 로컬 도장 병합(mode: 'merge') (관리자만)
+// DELETE /api/stamps?code=chamnongkkun&id=... → 도장 삭제 (관리자만)
 
 const MAX_STAMPS = 20;
 const MAX_DATAURL_LEN = 700_000; // 도장 PNG 1개 최대 약 500KB
@@ -17,6 +17,25 @@ const json = (data, status = 200) =>
       'cache-control': 'no-store',
     },
   });
+
+function safeEqual(a, b) {
+  if (!a || !b) return false;
+  const enc = new TextEncoder();
+  const x = enc.encode(String(a));
+  const y = enc.encode(String(b));
+  let diff = x.length ^ y.length;
+  const len = Math.max(x.length, y.length);
+  for (let i = 0; i < len; i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+
+function verifyPassword(input, env) {
+  const trimmed = String(input || '').trim();
+  if (!trimmed) return false;
+  const serverPw = String(env.ADMIN_PASSWORD || env.UPLOAD_PASSWORD || '').trim();
+  if (serverPw && safeEqual(trimmed, serverPw)) return true;
+  return false;
+}
 
 function normalizeCode(raw) {
   const cleaned = String(raw || 'chamnongkkun')
@@ -75,6 +94,12 @@ export async function onRequestGet({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: '저장소(KV)가 연결되지 않았습니다.' }, 500);
 
+  // 직인함(성명인 등 개인 도장)은 운영자 전용 — 관리자 비밀번호가 맞을 때만 돌려줍니다.
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!verifyPassword(pw, env)) {
+    return json({ error: '관리자 비밀번호가 올바르지 않습니다.' }, 401);
+  }
+
   const url = new URL(request.url);
   const code = normalizeCode(url.searchParams.get('code'));
   const stamps = await readVault(kv, code);
@@ -84,6 +109,12 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: '저장소(KV)가 연결되지 않았습니다.' }, 500);
+
+  // 저장·수정은 관리자만
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!verifyPassword(pw, env)) {
+    return json({ error: '관리자 비밀번호가 올바르지 않습니다.' }, 401);
+  }
 
   let body;
   try {
@@ -150,6 +181,12 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestDelete({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: '저장소(KV)가 연결되지 않았습니다.' }, 500);
+
+  // 삭제는 관리자만
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!verifyPassword(pw, env)) {
+    return json({ error: '관리자 비밀번호가 올바르지 않습니다.' }, 401);
+  }
 
   const url = new URL(request.url);
   let code = normalizeCode(url.searchParams.get('code'));

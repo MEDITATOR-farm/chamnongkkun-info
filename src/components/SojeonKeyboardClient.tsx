@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useAdminSession } from "@/hooks/useAdminSession";
 import {
   deleteStampsFromCloudAndLocal,
   loadStampVault,
@@ -377,6 +378,8 @@ function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 export default function SojeonKeyboardClient() {
+  // 저장된 소전 작품은 방문자도 그대로 볼 수 있고, 개인 직인함(성명인 등) 영역은 관리자 세션 확인 후에만 보여 줍니다.
+  const { isAdmin } = useAdminSession();
   const [dict, setDict] = useState<KeyboardDict | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -561,7 +564,7 @@ export default function SojeonKeyboardClient() {
         const parsed = JSON.parse(rawRecent);
         if (Array.isArray(parsed) && parsed.length > 0) setRecentChars(parsed);
       }
-      const vault = loadStampVault();
+      const vault = isAdmin ? loadStampVault() : [];
       setStampVault(vault);
       if (vault.length > 0) {
         const autoSlots: Record<SealKind, string> = {
@@ -608,10 +611,12 @@ export default function SojeonKeyboardClient() {
 
     const syncAll = () => {
       setNotesSyncState("syncing");
-      applyVaultToSlots(loadStampVault());
-      syncStampVaultWithCloud().then(({ stamps, synced }) => {
-        if (synced) applyVaultToSlots(stamps);
-      });
+      if (isAdmin) {
+        applyVaultToSlots(loadStampVault());
+        syncStampVaultWithCloud().then(({ stamps, synced }) => {
+          if (synced) applyVaultToSlots(stamps);
+        });
+      }
       syncKeyboardNotesWithCloud().then(({ notes, synced, code }) => {
         setSavedNotes(notes);
         setSyncCode(code);
@@ -623,7 +628,7 @@ export default function SojeonKeyboardClient() {
     syncAll();
     window.addEventListener("focus", syncAll);
     return () => window.removeEventListener("focus", syncAll);
-  }, []);
+  }, [isAdmin]);
 
   const resolvedSeals = useMemo(() => {
     const byId = new Map(stampVault.map((s) => [s.id, s]));
@@ -4363,8 +4368,8 @@ export default function SojeonKeyboardClient() {
                 </div>
               </div>
 
-              {/* 내 직인함 — 전통 6종 낙인(성명·아호·두·유·수장·감상인) 다중 배치 + 선택 삭제! */}
-              {stampVault.length > 0 ? (
+              {/* 내 직인함 — 전통 6종 낙인(성명·아호·두·유·수장·감상인) 다중 배치 + 선택 삭제! (운영자 전용) */}
+              {isAdmin && (stampVault.length > 0 ? (
                 <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-primary/10 space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <span className="text-xs font-bold text-foreground/75">
@@ -4563,7 +4568,7 @@ export default function SojeonKeyboardClient() {
                   </Link>
                   에서 성명인·아호인·두인·유인·수장인·감상인을 저장하면 여기서 족자의 전통 위치에 한 번에 찍을 수 있어요!
                 </div>
-              )}
+              ))}
             </div>
           )}
 

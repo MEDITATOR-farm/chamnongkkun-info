@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import ScrollHintRow from "@/components/ScrollHintRow";
+import { useAdminSession } from "@/hooks/useAdminSession";
 
 export interface FarmingTask {
   id: string;
@@ -212,7 +213,12 @@ function ScoreBar({ label, score }: { label: string; score: number }) {
 }
 
 export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
-  const [activeTab, setActiveTab] = useState<"weekly" | "scenarios" | "crops">("weekly");
+  // 운영자 기능(시나리오·개인 할 일 체크·기록장)은 서버에서 관리자 세션을 확인한 뒤에만 보여 줍니다.
+  // 방문자(그리고 확인 중)에게는 공개 정보인 토양 진단·작물 추천만 렌더링합니다.
+  const { isAdmin } = useAdminSession();
+  const [activeTab, setActiveTabState] = useState<"weekly" | "scenarios" | "crops">("weekly");
+  const effectiveTab = isAdmin ? activeTab : "crops";
+  const setActiveTab = setActiveTabState;
   const [scenarioId, setScenarioId] = useState<"A" | "B" | "C">("A");
   const [selectedZone, setSelectedZone] = useState("전체");
   const [currentWeekIdx, setCurrentWeekIdx] = useState(0);
@@ -439,7 +445,9 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
 
       {/* ===================================================================== */}
       {/* 최상단: 🔔 이번 주 해야 할 일 자동 알림 배너 + 시나리오 선택 + 캘린더 알림  */}
+      {/* (운영자 전용 — 관리자 세션 확인 후에만 렌더링)                              */}
       {/* ===================================================================== */}
+      {isAdmin && (
       <section className="rounded-3xl p-5 sm:p-8 bg-gradient-to-br from-[#1d3b31] to-[#2d5a4c] text-white shadow-xl border border-white/10 relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-amber-300/10 blur-3xl pointer-events-none" />
 
@@ -530,8 +538,10 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           </div>
         </div>
       </section>
+      )}
 
-      {/* ── 메인 3개 탭 바 ── */}
+      {/* ── 메인 3개 탭 바 (운영자 전용) ── */}
+      {isAdmin && (
       <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-primary/8 border border-primary/10">
         {(
           [
@@ -554,11 +564,12 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
           </button>
         ))}
       </div>
+      )}
 
       {/* ===================================================================== */}
-      {/* 탭 1: 매주 할 일 목록 & 주말 작업 기록장                                   */}
+      {/* 탭 1: 매주 할 일 목록 & 주말 작업 기록장 (운영자 전용)                      */}
       {/* ===================================================================== */}
-      {activeTab === "weekly" && (
+      {effectiveTab === "weekly" && (
         <div className="space-y-6">
           {/* 구역 필터 칩 */}
           <ScrollHintRow innerClassName="flex items-center gap-1.5 pb-1" fadeColor="#ffffff">
@@ -901,9 +912,9 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
       )}
 
       {/* ===================================================================== */}
-      {/* 탭 2: 노지 시나리오 3종 비교 & 구역 배치도                                 */}
+      {/* 탭 2: 노지 시나리오 3종 비교 & 구역 배치도 (운영자 전용)                    */}
       {/* ===================================================================== */}
-      {activeTab === "scenarios" && (
+      {effectiveTab === "scenarios" && (
         <div className="space-y-6">
           <div className="p-4 sm:p-5 rounded-2xl bg-primary/[0.04] border border-primary/12 text-xs sm:text-sm text-foreground/75 leading-relaxed">
             💡 <strong>시나리오 선택 방법:</strong> 3가지 노지 운영 계획 중 마음에 드는 안의{" "}
@@ -1011,9 +1022,9 @@ export default function FarmingPlanClient({ data }: { data: FarmingPlanData }) {
       )}
 
       {/* ===================================================================== */}
-      {/* 탭 3: 토양·역병 정밀 진단 & 맞춤 작물 추천 도감 (12종)                     */}
+      {/* 탭 3: 토양·역병 정밀 진단 & 맞춤 작물 추천 도감 (12종) — 공개 정보           */}
       {/* ===================================================================== */}
-      {activeTab === "crops" && (
+      {effectiveTab === "crops" && (
         <div className="space-y-6">
           {/* 1. 현장 정밀 진단 (261205 일기 + 두릅 역병 원인) */}
           <section className="glass-nature rounded-3xl p-5 sm:p-8 border border-rose-500/20 space-y-5">

@@ -1,13 +1,12 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import type { AdminStatus } from "@/hooks/useAdminSession";
 import { clearAdminSession } from "@/lib/adminSession";
 
 /**
  * 목록 화면 상단에 붙는 작고 단정한 관리자 인증 상태 막대.
- * - 비로그인: 작은 "관리자 로그인" 링크만 보입니다. (비공개 글은 전혀 보이지 않음)
+ * - 비로그인 방문자: 아무것도 렌더링하지 않습니다. (운영자 기능은 방문자 화면에 보이지 않음)
  * - 관리자 로그인(30일 세션): 비공개 글도 표시 중임을 알리고 로그아웃을 할 수 있습니다.
  */
 export default function AdminModeBar({
@@ -17,14 +16,9 @@ export default function AdminModeBar({
   status: AdminStatus;
   className?: string;
 }) {
-  if (status === "checking") {
-    return (
-      <div className={`flex justify-end ${className}`}>
-        <span className="t-meta font-bold text-foreground/45 min-h-[44px] inline-flex items-center px-1">
-          관리자 상태 확인 중…
-        </span>
-      </div>
-    );
+  // 확인 중이거나 비로그인 방문자일 때는 아무 UI도 그리지 않습니다.
+  if (status !== "admin") {
+    return null;
   }
 
   if (status === "admin") {
@@ -48,18 +42,7 @@ export default function AdminModeBar({
     );
   }
 
-  return (
-    <div className={`flex justify-end ${className}`}>
-      <Link
-        href="/admin"
-        className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full text-foreground/55 hover:text-primary hover:bg-primary/5 t-meta font-bold transition-colors"
-        title="관리자 로그인"
-      >
-        <span aria-hidden="true">🔒</span>
-        <span>관리자 로그인</span>
-      </Link>
-    </div>
-  );
+  return null;
 }
 
 /**

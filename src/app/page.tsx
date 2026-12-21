@@ -13,6 +13,7 @@ import HomeCheonjamunCard from "@/components/HomeCheonjamunCard";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
+import AdminGearLink from "@/components/AdminGearLink";
 
 function readJson(filePath: string, fallback: any = []) {
   if (!fs.existsSync(filePath)) return fallback;
@@ -60,13 +61,7 @@ export default function Home() {
         <div className="flex items-center gap-2.5 sm:gap-4">
           <NavLinks />
           <WeatherWidgetCompact />
-          <Link 
-            href="/admin" 
-            className="w-11 h-11 -mr-1 md:mr-0 md:w-10 md:h-10 rounded-full bg-primary/5 border border-primary/10 flex items-center justify-center hover:bg-primary/10 transition-all group"
-            title="관리자 모드"
-          >
-            <span className="text-lg group-hover:rotate-45 transition-transform duration-300">⚙️</span>
-          </Link>
+          <AdminGearLink variant="home" />
         </div>
       </nav>
 

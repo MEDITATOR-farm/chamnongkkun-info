@@ -245,14 +245,14 @@ export default function FarmGallery({
           >
             🌾 일기 더 보기 <span className="text-white/70 text-sm">({hiddenCount}건)</span>
           </button>
-        ) : (
+        ) : isAdmin ? (
           <Link
             href="/admin#diary"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border-2 border-primary/20 text-primary font-bold hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5"
           >
             + 현장 소식 더 기록하기
           </Link>
-        )}
+        ) : null}
         <Link
           href="/blog"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-background border border-primary/15 text-foreground/70 font-bold hover:text-primary hover:border-primary/30 transition-all"

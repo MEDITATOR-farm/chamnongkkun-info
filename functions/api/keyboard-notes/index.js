@@ -18,6 +18,25 @@ const json = (data, status = 200) =>
     },
   });
 
+function safeEqual(a, b) {
+  if (!a || !b) return false;
+  const enc = new TextEncoder();
+  const x = enc.encode(String(a));
+  const y = enc.encode(String(b));
+  let diff = x.length ^ y.length;
+  const len = Math.max(x.length, y.length);
+  for (let i = 0; i < len; i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+
+function verifyPassword(input, env) {
+  const trimmed = String(input || '').trim();
+  if (!trimmed) return false;
+  const serverPw = String(env.ADMIN_PASSWORD || env.UPLOAD_PASSWORD || '').trim();
+  if (serverPw && safeEqual(trimmed, serverPw)) return true;
+  return false;
+}
+
 function normalizeCode(raw) {
   const cleaned = String(raw || 'chamnongkkun')
     .trim()
@@ -96,6 +115,12 @@ export async function onRequestPost({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: '저장소(KV)가 연결되지 않았습니다.' }, 500);
 
+  // 쓰기·수정은 관리자만 (GET 조회는 방문자 공개 유지)
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!verifyPassword(pw, env)) {
+    return json({ error: '관리자 비밀번호가 올바르지 않습니다.' }, 401);
+  }
+
   let body;
   try {
     body = await request.json();
@@ -157,6 +182,12 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestDelete({ request, env }) {
   const kv = getKV(env);
   if (!kv) return json({ error: '저장소(KV)가 연결되지 않았습니다.' }, 500);
+
+  // 삭제는 관리자만
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!verifyPassword(pw, env)) {
+    return json({ error: '관리자 비밀번호가 올바르지 않습니다.' }, 401);
+  }
 
   const url = new URL(request.url);
   let code = normalizeCode(url.searchParams.get('code'));

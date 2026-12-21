@@ -7,6 +7,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import SignboardsClient, { SignboardItem } from "@/components/SignboardsClient";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import PageHeader from "@/components/PageHeader";
+import AdminOnly from "@/components/AdminOnly";
 
 export const metadata: Metadata = {
   title: "현판과 글씨 이야기 | 참농꾼",
@@ -58,13 +59,15 @@ export default function SignboardsPage() {
           title="현판과 글씨 이야기"
           extra={
             <>
-              <Link
-                href="/admin#signboard"
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-primary/10 text-primary t-caption font-bold hover:bg-primary/15 active:scale-[0.99] transition-colors"
-              >
-                <span aria-hidden="true">🖌️</span>
-                <span>현판 올리기</span>
-              </Link>
+              <AdminOnly>
+                <Link
+                  href="/admin#signboard"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-primary/10 text-primary t-caption font-bold hover:bg-primary/15 active:scale-[0.99] transition-colors"
+                >
+                  <span aria-hidden="true">🖌️</span>
+                  <span>현판 올리기</span>
+                </Link>
+              </AdminOnly>
               <KakaoShareButton
                 title="현판과 글씨 이야기 | 참농꾼"
                 text="사찰과 서원, 오래된 집 처마 아래 걸린 현판과 글씨 이야기를 함께 보실래요?"

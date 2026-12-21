@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useAdminSession } from "@/hooks/useAdminSession";
 import {
   deleteStampFromCloudAndLocal,
   getStampSyncCode,
@@ -575,6 +576,9 @@ function computeStampSlots(
 }
 
 export default function SojeonStampClient() {
+  // 도장 만들기 자체는 방문자도 사용할 수 있고,
+  // 직인함·성명인 저장·공유 코드·삭제 버튼 등 개인 직인함 영역은 관리자 세션 확인 후에만 렌더링합니다.
+  const { isAdmin } = useAdminSession();
   const [dict, setDict] = useState<KeyboardDict | null>(null);
   const [sealFontReady, setSealFontReady] = useState(false);
 
@@ -682,6 +686,12 @@ export default function SojeonStampClient() {
     const initialCode = getStampSyncCode();
     setSyncCode(initialCode);
     setSyncCodeDraft(initialCode);
+    if (!isAdmin) {
+      // 방문자에게는 개인 직인함(성명인 등)을 불러오지 않습니다.
+      setStampVault([]);
+      setCloudSynced(false);
+      return;
+    }
     setStampVault(loadStampVault());
     refreshCloudVault(initialCode, false);
 
@@ -690,7 +700,7 @@ export default function SojeonStampClient() {
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [refreshCloudVault]);
+  }, [refreshCloudVault, isAdmin]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1791,7 +1801,7 @@ export default function SojeonStampClient() {
                 ✓ 소전 글꼴
               </span>
             )}
-            {editingStamp ? (
+            {isAdmin && (editingStamp ? (
               <>
                 <button
                   type="button"
@@ -1828,7 +1838,7 @@ export default function SojeonStampClient() {
                   ? "저장 중…"
                   : `🏮 ${SEAL_KIND_MAP[sealKind].label} 저장 (${stampVault.length}/${MAX_STAMPS})`}
               </button>
-            )}
+            ))}
             <button
               type="button"
               onClick={handleDownloadComparison}
@@ -1869,6 +1879,7 @@ export default function SojeonStampClient() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              {isAdmin && (
               <button
                 type="button"
                 disabled={savingStamp}
@@ -1881,6 +1892,7 @@ export default function SojeonStampClient() {
               >
                 {savingStamp ? "…" : editingStamp ? "수정저장" : "저장"}
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => handleDownloadPng(mobilePreviewTab === "carve")}
@@ -2728,7 +2740,8 @@ export default function SojeonStampClient() {
         </div>
       </section>
 
-      {/* 내 직인함 (PC ↔ 모바일 자동 양방향 공유 · 도장 클릭 시 불러와 수정 가능!) */}
+      {/* 내 직인함 (PC ↔ 모바일 자동 양방향 공유 · 도장 클릭 시 불러와 수정 가능!) — 운영자 전용 */}
+      {isAdmin && (
       <section className="rounded-2xl bg-white/95 border border-amber-600/25 p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -2869,13 +2882,24 @@ export default function SojeonStampClient() {
           </>
         )}
       </section>
+      )}
 
       {/* 하단 안내 & 소전자판 족자 연동 링크 */}
       <div className="rounded-2xl bg-primary/[0.04] border border-primary/10 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-foreground/70">
         <div>
-          <strong className="text-foreground">💡 전각 꿀팁:</strong>{" "}
-          원형·타원·팔각·육각·마름모에서 <strong>「모양 녹아들기」</strong>를 높이면 서체가 테두리 곡선을 따라 그림처럼 꽉 채워집니다! 완성된 도장은{" "}
-          <strong>「🏮 내 직인 등록」</strong>을 누르면 <strong>소전자판 족자</strong> 구석에 자동으로 꽝 찍힙니다.
+          {isAdmin ? (
+            <>
+              <strong className="text-foreground">💡 전각 꿀팁:</strong>{" "}
+              원형·타원·팔각·육각·마름모에서 <strong>「모양 녹아들기」</strong>를 높이면 서체가 테두리 곡선을 따라 그림처럼 꽉 채워집니다! 완성된 도장은{" "}
+              <strong>「🏮 내 직인 등록」</strong>을 누르면 <strong>소전자판 족자</strong> 구석에 자동으로 꽝 찍힙니다.
+            </>
+          ) : (
+            <>
+              <strong className="text-foreground">💡 전각 꿀팁:</strong>{" "}
+              원형·타원·팔각·육각·마름모에서 <strong>「모양 녹아들기」</strong>를 높이면 서체가 테두리 곡선을 따라 그림처럼 꽉 채워집니다! 완성된 도장은{" "}
+              <strong>「💾 투명 PNG 저장」</strong>이나 <strong>「🖼️ 2종 저장」</strong>으로 내려받아 한글·워드·사진 위에 바로 얹어 보세요.
+            </>
+          )}
         </div>
         <Link
           href="/sojeon-keyboard"

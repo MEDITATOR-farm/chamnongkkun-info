@@ -3,6 +3,13 @@
 // - 소전 도장(직인함)과 동일한 공유 코드(기본값: chamnongkkun)를 함께 사용합니다.
 
 import { getStampSyncCode, setStampSyncCode, type SealKind } from "./stampVault";
+import { ADMIN_HEADER, readAdminPassword } from "./adminSession";
+
+// 저장된 관리자 세션의 비밀번호를 x-admin-password 헤더로 붙입니다. (쓰기·삭제는 관리자만)
+function adminHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const pw = readAdminPassword();
+  return pw ? { ...extra, [ADMIN_HEADER]: pw } : extra;
+}
 
 export type SealGroupKey = "main" | "head" | "leisure" | "opp";
 export type SealItemKey = SealKind | "default";
@@ -164,7 +171,7 @@ export async function syncKeyboardNotesWithCloud(
     if (unsyncedLocal.length > 0) {
       const mergeRes = await fetch(API_BASE, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: adminHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ code, mode: "merge", notes: unsyncedLocal }),
       });
       if (mergeRes.ok) {
@@ -174,6 +181,8 @@ export async function syncKeyboardNotesWithCloud(
         saveSyncedNoteIds(merged);
         return { notes: merged, synced: true, code };
       }
+      // 병합 거부(로그아웃 상태의 쓰기 차단 등) — 이 기기의 작품을 잃지 않도록 로컬 목록을 그대로 둡니다.
+      return { notes: local, synced: false, code };
     }
 
     saveKeyboardNotesLocal(remote);
@@ -194,7 +203,7 @@ export async function saveKeyboardNoteToCloudAndLocal(
   try {
     const res = await fetch(API_BASE, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: adminHeaders({ "content-type": "application/json" }),
       body: JSON.stringify({ code, note: item }),
     });
     if (!res.ok) return { item, list, synced: false };
@@ -217,7 +226,7 @@ export async function deleteKeyboardNoteFromCloudAndLocal(
   try {
     const res = await fetch(
       `${API_BASE}?code=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}`,
-      { method: "DELETE" }
+      { method: "DELETE", headers: adminHeaders() }
     );
     if (!res.ok) return { list: localNext, synced: false };
     const data = await res.json();

@@ -1,3 +1,11 @@
+// 저장된 관리자 세션의 비밀번호를 x-admin-password 헤더로 붙입니다. (관리자만 직인함 서버 동기화 가능)
+import { ADMIN_HEADER, readAdminPassword } from "./adminSession";
+
+function adminHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const pw = readAdminPassword();
+  return pw ? { ...extra, [ADMIN_HEADER]: pw } : extra;
+}
+
 export type SealKind =
   | "name"         // 성명인 (姓名印)
   | "pen"          // 아호인 (雅號印)
@@ -273,6 +281,7 @@ export async function syncStampVaultWithCloud(
   try {
     const res = await fetch(`/api/stamps?code=${encodeURIComponent(code)}&_t=${Date.now()}`, {
       cache: "no-store",
+      headers: adminHeaders(),
     });
     if (!res.ok) return { stamps: local, synced: false, code };
     const data = await res.json();
@@ -288,7 +297,7 @@ export async function syncStampVaultWithCloud(
     if (unsyncedLocal.length > 0) {
       const mergeRes = await fetch("/api/stamps", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ code, mode: "merge", stamps: unsyncedLocal }),
       });
       if (mergeRes.ok) {
@@ -318,7 +327,7 @@ export async function saveStampToCloudAndLocal(
   try {
     const res = await fetch("/api/stamps", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ code, stamp: item }),
     });
     if (res.ok) {
@@ -345,7 +354,7 @@ export async function deleteStampFromCloudAndLocal(
   try {
     const res = await fetch(
       `/api/stamps?code=${encodeURIComponent(code)}&id=${encodeURIComponent(id)}`,
-      { method: "DELETE" }
+      { method: "DELETE", headers: adminHeaders() }
     );
     if (res.ok) {
       const data = await res.json();
@@ -379,7 +388,7 @@ export async function deleteStampsFromCloudAndLocal(
   try {
     const res = await fetch(`/api/stamps?code=${encodeURIComponent(code)}`, {
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ code, ids: cleanIds }),
     });
     if (res.ok) {

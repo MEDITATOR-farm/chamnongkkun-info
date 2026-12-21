@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NavLinks } from "@/components/GlassCard";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
+import AdminGearLink from "@/components/AdminGearLink";
 
 // 블로그 상세처럼 자체 레이아웃을 가진 페이지에서도 같은 상단 메뉴를 보여주기 위한 공통 헤더입니다.
 // 모바일에서는 높이 56px · 사실상 불투명 배경으로 두어, 스크롤할 때 아래 글자가 비쳐 보이지 않게 합니다.
@@ -22,13 +23,7 @@ export default function SiteHeader() {
       <div className="flex items-center gap-2.5 sm:gap-4">
         <NavLinks />
         <WeatherWidgetCompact />
-        <Link
-          href="/admin"
-          className="md:hidden w-11 h-11 -mr-1.5 rounded-full flex items-center justify-center text-foreground/70 active:bg-primary/5"
-          aria-label="관리자 모드"
-        >
-          <span className="text-lg" aria-hidden="true">⚙️</span>
-        </Link>
+        <AdminGearLink variant="header" />
       </div>
     </nav>
   );

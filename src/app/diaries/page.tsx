@@ -101,12 +101,14 @@ export default function DiariesPage() {
           icon="🧑‍🌾"
           className="!mb-7 sm:!mb-10"
           extra={
-            <Link
-              href="/admin#diary"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary text-white t-caption font-bold shadow-md shadow-primary/15 active:scale-[0.99] transition-colors"
-            >
-              ✍️ 새 일기 쓰기
-            </Link>
+            isAdmin ? (
+              <Link
+                href="/admin#diary"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-full bg-primary text-white t-caption font-bold shadow-md shadow-primary/15 active:scale-[0.99] transition-colors"
+              >
+                ✍️ 새 일기 쓰기
+              </Link>
+            ) : undefined
           }
         >
           흙과 땀으로 적어 내려간 농부의 소중한 기록입니다.
@@ -135,9 +137,11 @@ export default function DiariesPage() {
             ) : (
               <>
                 <p className="text-lg text-foreground/70 mb-4">아직 기록된 일기가 없습니다. 🌾</p>
-                <Link href="/admin#diary" className="inline-flex min-h-[44px] items-center px-4 rounded-full bg-primary/10 text-primary font-bold">
-                  첫 일기 쓰러 가기
-                </Link>
+                {isAdmin && (
+                  <Link href="/admin#diary" className="inline-flex min-h-[44px] items-center px-4 rounded-full bg-primary/10 text-primary font-bold">
+                    첫 일기 쓰러 가기
+                  </Link>
+                )}
               </>
             )}
           </div>
