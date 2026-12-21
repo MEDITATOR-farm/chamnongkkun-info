@@ -58,24 +58,26 @@ function DailyPhotoCard({
     <div className="w-full bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100">
       {/* 사진이 없고 동영상만 있는 글: 영상 위에 제목·위치·날짜·공유 버튼을 둡니다 */}
       {urls.length === 0 && videoUrl && (
-        <div className="flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 pb-3">
-          <div className="flex flex-col min-w-0">
-            {title && (
-              <h3 className="font-serif font-black text-xl sm:text-2xl text-foreground">
-                {title}
-              </h3>
-            )}
-            <div className="mt-1 flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground/70 tracking-wide">
-              {photo.location ? (
-                <>
-                  <span className="flex items-center gap-1">📍 {photo.location}</span>
-                  <span className="opacity-50">·</span>
-                </>
-              ) : null}
-              <span>{photo.date}</span>
+        <div className="px-5 sm:px-7 pt-5 pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {title && (
+                <h3 className="font-serif font-black text-xl sm:text-2xl text-foreground">
+                  {title}
+                </h3>
+              )}
             </div>
+            <div className="shrink-0">{shareButton}</div>
           </div>
-          <div className="shrink-0">{shareButton}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-bold text-foreground/70 tracking-wide">
+            {photo.location ? (
+              <>
+                <span className="flex items-center gap-1 whitespace-nowrap">📍 {photo.location}</span>
+                <span className="opacity-50">·</span>
+              </>
+            ) : null}
+            <span className="whitespace-nowrap">{photo.date}</span>
+          </div>
         </div>
       )}
 
