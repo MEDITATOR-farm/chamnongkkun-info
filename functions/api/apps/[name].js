@@ -64,6 +64,10 @@ export async function onRequestGet({ request, env, params }) {
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.set('cache-control', 'no-cache');
   headers.set('x-content-type-options', 'nosniff');
+  // 업로드된 앱 HTML은 검색 색인 대상이 아닙니다.
+  // 같은 파일이 `/api/apps/파일명`, `?download=1` 등 여러 주소로 열려 Google이
+  // "사용자가 선택한 표준이 없는 중복 페이지"로 보던 문제 → 두 응답 모두 noindex.
+  headers.set('x-robots-tag', 'noindex, follow');
   // 업로드된 HTML이 chamnongkkun.com 본 사이트에 접근하지 못하도록 격리
   headers.set('content-security-policy', 'sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads');
 

@@ -207,6 +207,8 @@ function html({ request, title, description, image, publishedTime, redirectPath,
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-cache',
+        // 카카오 미리보기용 이동 셸은 검색 색인 대상이 아닙니다(쿼리 주소 변형까지 중복으로 잡히지 않도록).
+        'x-robots-tag': 'noindex, follow',
       },
     }
   );
