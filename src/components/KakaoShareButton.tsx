@@ -139,14 +139,42 @@ export default function KakaoShareButton({
         statusMessage
           ? "bg-emerald-600 text-white shadow-sm"
           : compact
-            ? "bg-white/85 text-foreground/70 border border-primary/15 shadow-sm"
+            ? "bg-white/85 text-foreground/75 hover:text-foreground border border-primary/15 shadow-sm"
             : "bg-[#FEE500] hover:bg-[#F7DC00] text-[#191919] shadow-sm border border-[#E5CE00]/60"
       } ${
         compact ? "w-11 h-11 shrink-0" : "px-4 min-h-[44px] py-2 text-xs sm:text-sm"
       } ${className}`}
     >
-      <span aria-hidden="true" className={compact ? "text-base" : ""}>
-        {statusMessage ? "✅" : "💬"}
+      <span aria-hidden="true" className="inline-flex items-center justify-center">
+        {statusMessage ? (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={compact ? "w-5 h-5" : "w-4 h-4"}
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={compact ? "w-5 h-5" : "w-4 h-4"}
+          >
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+            <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+          </svg>
+        )}
       </span>
       {compact ? (
         <span className="sr-only">{statusMessage || label}</span>
