@@ -62,6 +62,8 @@ export default function SiteFooter() {
           <Link href="/privacy" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">개인정보처리방침</Link>
           <span className="text-white/20">·</span>
           <Link href="/terms" className="inline-flex items-center min-h-[44px] hover:text-secondary transition-colors">이용약관</Link>
+          <span className="text-white/20">·</span>
+          <Link href="/admin" rel="nofollow" className="inline-flex items-center min-h-[44px] text-white/40 hover:text-secondary transition-colors">관리자</Link>
         </div>
         <p>THE BEST GUIDE TO GEOJE ISLAND 🐬</p>
       </div>
