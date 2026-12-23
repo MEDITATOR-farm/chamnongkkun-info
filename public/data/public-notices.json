@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23 03:34 자동 확인",
+  "updatedAt": "2026-12-23 09:06 자동 확인",
   "checkedAt": "2026-12-23",
   "sources": [
     "거제시",
@@ -240,14 +240,14 @@
       "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=999220&bnefType=all&svcId=119200000074"
     },
     {
-      "id": "거제시-거제시립장승포도서관재개관소식알림-2026-12-18",
-      "source": "거제시",
-      "category": "거제·지역",
-      "title": "거제시립장승포도서관 호우 피해 복구 마치고 재개관",
-      "summary": "호우 피해 복구를 마친 장승포도서관이 재개관하여 화요일부터 일요일까지 정상 운영됩니다.",
+      "id": "보건복지부-696만조회수를기록한그다음이야기보건복지부가그-2026-12-18",
+      "source": "보건복지부",
+      "category": "복지·건강",
+      "title": "독거 치매 현실 다룬 보건복지부 숏드라마 공개",
+      "summary": "지역사회 독거 치매 환자의 현실을 알리고 관련 복지 및 지원 제도를 안내합니다.",
       "date": "2026-12-18",
-      "target": "거제시민",
-      "link": "https://blog.naver.com/geojecity/224522041245"
+      "target": "전 국민",
+      "link": "https://blog.naver.com/mohw2016/224521847288"
     }
   ]
 }
