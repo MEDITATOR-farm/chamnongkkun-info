@@ -2313,6 +2313,7 @@ export default function SojeonKeyboardClient() {
 
   // 소전 작품·필기장 저장 (수정 덮어쓰기 또는 새 작품 저장 + PC·모바일 클라우드 동시 반영)
   const handleSaveNote = async (asNew = false) => {
+    if (!isAdmin) return;
     if (!text.trim()) {
       showToast("저장할 내용이 없습니다.");
       return;
@@ -2358,7 +2359,7 @@ export default function SojeonKeyboardClient() {
     setText(note.text);
     setCursorPos(note.text.length);
     setNoteTitle(note.title);
-    setEditingNoteId(note.id);
+    setEditingNoteId(isAdmin ? note.id : null);
     setHanjaOpen(false);
     setInspectedChar(null);
 
@@ -2434,13 +2435,16 @@ export default function SojeonKeyboardClient() {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
     showToast(
-      cfg
-        ? `✏️ 「${note.title}」 작품과 꾸밈 설정을 모두 불러왔습니다! 수정 후 덮어쓰기 하세요.`
-        : `✏️ 「${note.title}」 글을 불러왔습니다! 수정 후 덮어쓰기 하세요.`
+      isAdmin
+        ? cfg
+          ? `✏️ 「${note.title}」 작품과 꾸밈 설정을 모두 불러왔습니다! 수정 후 덮어쓰기 하세요.`
+          : `✏️ 「${note.title}」 글을 불러왔습니다! 수정 후 덮어쓰기 하세요.`
+        : `「${note.title}」 작품을 불러왔습니다.`
     );
   };
 
   const handleDeleteNote = async (id: string) => {
+    if (!isAdmin) return;
     const { list, synced } = await deleteKeyboardNoteFromCloudAndLocal(id);
     setSavedNotes(list);
     if (editingNoteId === id) {
@@ -2452,6 +2456,7 @@ export default function SojeonKeyboardClient() {
   };
 
   const handleManualSyncAll = async () => {
+    if (!isAdmin) return;
     setNotesSyncState("syncing");
     const [noteRes, stampRes] = await Promise.all([
       syncKeyboardNotesWithCloud(),
@@ -2472,6 +2477,7 @@ export default function SojeonKeyboardClient() {
   };
 
   const handleApplySyncCode = async () => {
+    if (!isAdmin) return;
     const nextCode = setNotesSyncCode(syncCodeInput);
     setSyncCode(nextCode);
     setSyncCodeInput(nextCode);
@@ -2732,7 +2738,11 @@ export default function SojeonKeyboardClient() {
         {/* 실제 소전체 출력 족자 미리보기 — 모바일에서는 화면 상단에 고정(sticky)되어 아래 조절·입력과 한 화면에서 확인! */}
         <div className="sticky top-14 sm:top-20 z-30 md:static bg-white/98 md:bg-transparent backdrop-blur-md md:backdrop-blur-none rounded-t-[24px] md:rounded-none border-b border-primary/15 md:border-b-0 shadow-sm md:shadow-none">
           {/* 모바일 전용 상단 1줄 빠른 액션 바 (좁은 360px 화면에서도 5개 버튼이 한 줄에 균형 있게 조합!) */}
-          <div className="md:hidden px-2 pt-2 pb-1.5 grid grid-cols-5 gap-1 border-b border-primary/10 bg-[#faf6ee]/90 rounded-t-[24px]">
+          <div
+            className={`md:hidden px-2 pt-2 pb-1.5 grid ${
+              isAdmin ? "grid-cols-5" : "grid-cols-4"
+            } gap-1 border-b border-primary/10 bg-[#faf6ee]/90 rounded-t-[24px]`}
+          >
             <button
               type="button"
               onClick={() => setMobilePreviewExpanded((v) => !v)}
@@ -2758,18 +2768,20 @@ export default function SojeonKeyboardClient() {
             >
               {exporting ? "…" : "💬 카톡"}
             </button>
-            <button
-              type="button"
-              disabled={savingNote}
-              onClick={() => handleSaveNote(false)}
-              className={`px-1 min-h-[40px] inline-flex items-center justify-center text-center rounded-full text-[11px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                editingNote
-                  ? "bg-[#b83a2d] text-white"
-                  : "bg-primary/10 text-primary border border-primary/20"
-              }`}
-            >
-              {savingNote ? "…" : editingNote ? "💾 수정" : "📒 저장"}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={savingNote}
+                onClick={() => handleSaveNote(false)}
+                className={`px-1 min-h-[40px] inline-flex items-center justify-center text-center rounded-full text-[11px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  editingNote
+                    ? "bg-[#b83a2d] text-white"
+                    : "bg-primary/10 text-primary border border-primary/20"
+                }`}
+              >
+                {savingNote ? "…" : editingNote ? "💾 수정" : "📒 저장"}
+              </button>
+            )}
             <button
               type="button"
               disabled={exporting}
@@ -2781,7 +2793,7 @@ export default function SojeonKeyboardClient() {
           </div>
 
           {/* 모바일 수정 중 안내 줄 */}
-          {editingNote && (
+          {isAdmin && editingNote && (
             <div className="md:hidden px-3 py-1 bg-[#b83a2d]/10 border-b border-[#b83a2d]/15 flex items-center justify-between gap-2 text-xs">
               <span className="font-black text-[#9c2f24] truncate">
                 ✏️ 「{editingNote.title}」 수정 중
@@ -4675,14 +4687,15 @@ export default function SojeonKeyboardClient() {
                   <span>PNG 저장</span>
                 </button>
 
-                {editingNote ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={savingNote}
-                      onClick={() => handleSaveNote(false)}
-                      className="inline-flex items-center justify-center text-center gap-1 px-3.5 min-h-[42px] rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
-                    >
+                {isAdmin &&
+                  (editingNote ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={savingNote}
+                        onClick={() => handleSaveNote(false)}
+                        className="inline-flex items-center justify-center text-center gap-1 px-3.5 min-h-[42px] rounded-full bg-[#b83a2d] hover:bg-[#9c2f24] text-white text-xs font-bold active:scale-95 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
+                      >
                       <span>{savingNote ? "저장 중…" : `💾 「${editingNote.title}」 수정 저장`}</span>
                     </button>
                     <button
@@ -4714,8 +4727,8 @@ export default function SojeonKeyboardClient() {
                   >
                     <span>📒</span>
                     <span>{savingNote ? "저장 중…" : "작품함 저장 (PC·모바일 공유)"}</span>
-                  </button>
-                )}
+                    </button>
+                  ))}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -4800,7 +4813,7 @@ export default function SojeonKeyboardClient() {
                   ✓ 유니코드 18 소전 글꼴
                 </span>
               )}
-              {editingNote && (
+              {isAdmin && editingNote && (
                 <span className="inline-block px-2 py-0.5 rounded-full bg-[#b83a2d]/10 text-[#9c2f24] font-bold text-xs">
                   ✏️ 「{editingNote.title}」 수정 중
                 </span>
@@ -5139,48 +5152,54 @@ export default function SojeonKeyboardClient() {
                 {notesPanelOpen ? "▲" : "▼"}
               </span>
             </button>
-            <span
-              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                notesSyncState === "synced"
-                  ? "bg-emerald-600/10 text-emerald-700"
+            {isAdmin && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                  notesSyncState === "synced"
+                    ? "bg-emerald-600/10 text-emerald-700"
+                    : notesSyncState === "syncing"
+                      ? "bg-amber-500/15 text-amber-800"
+                      : "bg-foreground/5 text-foreground/55"
+                }`}
+              >
+                {notesSyncState === "synced"
+                  ? "☁️ PC·모바일 공유 중"
                   : notesSyncState === "syncing"
-                    ? "bg-amber-500/15 text-amber-800"
-                    : "bg-foreground/5 text-foreground/55"
-              }`}
-            >
-              {notesSyncState === "synced"
-                ? "☁️ PC·모바일 공유 중"
-                : notesSyncState === "syncing"
-                  ? "🔄 동기화 중…"
-                  : "📱 이 기기 저장"}
-            </span>
+                    ? "🔄 동기화 중…"
+                    : "📱 이 기기 저장"}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleManualSyncAll}
-              className="px-3 min-h-[40px] md:min-h-[30px] inline-flex items-center justify-center text-center py-1 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-bold whitespace-nowrap cursor-pointer"
-              title="PC와 모바일에서 만든 작품·직인을 지금 바로 불러옵니다"
-            >
-              🔄 동기화
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyncDrawerOpen((v) => !v)}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleManualSyncAll}
+                className="px-3 min-h-[40px] md:min-h-[30px] inline-flex items-center justify-center text-center py-1 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-bold whitespace-nowrap cursor-pointer"
+                title="PC와 모바일에서 만든 작품·직인을 지금 바로 불러옵니다"
+              >
+                🔄 동기화
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setSyncDrawerOpen((v) => !v)}
               className={`px-3 min-h-[40px] md:min-h-[30px] inline-flex items-center justify-center text-center py-1 rounded-full text-xs font-bold border whitespace-nowrap cursor-pointer ${
                 syncDrawerOpen
                   ? "bg-foreground text-white border-foreground"
                   : "bg-white text-foreground/70 border-primary/15 hover:bg-primary/5"
               }`}
             >
-              🔑 공유 코드
-            </button>
+                🔑 공유 코드
+              </button>
+            )}
           </div>
         </div>
 
         {/* 공유 코드 설정 서랍 (소전 도장과 같은 코드 사용!) */}
-        {syncDrawerOpen && (
+        {isAdmin && syncDrawerOpen && (
           <div className="p-3 rounded-2xl bg-[#faf6ee] border border-[#b83a2d]/20 space-y-2 text-xs">
             <p className="text-foreground/75 leading-relaxed">
               PC와 휴대폰에서 같은 <strong>공유 코드</strong>를 쓰면 소전 작품과 직인함이 서로 자동 공유됩니다. (기본 코드:{" "}
@@ -5209,7 +5228,8 @@ export default function SojeonKeyboardClient() {
           </div>
         )}
 
-        {/* 작품 제목 + 저장 / 수정 덮어쓰기 바 */}
+        {/* 작품 제목 + 저장 / 수정 덮어쓰기 바 (관리자만) */}
+        {isAdmin && (
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1.5">
           <input
             type="text"
@@ -5258,6 +5278,7 @@ export default function SojeonKeyboardClient() {
             </button>
           )}
         </div>
+        )}
 
         {/* 저장된 작품 목록 (누르면 글+꾸밈 설정 그대로 불러와 수정!) */}
         {(notesPanelOpen || mobileTab === "notes") && (
@@ -5265,13 +5286,25 @@ export default function SojeonKeyboardClient() {
             {savedNotes.length === 0 ? (
               <p className="text-xs text-foreground/55 py-4 text-center leading-relaxed">
                 아직 저장된 소전 작품이 없습니다.
-                <br />
-                위에서 <strong>「+ 지금 작품 저장」</strong>을 누르면 PC와 휴대폰에서 똑같이 열어 이어서 수정할 수 있어요!
+                {isAdmin && (
+                  <>
+                    <br />
+                    위에서 <strong>「+ 지금 작품 저장」</strong>을 누르면 PC와 휴대폰에서 똑같이 열어 이어서 수정할 수 있어요!
+                  </>
+                )}
               </p>
             ) : (
               <>
                 <p className="text-xs text-foreground/55 mb-2">
-                  💡 카드를 누르면 <strong>글자·가로/세로·족자 폭·해설·직인 설정</strong>까지 그대로 불러와 바로 수정할 수 있습니다.
+                  {isAdmin ? (
+                    <>
+                      💡 카드를 누르면 <strong>글자·가로/세로·족자 폭·해설·직인 설정</strong>까지 그대로 불러와 바로 수정할 수 있습니다.
+                    </>
+                  ) : (
+                    <>
+                      💡 카드를 누르면 <strong>글자·가로/세로·족자 폭·해설·직인 설정</strong>까지 그대로 불러와 볼 수 있습니다.
+                    </>
+                  )}
                 </p>
                 <div className="grid sm:grid-cols-2 gap-2.5">
                   {savedNotes.map((note) => {
@@ -5295,15 +5328,17 @@ export default function SojeonKeyboardClient() {
                             <span className="text-xs font-black text-foreground truncate max-w-[170px]">
                               {note.title}
                             </span>
-                            <span
-                              className={`px-1.5 py-0.5 rounded-full text-xs font-black shrink-0 ${
-                                isEditingThis
-                                  ? "bg-[#b83a2d] text-white"
-                                  : "bg-[#b83a2d]/10 text-[#9c2f24]"
-                              }`}
-                            >
-                              {isEditingThis ? "수정 중" : "✏️ 수정"}
-                            </span>
+                            {isAdmin && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-xs font-black shrink-0 ${
+                                  isEditingThis
+                                    ? "bg-[#b83a2d] text-white"
+                                    : "bg-[#b83a2d]/10 text-[#9c2f24]"
+                                }`}
+                              >
+                                {isEditingThis ? "수정 중" : "✏️ 수정"}
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-foreground/70 truncate mt-1 font-serif">
                             {note.text}
@@ -5340,15 +5375,17 @@ export default function SojeonKeyboardClient() {
                             </span>
                           </div>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteNote(note.id)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/40 hover:bg-red-50 hover:text-red-600 text-xs font-bold cursor-pointer shrink-0"
-                          aria-label="작품 삭제"
-                          title="작품 삭제"
-                        >
-                          ✕
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteNote(note.id)}
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/40 hover:bg-red-50 hover:text-red-600 text-xs font-bold cursor-pointer shrink-0"
+                            aria-label="작품 삭제"
+                            title="작품 삭제"
+                          >
+                            ✕
+                          </button>
+                        )}
                       </div>
                     );
                   })}
