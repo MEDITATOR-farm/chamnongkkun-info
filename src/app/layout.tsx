@@ -60,8 +60,6 @@ export const metadata: Metadata = {
   },
 };
 
-// import ChatBot from "@/components/ChatBot"; // 나중에 활성화 예정
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // 첫 화면에서 제목·본문 서체가 바뀌어 보이지 않도록 명조 서브셋을 먼저 받아 둡니다.
   // (React 19의 preload는 <head>에 한 번만 찍힙니다 — <link>를 직접 그리면 같은 태그가 두 번 나옵니다)
@@ -91,7 +89,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* <RecentViewsDrawer /> ← 나중에 활성화 예정 */}
         <HashScrollFixer />
         <MobileNav />
-        {/* <ChatBot /> ← 나중에 활성화 예정 */}
         <Script id="sw-register" strategy="afterInteractive">
           {`
             if ('serviceWorker' in navigator) {
