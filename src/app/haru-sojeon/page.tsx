@@ -89,12 +89,6 @@ export default function HaruSojeonPage() {
         </section>
       </main>
 
-      <footer className="bg-primary/5 border-t border-primary/5 py-10 pb-24 md:pb-12 text-center">
-        <p className="text-foreground/30 text-xs font-bold tracking-widest uppercase">
-          © 2026 Chamnongkkun · 하루소전
-        </p>
-      </footer>
-
       <ScrollToTop />
     </div>
   );

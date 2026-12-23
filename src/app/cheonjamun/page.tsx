@@ -73,12 +73,6 @@ export default function CheonjamunPage() {
         <CheonjamunClient dataset={dataset} initialState={state} />
       </main>
 
-      <footer className="bg-primary/5 border-t border-primary/5 py-10 pb-24 md:pb-12 text-center">
-        <p className="text-foreground/30 text-xs font-bold tracking-widest uppercase">
-          © 2026 Chamnongkkun · 오늘의 천자문
-        </p>
-      </footer>
-
       <ScrollToTop />
     </div>
   );

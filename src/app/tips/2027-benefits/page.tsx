@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import PageHeader from "@/components/PageHeader";
 import ScrollToTop from "@/components/ScrollToTop";
 import KakaoShareButton from "@/components/KakaoShareButton";
@@ -531,7 +530,6 @@ export default function Benefits2027Page() {
         </div>
       </main>
 
-      <SiteFooter />
       <ScrollToTop />
     </div>
   );

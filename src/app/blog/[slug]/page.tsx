@@ -9,7 +9,6 @@ import AdBanner from '@/components/AdBanner';
 import CoupangBanner from '@/components/CoupangBanner';
 import KakaoShareButton from '@/components/KakaoShareButton';
 import SiteHeader from '@/components/SiteHeader';
-import SiteFooter from '@/components/SiteFooter';
 import ScrollToTop from '@/components/ScrollToTop';
 
 const BASE_URL = 'https://www.chamnongkkun.com';
@@ -179,7 +178,7 @@ export default async function PostPage({ params }: Props) {
           <CoupangBanner />
         </div>
 
-        <footer className="space-y-8 pt-8 border-t border-neutral-100">
+        <div className="space-y-8 pt-8 border-t border-neutral-100">
           <div className="text-neutral-400">
             태그: {postData.tags.join(', ')}
           </div>
@@ -211,10 +210,9 @@ export default async function PostPage({ params }: Props) {
               </span>
             </p>
           </div>
-        </footer>
+        </div>
       </article>
 
-      <SiteFooter />
       <ScrollToTop />
       </div>
 

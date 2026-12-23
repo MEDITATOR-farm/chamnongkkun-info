@@ -84,12 +84,6 @@ export default function SojeonIdiomPage() {
         </section>
       </main>
 
-      <footer className="bg-primary/5 border-t border-primary/5 py-10 pb-24 md:pb-12 text-center">
-        <p className="text-foreground/30 text-xs font-bold tracking-widest uppercase">
-          © 2026 Chamnongkkun · 거꾸로 소전 사자성어
-        </p>
-      </footer>
-
       <ScrollToTop />
     </div>
   );

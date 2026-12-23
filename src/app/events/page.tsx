@@ -2,7 +2,6 @@ import Link from "next/link";
 import fs from "fs";
 import path from "path";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 import KakaoShareButton from "@/components/KakaoShareButton";
 import PageHeader from "@/components/PageHeader";
@@ -248,7 +247,6 @@ export default function EventsPage() {
         </div>
       </main>
 
-      <SiteFooter />
       <ScrollToTop />
     </div>
   );

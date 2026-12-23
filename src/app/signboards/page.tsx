@@ -85,12 +85,6 @@ export default function SignboardsPage() {
         <SignboardsClient signboards={signboards} />
       </main>
 
-      {/* ── 푸터 ── */}
-      <footer className="bg-primary/5 border-t border-primary/5 py-10 pb-24 md:pb-12 text-center">
-        <p className="text-foreground/70 text-xs font-bold tracking-widest uppercase">
-          © 2026 Chamnongkkun · 현판과 글씨 이야기
-        </p>
-      </footer>
 
       <ScrollToTop />
     </div>

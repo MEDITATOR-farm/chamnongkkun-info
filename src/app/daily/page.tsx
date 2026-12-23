@@ -3,7 +3,6 @@ import path from "path";
 import Link from "next/link";
 import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 import DailyArchiveClient from "@/components/DailyArchiveClient";
 import PageHeader from "@/components/PageHeader";
@@ -67,7 +66,6 @@ export default function DailyPage() {
         <DailyArchiveClient initialPhotos={photos} />
       </main>
 
-      <SiteFooter />
       <ScrollToTop />
     </div>
   );

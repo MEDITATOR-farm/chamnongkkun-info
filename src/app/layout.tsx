@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import CursorEffect from "@/components/CursorEffect";
 import MobileNav from "@/components/MobileNav";
+import GlobalFooter from "@/components/GlobalFooter";
 import HashScrollFixer from "@/components/HashScrollFixer";
 import Script from "next/script";
 import { preload } from "react-dom";
@@ -82,9 +83,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         ) : null}
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased font-sans pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased font-sans`}>
         <CursorEffect />
         {children}
+        {/* 모바일 하단 탭에 가리지 않도록 공통 푸터의 아래 여백(pb-24)이 맨 아래를 맡습니다. */}
+        <GlobalFooter />
         <HashScrollFixer />
         <MobileNav />
         <Script id="sw-register" strategy="afterInteractive">

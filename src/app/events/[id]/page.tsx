@@ -6,7 +6,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkFixLooseStrong from "@/lib/remark-fix-loose-strong";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
@@ -205,7 +204,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
             ← 거제 행사 목록으로 돌아가기
           </Link>
         </main>
-        <SiteFooter />
       </div>
     );
   }
@@ -227,7 +225,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
             ← 진행 중인 거제 행사 보기
           </Link>
         </main>
-        <SiteFooter />
       </div>
     );
   }
@@ -473,7 +470,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
       </main>
 
 
-      <SiteFooter />
       <ScrollToTop />
     </div>
   );

@@ -118,12 +118,6 @@ export default function AboutPage() {
 
       </main>
 
-      {/* 푸터 */}
-      <footer className="bg-primary/5 border-t border-primary/5 py-16 text-center">
-        <p className="text-foreground/70 text-xs font-black tracking-widest uppercase">
-          © 2026 Chamnongkkun · 거제도 참농꾼의 기록
-        </p>
-      </footer>
     </div>
   );
 }

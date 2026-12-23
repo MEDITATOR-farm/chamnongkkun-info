@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 
 export const metadata: Metadata = {
@@ -153,7 +152,6 @@ export default function PrivacyPage() {
           <Link href="/" className="text-foreground/70 hover:text-primary transition-colors">홈으로</Link>
         </div>
       </main>
-      <SiteFooter />
       <ScrollToTop />
     </div>
   );

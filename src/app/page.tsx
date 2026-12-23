@@ -11,7 +11,6 @@ import DailyPoemClient from "@/components/DailyPoemClient";
 import DailyPhotoClient from "@/components/DailyPhotoClient";
 import HomeCheonjamunCard from "@/components/HomeCheonjamunCard";
 import { WeatherWidgetCompact } from "@/components/WeatherWidget";
-import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
 import AdminGearLink from "@/components/AdminGearLink";
 
@@ -208,9 +207,6 @@ export default function Home() {
         </section>
 
       </main>
-
-      {/* ── 공통 푸터 ── */}
-      <SiteFooter />
 
       <ScrollToTop />
     </div>
