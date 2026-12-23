@@ -7,49 +7,11 @@ import {
   markPendingHashScroll,
   scheduleAccurateHashScroll,
 } from "@/lib/scrollToHash";
+import { MOBILE_TABS, SITE_NAV_GROUPS } from "@/lib/siteNav";
 
-// 하단 탭은 5개만 두고, 나머지 메뉴는 「더보기」 시트에서 주제별로 엽니다.
+// 하단 탭은 5칸(홈·농부일기·오늘일상·현판이야기·전체메뉴)만 두고,
+// 나머지 메뉴는 「전체메뉴」 시트에서 공통 메뉴표(siteNav)의 4개 그룹으로 엽니다.
 // (360px 화면에서도 가로 스크롤·라벨 가림 없이 한 줄에 들어갑니다.)
-const MAIN_TABS = [
-  { href: "/",         icon: "🏡", label: "홈",      match: (p: string) => p === "/" },
-  { href: "/diaries",  icon: "🌾", label: "농부일기", match: (p: string) => p.startsWith("/diaries") },
-  { href: "/daily",    icon: "📸", label: "오늘일상", match: (p: string) => p.startsWith("/daily") },
-  { href: "/blog",     icon: "📰", label: "거제소식", match: (p: string) => p.startsWith("/blog") },
-];
-
-const MORE_GROUPS = [
-  {
-    title: "농사 · 일상",
-    items: [
-      { href: "/diaries",  icon: "🌾", label: "농부일기",  desc: "현장 기록 모음" },
-      { href: "/daily",    icon: "📸", label: "오늘의 일상", desc: "하루 사진 기록" },
-      { href: "/farming",  icon: "🌱", label: "실질농사",  desc: "매주 할 일 · 시나리오" },
-    ],
-  },
-  {
-    title: "소전 · 글씨",
-    items: [
-      { href: "/cheonjamun",     icon: "📜", label: "오늘천자문", desc: "평일 8자 소전 천자문" },
-      { href: "/signboards",     icon: "🖌️", label: "현판이야기", desc: "현판과 글씨 해설" },
-      { href: "/haru-sojeon",    icon: "篆", label: "하루소전",   desc: "소전체 81자 공부" },
-      { href: "/sojeon-idiom",   icon: "四", label: "소전성어",   desc: "사자성어 퀴즈" },
-      { href: "/sojeon-keyboard",icon: "⌨️", label: "소전자판",   desc: "해서→소전 입력" },
-      { href: "/sojeon-stamp",   icon: "🏮", label: "소전도장",   desc: "전각 도장 만들기" },
-    ],
-  },
-  {
-    title: "시 · 고전 · 거제",
-    items: [
-      { href: "/#wisdom", icon: "📖", label: "오늘의 시", desc: "시 · 논어 · 도덕경" },
-      { href: "/poems",   icon: "🕊️", label: "지난 시",   desc: "지난 시 모음" },
-      { href: "/#map",    icon: "🗺️", label: "거제지도",  desc: "맛집 · 명소 지도" },
-      { href: "/events",  icon: "🎪", label: "거제행사",  desc: "축제 · 공연 일정" },
-      { href: "/tips",    icon: "💡", label: "생활정보",  desc: "보험·복지·지원금" },
-      { href: "/apps",    icon: "🧩", label: "앱 놀이터", desc: "작은 앱 모음" },
-      { href: "/about",   icon: "🌿", label: "농장소개",  desc: "참농꾼 이야기" },
-    ],
-  },
-];
 
 export default function MobileNav() {
   const pathname = usePathname();
@@ -76,13 +38,17 @@ export default function MobileNav() {
 
   if (pathname.startsWith("/admin")) return null;
 
+  const closeSheet = () => {
+    // body 스크롤 잠금을 React 리렌더 전에 즉시 해제해 #map/#wisdom 점프가 씹히지 않게!
+    document.body.style.overflow = "";
+    setMoreOpen(false);
+  };
+
   const handleSheetLinkClick = (
     href: string,
     e: React.MouseEvent<HTMLAnchorElement>
   ) => {
-    // body 스크롤 잠금을 React 리렌더 전에 즉시 해제해 #map/#wisdom 점프가 씹히지 않게!
-    document.body.style.overflow = "";
-    setMoreOpen(false);
+    closeSheet();
 
     if (href.startsWith("/#")) {
       const hashId = href.slice(2);
@@ -105,7 +71,7 @@ export default function MobileNav() {
 
   return (
     <>
-      {/* 더보기 시트 (세로 스크롤 지원으로 작은 화면에서도 모든 꼭지 잘림 없음!) */}
+      {/* 전체메뉴 시트 (세로 스크롤 지원으로 작은 화면에서도 모든 꼭지 잘림 없음!) */}
       {moreOpen && (
         <div
           className="fixed inset-0 z-[110] md:hidden"
@@ -134,25 +100,51 @@ export default function MobileNav() {
             </div>
 
             <div className="overflow-y-auto px-3 pt-3 pb-2 space-y-4">
-              {MORE_GROUPS.map((group) => (
-                <div key={group.title}>
+              {SITE_NAV_GROUPS.map((group) => (
+                <div key={group.id}>
                   <h3 className="px-2 mb-1.5 text-xs font-black tracking-wider text-primary/80">
-                    {group.title}
+                    {group.name}
                   </h3>
                   <ul className="grid grid-cols-3 gap-1">
-                    {group.items.map(({ href, icon, label, desc }) => (
-                      <li key={href}>
-                        <Link
-                          href={href}
-                          onClick={(e) => handleSheetLinkClick(href, e)}
-                          className="flex min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5"
-                        >
-                          <span className="text-xl leading-none" aria-hidden="true">{icon}</span>
-                          <span className="text-xs font-bold text-foreground">{label}</span>
-                          <span className="text-xs leading-tight text-foreground/65 line-clamp-1">{desc}</span>
-                        </Link>
-                      </li>
-                    ))}
+                    {group.items.map((item) => {
+                      const inner = (
+                        <>
+                          <span className="text-xl leading-none" aria-hidden="true">{item.icon}</span>
+                          <span className="text-xs font-bold leading-tight text-foreground break-keep">{item.name}</span>
+                          <span className="text-xs leading-tight text-foreground/65 line-clamp-1">{item.desc}</span>
+                        </>
+                      );
+                      const itemClass =
+                        "flex w-full min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center active:bg-primary/5";
+
+                      if (item.external) {
+                        return (
+                          <li key={item.href}>
+                            <a
+                              href={item.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={closeSheet}
+                              className={itemClass}
+                            >
+                              {inner}
+                            </a>
+                          </li>
+                        );
+                      }
+
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={(e) => handleSheetLinkClick(item.href, e)}
+                            className={itemClass}
+                          >
+                            {inner}
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
@@ -176,17 +168,15 @@ export default function MobileNav() {
         className="fixed bottom-0 inset-x-0 z-[100] md:hidden bg-background/98 backdrop-blur-xl border-t border-primary/10 pb-[env(safe-area-inset-bottom,8px)] pt-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
       >
         <div className="flex items-stretch px-1">
-          {MAIN_TABS.map(({ href, icon, label, match }) => {
-            const isActive = match(pathname);
+          {MOBILE_TABS.map(({ href, icon, label }) => {
+            const isActive =
+              href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={(e) => {
-                  if (moreOpen) {
-                    document.body.style.overflow = "";
-                    setMoreOpen(false);
-                  }
+                  if (moreOpen) closeSheet();
                   if (href === "/" && pathname === "/") {
                     e.preventDefault();
                     window.history.replaceState(null, "", "/");
@@ -228,7 +218,7 @@ export default function MobileNav() {
             >
               ⋯
             </span>
-            <span className="text-xs leading-tight font-bold tracking-tight text-foreground/70">
+            <span className="text-xs leading-tight font-bold tracking-tight whitespace-nowrap text-foreground/70">
               전체메뉴
             </span>
           </button>
