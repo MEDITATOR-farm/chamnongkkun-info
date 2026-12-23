@@ -65,6 +65,21 @@
       ]
     },
     {
+      "id": 1800528006776,
+      "name": "이번 주 토요일, 리본플라자에서 만나요!",
+      "category": "행사",
+      "startDate": "2026-12-26",
+      "endDate": "2026-12-26",
+      "location": "거제시 일원",
+      "target": "거제 시민·관광객",
+      "summary": "2026-12-26 거제시 일원. [이번 주 토요일, 리본플라자에서 만나요!] 지난주 큰 호응을 얻었던 메리 리본데이! 아쉬웠던 분들을 위해 이번 주 토요일, 감성 버스킹과 함께하는 특별한 시간을 준비했습니다! 인생네컷으로 추억도 남기고, 연말 엽서 쓰기와 따뜻한 차 나눔으로 겨울의…",
+      "link": "https://blog.naver.com/geojecity/224528006776",
+      "source": "거제시 공식 블로그",
+      "rssTitle": "축제올거제｜이번 주 토요일, 리본플라자에서 만나요! (✔️12.26.)",
+      "rssDescription": "[이번 주 토요일, 리본플라자에서 만나요!] 지난주 큰 호응을 얻었던 메리 리본데이! 아쉬웠던 분들을 위해 이번 주 토요일, 감성 버스킹과 함께하는 특별한 시간을 준비했습니다! 인생네컷으로 추억도 남기고, 연말 엽서 쓰기와 따뜻한 차 나눔으로 겨울의 낭만을 느껴보세요~☺️❄️ 특히 오후 5시, 6시, 7시에는 하늘에서 눈이 내리는 듯한 인공눈 이벤트도 펼쳐집니다! 이번 주 토요일, 리본플라자에서 음악과 눈이 함께하는 특별한 연말을 만나보세요~☃️",
+      "image": "https://blogthumb.pstatic.net/MjAyNjEyMjNfMTUx/MDAxNzk4MDA2NjM3Mjc4.w_oIMHIgOESbXbdYSvcv8eZG6GL6POc8sJljV84R5Lgg.He2N1UsUry4-AhQT3_oqVk9cp4rdLnbrR8Lgk7JwN6Eg.PNG/%C1%A6%B8%F1_%BE%F8%B4%C2_%B5%F0%C0%DA%C0%CE_%284%29.png?type=w2"
+    },
+    {
       "id": 1800499879995,
       "name": "가온그린오케스트라 창단 연주회",
       "category": "행사",
@@ -113,6 +128,19 @@
       "summary": "2027-01-30 거제문화예술회관 대극장 (관람료: 유료) 공연입니다.",
       "link": "https://www.geojeart.or.kr/program/program_1.asp",
       "image": "https://www.geojeart.or.kr/Z80_UPFILES/ticketbox/d20_event_thumbnail/2002539.jpg",
+      "source": "거제시문화예술재단"
+    },
+    {
+      "id": 1600000000003,
+      "name": "2027 어린이 공연 주간 - 어린이 연극 <개굴개굴 고래고래>",
+      "category": "행사",
+      "startDate": "2027-04-17",
+      "endDate": "2027-04-17",
+      "location": "거제문화예술회관 소극장",
+      "target": "거제 시민·관광객",
+      "summary": "2027-04-17 거제문화예술회관 소극장 (관람료: 유료) 공연입니다.",
+      "link": "https://www.geojeart.or.kr/program/program_1.asp",
+      "image": "https://www.geojeart.or.kr/Z80_UPFILES/ticketbox/d20_event_thumbnail/2002592.jpg",
       "source": "거제시문화예술재단"
     }
   ],
