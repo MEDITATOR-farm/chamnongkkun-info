@@ -4,7 +4,6 @@ import "./globals.css";
 import CursorEffect from "@/components/CursorEffect";
 import MobileNav from "@/components/MobileNav";
 import HashScrollFixer from "@/components/HashScrollFixer";
-// import RecentViewsDrawer from "@/components/RecentViewsDrawer"; ← 나중에 활성화 예정
 import Script from "next/script";
 import { preload } from "react-dom";
 
@@ -86,7 +85,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} antialiased font-sans pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`}>
         <CursorEffect />
         {children}
-        {/* <RecentViewsDrawer /> ← 나중에 활성화 예정 */}
         <HashScrollFixer />
         <MobileNav />
         <Script id="sw-register" strategy="afterInteractive">

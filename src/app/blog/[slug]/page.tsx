@@ -7,7 +7,6 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import AdBanner from '@/components/AdBanner';
 import CoupangBanner from '@/components/CoupangBanner';
-import RecentViewTracker from '@/components/RecentViewTracker';
 import KakaoShareButton from '@/components/KakaoShareButton';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -219,14 +218,6 @@ export default async function PostPage({ params }: Props) {
       <ScrollToTop />
       </div>
 
-      <RecentViewTracker 
-        item={{
-          id: slug,
-          title: postData.title,
-          url: `/blog/${slug}`,
-          category: postData.category || '블로그'
-        }}
-      />
     </>
   );
 }

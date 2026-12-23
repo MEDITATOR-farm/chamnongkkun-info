@@ -8,7 +8,6 @@ import remarkFixLooseStrong from "@/lib/remark-fix-loose-strong";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ScrollToTop from "@/components/ScrollToTop";
-import RecentViewTracker from "@/components/RecentViewTracker";
 import KakaoShareButton from "@/components/KakaoShareButton";
 
 interface InfoItem {
@@ -473,14 +472,6 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
         </article>
       </main>
 
-      <RecentViewTracker
-        item={{
-          id: event.id.toString(),
-          title: event.name,
-          url: `/events/${event.id}`,
-          category: event.category,
-        }}
-      />
 
       <SiteFooter />
       <ScrollToTop />
