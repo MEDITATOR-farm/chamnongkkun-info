@@ -49,6 +49,7 @@ export const SITE_NAV_GROUPS: SiteNavGroup[] = [
     items: [
       { name: "거제 소식", href: "/blog", icon: "📰", desc: "거제 생활 뉴스와 기록" },
       { name: "거제 행사", href: "/events", icon: "🎪", desc: "지역 축제와 문화 일정" },
+      { name: "생활정보", href: "/tips", icon: "💡", desc: "보험·복지·지원금" },
       { name: "거제 지도", href: "/#map", icon: "🗺️", desc: "직접 가본 맛집·명소 지도" },
     ],
   },
@@ -57,7 +58,6 @@ export const SITE_NAV_GROUPS: SiteNavGroup[] = [
     name: "자료·소개",
     items: [
       { name: "실질농사", href: "/farming", icon: "🌱", desc: "매주 할 일 · 노지 시나리오" },
-      { name: "생활정보", href: "/tips", icon: "💡", desc: "보험·복지·지원금" },
       { name: "앱 놀이터", href: "/apps", icon: "🧩", desc: "작은 앱 모음" },
       { name: "참농꾼 소개", href: "/about", icon: "🌿", desc: "농장과 주인장 이야기" },
       {
