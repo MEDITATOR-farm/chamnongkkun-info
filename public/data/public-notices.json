@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-26 19:48 자동 확인",
-  "checkedAt": "2026-12-26",
+  "updatedAt": "2026-12-27 02:12 자동 확인",
+  "checkedAt": "2026-12-27",
   "sources": [
     "거제시",
     "경상남도",
@@ -230,6 +230,16 @@
       "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=588355&bnefType=all&svcId=119200000078"
     },
     {
+      "id": "보건복지부-12월24일비대면진료정식시행환자안전과편리함사-2026-12-21",
+      "source": "보건복지부",
+      "category": "복지·건강",
+      "title": "비대면진료 정식 제도 시행 및 안전 이용 기준 안내",
+      "summary": "의약품 오남용 방지와 환자 안전을 위해 개정 의료법에 따른 비대면진료 정식 제도가 12월 24일부터 시행됩니다.",
+      "date": "2026-12-21",
+      "target": "전 국민",
+      "link": "https://blog.naver.com/mohw2016/224525377881"
+    },
+    {
       "id": "거제시-backto1950s피란장터로초대합니다-2026-12-21",
       "source": "거제시",
       "category": "거제·지역",
@@ -238,16 +248,6 @@
       "date": "2026-12-21",
       "target": "거제시민 및 방문객",
       "link": "https://blog.naver.com/geojecity/224525131921"
-    },
-    {
-      "id": "보건복지부-12월4주차한파에손주보다먼저안부를묻는전화겨울-2026-12-21",
-      "source": "보건복지부",
-      "category": "복지·건강",
-      "title": "한파 대비 취약계층 겨울철 집중 복지 지원 안내",
-      "summary": "추운 겨울철 홀로 계신 어르신과 취약계층의 안부를 묻고 안전을 살피는 맞춤형 복지 지원 서비스가 제공됩니다.",
-      "date": "2026-12-21",
-      "target": "겨울철 복지 취약계층",
-      "link": "https://blog.naver.com/mohw2016/224525352081"
     }
   ]
 }
