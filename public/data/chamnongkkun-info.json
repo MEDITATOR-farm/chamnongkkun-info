@@ -1,22 +1,6 @@
 {
   "events": [
     {
-      "id": 1600000000014,
-      "name": "흥남철수기념공원 12월 매주 일요일 문화·체험 프로그램",
-      "category": "행사",
-      "startDate": "2026-12-06",
-      "endDate": "2026-12-27",
-      "location": "흥남철수기념관 1층 로비",
-      "target": "거제 시민·관광객",
-      "summary": "12월 매주 일요일(6·13·20·27일) 10:00~16:00, 흥남철수기념관 1층 로비. 메러디스 빅토리호 모형·미니 트리·평화등·스노우볼 만들기 체험과 13:00 공연(버스킹·마술·클래식·재즈).",
-      "link": "https://blog.naver.com/geojecity/224504039427",
-      "image": "https://mblogthumb-phinf.pstatic.net/MjAyNjEyMDRfMjI2/MDAxNzk2MzY0OTY3MTc2.iJp-gG8zWp5tl9BFOjgY6fZ2vSe0eSdmjlNStfN779kg.Z8fOzBiFUfwbStOHYBKaXTCpW6Wr2GN8egsJW2X60CEg.JPEG/1.%EA%B1%B0%EC%A0%9C%EC%8B%9C%EA%B4%80%EA%B4%91%EA%B3%BC_%ED%9D%A5%EB%82%A8%EC%B2%A0%EC%88%98%EA%B8%B0%EB%85%90%EA%B3%B5%EC%9B%90(%EC%B9%B4%EB%93%9C%EB%89%B4%EC%8A%A4%ED%91%9C%EC%A7%80).jpg?type=w800",
-      "source": "거제시",
-      "aliases": [
-        "12월 매주 일요일엔 흥남철수기념공원으로"
-      ]
-    },
-    {
       "id": 1800520064619,
       "name": "올겨울, 거제에서 제대로 먹고 즐기자! 12월 삶겹로드에서 만나요!",
       "category": "행사",
