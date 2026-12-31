@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31 17:51 자동 확인",
-  "checkedAt": "2026-12-31",
+  "updatedAt": "2027-01-01 02:40 자동 확인",
+  "checkedAt": "2027-01-01",
   "sources": [
     "거제시",
     "경상남도",
@@ -9,6 +9,36 @@
     "대한민국 정책브리핑"
   ],
   "notices": [
+    {
+      "id": "gov24-119200000077",
+      "source": "해양수산부",
+      "category": "농업·농촌",
+      "title": "천일염 생산자 대상 포장재 지원 사업 안내",
+      "summary": "천일염 생산자와 관련 법인을 대상으로 포장재 지원을 추진하오니 지자체 공고에 맞춰 신청하세요.",
+      "date": "2027-01-01",
+      "target": "천일염 생산자 및 관련 단체",
+      "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=588354&bnefType=all&svcId=119200000077"
+    },
+    {
+      "id": "gov24-119200000078",
+      "source": "해양수산부",
+      "category": "농업·농촌",
+      "title": "염전 바닥재 개선 비용 지원 사업 안내",
+      "summary": "친환경적이고 안전한 천일염 생산을 위해 염전 바닥재 개선 비용을 지원하오니 해당 절차에 따라 신청하세요.",
+      "date": "2027-01-01",
+      "target": "천일염 생산 종사자 및 단체",
+      "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=588355&bnefType=all&svcId=119200000078"
+    },
+    {
+      "id": "대한민국 정책브리핑-일상을바꿀정책2027년부터이렇게달라집니다-2026-12-31",
+      "source": "대한민국 정책브리핑",
+      "category": "생활·제도",
+      "title": "지방 국립대 등록금 전액 지원 등 2027년 달라지는 제도",
+      "summary": "청년 지원과 출산, 노후 등 새롭게 시행되는 350가지 정부 정책 변화를 미리 확인해 보세요.",
+      "date": "2026-12-31",
+      "target": "전 국민",
+      "link": "https://blog.naver.com/hellopolicy/224538369587"
+    },
     {
       "id": "거제시-2027년장목면해돋이행사함께해요-2026-12-31",
       "source": "거제시",
@@ -218,36 +248,6 @@
       "date": "2026-12-29",
       "target": "",
       "link": "https://blog.naver.com/hellopolicy/224535645923"
-    },
-    {
-      "id": "대한민국 정책브리핑-우리가직접ai를만드는이유모두의ai모두아이독자-2026-12-29",
-      "source": "대한민국 정책브리핑",
-      "category": "생활·제도",
-      "title": "우리가 직접 AI를 만드는 이유 #모두의_AI #모두아이 #독자AI",
-      "summary": "AI는 이제 산업과 경제는 물론 국방과 연구개발까지 국가 경쟁력을 좌우하는 핵심 기술이죠. 해외 AI에만 의존하지 않고 우리 기술로 AI를 직접 만들고 스스로 개선할 수 있는 힘이 중요합니다. 그 과정에서 우리 기업…",
-      "date": "2026-12-29",
-      "target": "",
-      "link": "https://blog.naver.com/hellopolicy/224535429629"
-    },
-    {
-      "id": "거제시-2027년남부면안녕기원제함께해요-2026-12-29",
-      "source": "거제시",
-      "category": "거제·지역",
-      "title": "2027년 남부면 안녕기원제 개최 및 떡국 나눔 행사",
-      "summary": "새해 첫날 다대항에서 면민 평안과 지역 번영을 기원하는 기원제가 열리며 따뜻한 떡국을 나눕니다.",
-      "date": "2026-12-29",
-      "target": "거제시민 및 방문객",
-      "link": "https://blog.naver.com/geojecity/224534945538"
-    },
-    {
-      "id": "gov24-119200000056",
-      "source": "해양수산부",
-      "category": "농업·농촌",
-      "title": "선령 15년 이상 노후 어선 대체 건조 및 융자 지원",
-      "summary": "노후 어선을 소유한 어업인을 대상으로 안전복지형 어선 대체 건조 비용의 융자와 지원을 실시합니다.",
-      "date": "2026-12-29",
-      "target": "연근해어업 허가 어업인",
-      "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=520320&bnefType=all&svcId=119200000056"
     }
   ]
 }
