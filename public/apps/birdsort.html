@@ -664,6 +664,56 @@ button:focus-visible { outline: 3px solid #1b6fd0; outline-offset: 2px; }
   box-shadow: 0 2px 0 #a6221a;
 }
 
+/* ───────────────────────── 동적 맞춤 (ui-sm · ui-xs) ─────────────────────────
+ * 화면이 낮거나 가지가 많을 때 app.js의 applyFieldFit()이 게임 화면(#scr-game)에
+ * ui-sm → ui-xs 클래스를 붙여 상단 배지·새집·안내 칩·하단 아이템 바를 한 단계씩 줄인다.
+ * 터치 영역(홈 버튼 44px, 아이템 버튼 54/46px)은 가능한 선에서 유지한다. */
+#scr-game.ui-sm .g-nests { height: 66px; padding: 10px 12px 0; gap: 10px; }
+#scr-game.ui-sm .nest { width: 80px; height: 60px; }
+#scr-game.ui-sm .nest .rope { top: -12px; height: 16px; }
+#scr-game.ui-sm .nest .house { width: 72px; height: 55px; }
+#scr-game.ui-sm .nest .nest-bird { top: 26px; width: 22px; height: 22px; margin-left: -11px; }
+#scr-game.ui-sm .nest .nest-check { top: 5px; right: 4px; width: 20px; height: 20px; }
+#scr-game.ui-sm .nest .nest-check svg { width: 12px; height: 12px; }
+#scr-game.ui-sm .nest .nest-name { bottom: -5px; font-size: 10px; padding: 1px 7px; }
+#scr-game.ui-sm .g-level, #scr-game.ui-sm .g-done { height: 32px; font-size: 13.5px; padding: 0 10px; }
+#scr-game.ui-sm .g-level b { font-size: 18px; }
+#scr-game.ui-sm .g-done { padding: 0 8px; }
+#scr-game.ui-sm .g-done svg { width: 16px; height: 16px; }
+#scr-game.ui-sm .g-top .pill.small { height: 30px; padding: 0 8px; font-size: 14px; }
+#scr-game.ui-sm .g-top .pill.coins svg { width: 20px; height: 20px; }
+#scr-game.ui-sm .g-hint { height: 27px; margin-top: 6px; padding: 0 10px; font-size: 13px; }
+#scr-game.ui-sm .g-hint .gh-a { width: 13px; height: 13px; }
+#scr-game.ui-sm .g-items { padding: 4px 6px calc(6px + env(safe-area-inset-bottom)); gap: 5px; }
+#scr-game.ui-sm .item-btn { min-height: 54px; border-radius: 15px; padding: 3px 2px; }
+#scr-game.ui-sm .item-btn svg.it-ico { width: 20px; height: 20px; }
+#scr-game.ui-sm .item-btn .it-label { font-size: 12px; }
+#scr-game.ui-sm .item-btn .it-sub { font-size: 10.5px; height: 13px; }
+#scr-game.ui-sm .item-btn .it-sub svg { width: 11px; height: 11px; }
+
+#scr-game.ui-xs .g-nests { height: 56px; padding: 8px 12px 0; gap: 8px; }
+#scr-game.ui-xs .nest { width: 68px; height: 50px; }
+#scr-game.ui-xs .nest .rope { top: -10px; height: 14px; width: 3px; margin-left: -1.5px; }
+#scr-game.ui-xs .nest .house { width: 60px; height: 46px; }
+#scr-game.ui-xs .nest .nest-bird { top: 21px; width: 19px; height: 19px; margin-left: -9.5px; }
+#scr-game.ui-xs .nest .nest-check { top: 4px; right: 3px; width: 18px; height: 18px; }
+#scr-game.ui-xs .nest .nest-check svg { width: 10px; height: 10px; }
+#scr-game.ui-xs .nest .nest-name { bottom: -6px; font-size: 9.5px; padding: 0 6px; }
+#scr-game.ui-xs .g-level, #scr-game.ui-xs .g-done { height: 30px; font-size: 12.5px; padding: 0 9px; }
+#scr-game.ui-xs .g-level b { font-size: 16px; }
+#scr-game.ui-xs .g-done { padding: 0 7px; }
+#scr-game.ui-xs .g-done svg { width: 14px; height: 14px; }
+#scr-game.ui-xs .g-top .pill.small { height: 28px; padding: 0 7px; font-size: 13px; }
+#scr-game.ui-xs .g-top .pill.coins svg { width: 18px; height: 18px; }
+#scr-game.ui-xs .g-hint { height: 25px; margin-top: 4px; padding: 0 9px; gap: 4px; font-size: 12px; }
+#scr-game.ui-xs .g-hint .gh-a { width: 12px; height: 12px; }
+#scr-game.ui-xs .g-items { padding: 3px 5px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+#scr-game.ui-xs .item-btn { min-height: 46px; border-radius: 13px; padding: 2px 1px; }
+#scr-game.ui-xs .item-btn svg.it-ico { width: 17px; height: 17px; }
+#scr-game.ui-xs .item-btn .it-label { font-size: 11px; }
+#scr-game.ui-xs .item-btn .it-sub { font-size: 9.5px; height: 11px; }
+#scr-game.ui-xs .item-btn .it-sub svg { width: 10px; height: 10px; }
+
 /* ───────────────────────── FX (날아가는 새 · 꽃잎) ───────────────────────── */
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
 .flyer { position: fixed; display: block; will-change: transform; }
@@ -2306,22 +2356,62 @@ button:focus-visible { outline: 3px solid #1b6fd0; outline-offset: 2px; }
     }
   }
 
+  /* ── 동적 높이 맞춤 ──
+   * 상단(새집·안내 칩) 아래 ~ 하단 아이템 바 위 사이의 실제 높이에 맞춰
+   * 새 크기(--bs)·가지 간격(--rowgap)을 먼저 줄이고, 그래도 빠듯하면
+   * 상·하단 배지·아이템 바를 ui-sm → ui-xs 로 한 단계씩 줄여 자리를 만든다.
+   * 위·아래 여유분(topPad·bottomPad)을 늘 빼고 계산하므로
+   * 가지를 아무리 더해도(10줄·11줄) 마지막 가지가 하단 메뉴와 겹치지 않는다. */
+  var FIT = { floor: 22, topPad: 8, bottomPad: 8, oh: 14 };
+
+  function prefBs(rows) {
+    return rows <= 5 ? 62 : rows === 6 ? 58 : rows === 7 ? 54 : rows === 8 ? 50 : rows === 9 ? 47 : 44;
+  }
+  function gapForRows(rows) { return rows >= 8 ? 3 : 6; }
+
+  function fitMetrics(rows) {
+    var gap = gapForRows(rows);
+    var pref = prefBs(rows);
+    var availH = elField.clientHeight || 620;
+    // 가지 한 줄 = 새 크기 + 아래 여백(oh), 줄 사이 = gap
+    var fit = Math.floor((availH - FIT.topPad - FIT.bottomPad - gap * (rows - 1)) / rows) - FIT.oh;
+    return { bs: Math.max(FIT.floor, Math.min(pref, fit)), gap: gap, fit: fit, availH: availH, pref: pref };
+  }
+
+  function applyFieldFit(rows) {
+    var scr = document.getElementById('scr-game');
+    if (!scr || !rows) return null;
+    scr.classList.remove('ui-sm', 'ui-xs');
+    var m = fitMetrics(rows);
+    // ① 새가 40px 밑으로 내려가면 상·하단 배지·아이템 바부터 한 단계 줄여 자리를 만든다
+    if (m.bs < Math.min(m.pref, 40)) { scr.classList.add('ui-sm'); m = fitMetrics(rows); }
+    // ② 그래도 34px 밑이면 더 작게
+    if (m.bs < Math.min(m.pref, 34)) { scr.classList.add('ui-xs'); m = fitMetrics(rows); }
+    // 폭이 아주 좁은 기기(≤ 340px)는 줄 수와 상관없이 버튼·배지를 한 단계 줄인다
+    if (window.innerWidth <= 340 && !scr.classList.contains('ui-sm') && !scr.classList.contains('ui-xs')) {
+      scr.classList.add('ui-sm'); m = fitMetrics(rows);
+    }
+    if (S) S.bs = m.bs;
+    elField.style.setProperty('--bs', m.bs + 'px');
+    elField.style.setProperty('--rowh', (m.bs + FIT.oh) + 'px');
+    elField.style.setProperty('--rowgap', m.gap + 'px');
+    elField.dataset.rows = rows;
+    elField.dataset.fit = scr.classList.contains('ui-xs') ? 'xs' : scr.classList.contains('ui-sm') ? 'sm' : 'full';
+    return m;
+  }
+
+  function relayoutGame() {
+    if (!S || screenNow !== 'game') return;
+    applyFieldFit(S.st.b.length);
+  }
+
   function renderField(opts) {
     opts = opts || {};
     renderCueHint();
     var st = S.st;
     var rows = st.b.length;
-    // 새 크기: 줄 수에 맞춰 크게, 화면이 짧으면 들어갈 만큼 줄여서 (최소 32px)
-    var pref = rows <= 5 ? 62 : rows === 6 ? 58 : rows === 7 ? 54 : rows === 8 ? 50 : rows === 9 ? 47 : 44;
-    var gap = rows >= 8 ? 3 : 6;
-    var availH = elField.clientHeight || 620;
-    var fit = Math.floor((availH - gap * (rows - 1)) / rows) - 14;
-    var bs = Math.max(32, Math.min(pref, fit));
-    S.bs = bs;
-    elField.style.setProperty('--bs', bs + 'px');
-    elField.style.setProperty('--rowh', (bs + 14) + 'px');
-    elField.style.setProperty('--rowgap', gap + 'px');
-    elField.dataset.rows = rows;
+    // 새 크기·간격·상하단 UI를 화면 높이와 줄 수에 맞춰 자동으로 (겹침 금지)
+    applyFieldFit(rows);
 
     var html = '';
     for (var i = 0; i < rows; i++) {
@@ -2837,6 +2927,16 @@ button:focus-visible { outline: 3px solid #1b6fd0; outline-offset: 2px; }
     $('itAdd').addEventListener('click', doAddBranch);
     $('itRestart').addEventListener('click', doRestart);
 
+    // 창 크기·방향이 바뀌면 게임 판을 다시 맞춘다
+    var fitTimer = 0;
+    function onViewportChange() {
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(relayoutGame, 60);
+    }
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
+
     elModal.addEventListener('click', function (e) { if (e.target === elModal) { /* 모달 바깥 탭은 닫지 않음 */ } });
     elSheet.addEventListener('click', function (e) { if (e.target === elSheet) closeSheet(); });
   }
@@ -2860,6 +2960,7 @@ button:focus-visible { outline: 3px solid #1b6fd0; outline-offset: 2px; }
     showScreen: showScreen,
     onBranchTap: onBranchTap,
     doUndo: doUndo, doShuffle: doShuffle, doAddBranch: doAddBranch, doRestart: doRestart,
+    relayout: relayoutGame, renderField: renderField,
     openSheet: openSheet, closeSheet: closeSheet, closeModal: closeModal,
     claimBasket: claimBasket, claimPiggy: claimPiggy,
     get screen() { return screenNow; }
