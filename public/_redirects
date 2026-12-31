@@ -1,2 +1,5 @@
 # 블로그(/blog)는 다시 운영합니다. (2026-12-03 복원)
 # 예전 주소 중 다른 곳으로 보내야 하는 규칙이 있으면 여기에 추가하세요.
+
+# 참농꾼 새둥지 게임 — public/apps/birdsort/index.html을 슬래시 없는 /apps/birdsort 주소에서 바로 연다.
+/apps/birdsort                  /apps/birdsort/index.html                  200

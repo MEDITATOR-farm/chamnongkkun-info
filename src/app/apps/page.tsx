@@ -225,6 +225,48 @@ export default function AppsPage() {
               </Link>
             </div>
           </div>
+
+          {/* 참농꾼 새둥지 — public/apps/birdsort 정적 게임 (Next 라우트가 아니라 일반 <a>로 연다) */}
+          <div className="mt-3 p-4 md:p-5 rounded-2xl bg-[#3f9a4a]/[0.05] border border-[#3f9a4a]/20 hover:border-[#3f9a4a]/40 transition-colors flex flex-col gap-3.5">
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-2xl bg-[#3f9a4a]/10 border border-[#3f9a4a]/25 text-xl flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
+                🐦
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="t-h3 text-foreground">참농꾼 새둥지</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="t-meta font-bold px-2 py-0.5 rounded-md bg-[#3f9a4a]/10 text-[#2f7c3a]">
+                    무료 웹게임
+                  </span>
+                  <span className="t-meta text-foreground/55">버드 소트 퍼즐</span>
+                </div>
+              </div>
+            </div>
+            <p className="t-caption text-foreground/70">
+              거제도·참농꾼 테마 버드 소트 퍼즐 — 화살표·물음표 알·풀숲 가지·새집 목표·도감.
+            </p>
+            <div className="t-meta font-mono text-foreground/55 break-all">
+              chamnongkkun.com/apps/birdsort
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href="/apps/birdsort"
+                className="px-4 min-h-[44px] rounded-xl bg-[#2f7c3a] text-white t-caption font-bold shadow-sm hover:bg-[#256330] transition-colors inline-flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <span>▶ 바로 실행</span>
+              </a>
+              <KakaoShareButton
+                title="[참농꾼 앱 놀이터] 참농꾼 새둥지"
+                text="거제도·참농꾼 테마 버드 소트 퍼즐 — 화살표·물음표 알·풀숲 가지·새집 목표·도감."
+                url="https://www.chamnongkkun.com/apps/birdsort"
+                label="카톡 공유"
+                compact
+              />
+            </div>
+          </div>
         </section>
 
         {/* ① 업로드 카드 (관리자용 · /apps?admin=1 에서만 보임) */}
