@@ -29,6 +29,7 @@ export const SITE_NAV_GROUPS: SiteNavGroup[] = [
       { name: "오늘의 일상", href: "/daily", icon: "📸", desc: "하루하루 사진 기록" },
       { name: "오늘의 시 · 고전", href: "/#wisdom", icon: "📖", desc: "시 · 사자성어 · 논어 · 도덕경" },
       { name: "지난 시 모음", href: "/poems", icon: "🕊️", desc: "차곡차곡 모아둔 시집" },
+      { name: "영상 · 유튜브", href: "/videos", icon: "🎬", desc: "瞑想家 유튜브 영상 모아보기" },
     ],
   },
   {

@@ -1,0 +1,17 @@
+{
+  "channel": {
+    "name": "瞑想家",
+    "url": "https://www.youtube.com/@%E7%9E%91%E6%83%B3%E5%AE%B6"
+  },
+  "videos": [
+    {
+      "id": "AM9T10ZXa7o",
+      "title": "충무공 이순신 32전32승 최종합본",
+      "duration": "8:58",
+      "publishedAt": "2026-12-31",
+      "description": "피클 AI 에이전트와 함께 좀 더 디테일하게 재조명 하게 되었습니다.",
+      "url": "https://youtu.be/AM9T10ZXa7o",
+      "featured": true
+    }
+  ]
+}
