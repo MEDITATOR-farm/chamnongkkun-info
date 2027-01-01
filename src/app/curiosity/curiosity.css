@@ -1,0 +1,21 @@
+/* /curiosity(🧐 궁금해결) 전용 서체 보완
+   — Chamnong Hanja 서브셋(core·ext·rare)에 없는 한자 醢(U+91A2) 한 글자만 담은 보조 서브셋입니다.
+     (docs/fonts.md 의 Noto Serif KR 가변 서브셋 방식 그대로, 글자 하나만 담아 1.6KB)
+   — 스택 맨 앞에 두어 unicode-range(U+91A2)에 해당하는 醢만 이 파일로 이어지게 합니다.
+     본문 글꼴은 사이트 기본 고딕(font-sans), 제목·한자는 기본 명조(font-serif-stack)를 그대로 따릅니다. */
+@font-face {
+  font-family: "Chamnong Hanja Curiosity";
+  src: url("/fonts/chamnong-hanja-curiosity.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+91A2;
+}
+
+.curiosity-prose {
+  font-family: "Chamnong Hanja Curiosity", var(--font-sans);
+}
+
+.curiosity-prose :is(h1, h2, h3, h4, .font-serif) {
+  font-family: "Chamnong Hanja Curiosity", var(--font-serif-stack);
+}
