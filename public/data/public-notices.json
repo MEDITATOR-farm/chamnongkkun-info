@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2027-01-01 23:16 자동 확인",
-  "checkedAt": "2027-01-01",
+  "updatedAt": "2027-01-02 06:56 자동 확인",
+  "checkedAt": "2027-01-02",
   "sources": [
     "거제시",
     "경상남도",
@@ -240,14 +240,14 @@
       "link": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=999220&bnefType=all&svcId=119200000074"
     },
     {
-      "id": "경상남도-경남첫우주항공특화과학영재학교설립경남과학고un-2026-12-29",
-      "source": "경상남도",
-      "category": "청년·일자리",
-      "title": "경남과학고 UNIST 부설 과학영재학교 전환",
-      "summary": "우주항공 특화 과학영재학교 설립이 확정되어 2029년 개교합니다. 학년당 100명을 모집하며 도내 학생 우선 선발을 추진합니다.",
+      "id": "거제시-2027년남부면안녕기원제함께해요-2026-12-29",
+      "source": "거제시",
+      "category": "거제·지역",
+      "title": "2027년 남부면 안녕기원제 개최 안내",
+      "summary": "새해 첫날 다대항 일원에서 면민의 평안과 번영을 기원하고 떡국을 나누는 행사가 열립니다.",
       "date": "2026-12-29",
-      "target": "경남 학생 및 학부모",
-      "link": "https://blog.naver.com/gnfeel/224535460647"
+      "target": "거제시민 및 방문객",
+      "link": "https://blog.naver.com/geojecity/224534945538"
     }
   ]
 }
