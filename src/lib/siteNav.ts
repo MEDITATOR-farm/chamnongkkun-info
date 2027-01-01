@@ -42,7 +42,7 @@ export const SITE_NAV_GROUPS: SiteNavGroup[] = [
       { name: "소전 전각 도장", href: "/sojeon-stamp", icon: "🏮", desc: "6종 전통 직인 만들기" },
       { name: "하루소전 81자", href: "/haru-sojeon", icon: "篆", desc: "기초 소전체 8단계 학습" },
       { name: "소전 사자성어", href: "/sojeon-idiom", icon: "四", desc: "거꾸로 사자성어 퀴즈" },
-      { name: "궁금해결", href: "/curiosity", icon: "🧐", desc: "소전체·한자 궁금증 풀이" },
+      { name: "궁금해결", href: "/curiosity", icon: "🧐", desc: "소전체 궁금증 풀이" },
     ],
   },
   {
